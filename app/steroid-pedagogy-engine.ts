@@ -60,6 +60,13 @@ export function deriveSteroidPedagogicalDecisions(evidence: SteroidPedagogicalEv
   const decisions: SteroidDecision[] = [];
   const rings = evidence.rings.filter(ring => validAtoms(ring.atomIds) && validBonds(ring.bondIds));
   const fusions = evidence.fusions.filter(fusion => validAtoms(fusion.atomIds) && validBonds(fusion.bondIds));
+  const ringPaths = [[1,2,3,4,5,10],[5,6,7,8,9,10],[8,9,11,12,13,14],[13,14,15,16,17]];
+  const pathsVerified = ringPaths.every(path => {
+    const ids = path.map(n => evidence.locants[String(n)]);
+    return ids.every(id => id !== undefined) && rings.some(ring => ring.atomIds.length === ids.length
+      && ids.every(id => ring.atomIds.includes(id!)))
+      && ids.every((id,index) => validBonds([[id!,ids[(index+1)%ids.length]!]]));
+  });
   if (core.length === 17 && rings.length === 4 && fusions.length === 3) {
     const carbonCount = evidence.graph.atoms.filter(atom => (atom.element ?? "C") === "C").length;
     const methyls = [evidence.angularMethyls.C18, evidence.angularMethyls.C19].filter((id): id is number => id !== undefined);
@@ -164,35 +171,62 @@ export function deriveSteroidPedagogicalDecisions(evidence: SteroidPedagogicalEv
         ? `La forma validada combina el tema pregnano, la insaturación mapeada en C${unsaturations.map(item => item.locant).join(",")} y el sufijo de cetona en C${ketones.map(item => item.locant).join(" y C")}. Por eso las dos cetonas aparecen con la terminación multiplicativa diona y se obtiene «${evidence.name}». El nombre común verificado de forma independiente es ${evidence.commonName.es}; no se presenta como fuente literal de esta forma sistemática.`
         : `El nombre semisistemático mostrado se ensambla con la gramática esteroidea validada. El nombre común es ${evidence.commonName.es}; esto no afirma que la forma semisistemática sea un PIN de 2013.` },
     nameFragments: [evidence.name], dependsOn: decisions.map(item => item.id) }));
-  return decisions.map(item => ({ ...item, why: steroidDecisionRationale(item, evidence) }));
+  return decisions.map(item => ({ ...item, why: steroidDecisionRationale(item, evidence, pathsVerified) }));
 }
 
 function hydroxylAt(locant: number, functions: SteroidFunctionEvidence[]) {
   return functions.some(item => item.kind === "hydroxyl" && item.locant === locant);
 }
 
-function steroidDecisionRationale(decision: SteroidDecision, evidence: SteroidPedagogicalEvidence) {
+function steroidDecisionRationale(decision: SteroidDecision, evidence: SteroidPedagogicalEvidence, pathsVerified: boolean) {
   switch (decision.kind) {
-    case "parent-recognition": return { en: "The steroid family is determined from the mapped 17-carbon fused core, angular-methyl positions, and any verified C17 side chain; ring count alone is not sufficient.",
-      es: "La familia esteroidea se determina a partir del núcleo fusionado mapeado de 17 carbonos, las posiciones de los metilos angulares y, si existe, la cadena C17 verificada; el número de anillos por sí solo no basta." };
-    case "conventional-numbering": return { en: "The locants follow the conventional steroid map matched to graph connectivity. Atom ordering and canvas coordinates do not assign locants.",
-      es: "Los localizadores siguen el mapa esteroideo convencional ajustado a la conectividad del grafo. El orden de los átomos y las coordenadas del canvas no asignan localizadores." };
+    case "parent-recognition": return { en: "The 17-carbon gonane core has no angular methyl groups. Adding C18 at C13 gives estrane; adding C19 at C10 gives androstane. A two-carbon side chain at C17 gives the 21-carbon pregnane skeleton. These describe skeletons, not a synthesis.",
+      es: "El núcleo de gonano tiene 17 carbonos y carece de metilos angulares. Al incorporar C18 en C13 se obtiene el esqueleto del estrano; con C19 en C10, el del androstano. Una cadena de dos carbonos en C17 da el esqueleto de 21 carbonos del pregnano. Estas relaciones describen esqueletos, no una síntesis." };
+    case "conventional-numbering": return pathsVerified ? {
+      en: "The conventional ring paths are A: 1–2–3–4–5–10; B: 5–6–7–8–9–10; C: 8–9–11–12–13–14; D: 13–14–15–16–17. Shared positions belong to both adjoining rings; these paths are not a single consecutive numbering. Functional groups do not renumber the retained skeleton.",
+      es: "Los recorridos convencionales son A: 1–2–3–4–5–10; B: 5–6–7–8–9–10; C: 8–9–11–12–13–14; D: 13–14–15–16–17. Las posiciones compartidas pertenecen a ambos anillos unidos; estos recorridos no son una numeración consecutiva única. Los grupos funcionales no renumeran el esqueleto retenido."
+    } : { en: "The locants follow conventional steroid numbering; functional groups do not renumber the retained skeleton.",
+      es: "Los localizadores siguen la numeración esteroidea convencional; los grupos funcionales no renumeran el esqueleto retenido." };
     case "side-chain-recognition": return { en: "The chain begins at the carbon attached to mapped C17; the next carbon is numbered from that attachment and its carbonyl does not move the parent numbering origin.",
       es: "La cadena empieza en el carbono unido al C17 mapeado; el siguiente carbono se numera desde ese punto de unión y su carbonilo no desplaza el origen de numeración del padre." };
     case "unsaturation": return { en: "A double-bond locant identifies the lower-numbered endpoint. An sp² carbon in the double bond is not assigned a tetrahedral configuration.",
       es: "El localizador de un doble enlace identifica su extremo con menor número. Un carbono sp² del doble enlace no recibe configuración tetraédrica." };
-    case "principal-functional-group": return { en: decision.result === "dione"
+    case "principal-functional-group": {
+      const details = evidence.functions.filter(f=>f.kind === "ketone").flatMap(f=>{
+        const carbon = evidence.locants[String(f.locant)];
+        const atom = evidence.graph.atoms.find(a=>a.id===carbon);
+        if (!atom || (atom.element ?? "C") !== "C" || !f.atomIds.includes(carbon)) return [];
+        const adjacent = evidence.graph.bonds.flatMap(([a,b,order])=> a===carbon ? [{id:b,order:order??1}] : b===carbon ? [{id:a,order:order??1}] : []);
+        const oxygens = adjacent.filter(n=>n.order===2 && evidence.graph.atoms.find(a=>a.id===n.id)?.element==="O" && f.atomIds.includes(n.id));
+        const carbons = adjacent.filter(n=>n.order===1 && (evidence.graph.atoms.find(a=>a.id===n.id)?.element??"C")==="C");
+        if (oxygens.length!==1 || carbons.length!==2) return [];
+        const names = carbons.map(n=>Object.entries(evidence.locants).find(([,id])=>id===n.id)?.[0]).sort((a,b)=>Number(a)-Number(b));
+        if (names.some(n=>!n)) return [];
+        return [{locant:f.locant,neighbors:names.map(n=>`C${n}`).join(" and "),neighborsEs:names.map(n=>`C${n}`).join(" y ")}];
+      });
+      if(details.length && details.length===evidence.functions.filter(f=>f.kind==="ketone").length) return {
+        en: details.map(d=>`C${d.locant} is double-bonded to oxygen and singly bonded to ${d.neighbors}: a carbonyl between two carbons is a ketone, rather than an aldehyde.`).join(" ") + (details.length===2 ? " The two ketones use di- with the ketone suffix." : " The ketone supplies the suffix in this supported combination."),
+        es: details.map(d=>`C${d.locant} está unido por doble enlace a oxígeno y por enlaces simples a ${d.neighborsEs}: un carbonilo entre dos carbonos es una cetona, no un aldehído.`).join(" ") + (details.length===2 ? " Las dos cetonas emplean di- con el sufijo de cetona." : " En esta combinación, la cetona aporta el sufijo.") };
+      return { en: decision.result === "dione"
       ? "The multiplier counts two distinct carbonyl groups at the mapped locants; both remain part of the same suffix family."
       : "The suffix follows the verified characteristic group and its locants; only supported functional-group priority rules are applied.",
       es: decision.result === "dione"
         ? "El multiplicador cuenta dos grupos carbonilo distintos en los localizadores mapeados; ambos pertenecen a la misma familia de sufijo."
-        : "El sufijo sigue al grupo característico verificado y sus localizadores; solo se aplican reglas de prioridad funcional con soporte.", };
+        : "El sufijo sigue al grupo característico verificado y sus localizadores; solo se aplican reglas de prioridad funcional con soporte.", }; }
     case "subordinate-functional-group": return { en: "A group named as a prefix remains at its mapped locant while the higher-priority suffix determines the parent ending.",
       es: "El grupo citado como prefijo conserva su localizador mapeado mientras el sufijo de mayor prioridad determina la terminación del padre." };
-    case "stereochemical-orientation": return { en: "The comparison uses all specified centers against a complete reference. Steroid α/β face labels are not inferred from the drawing and are not universal synonyms for CIP R/S.",
-      es: "La comparación usa todos los centros especificados frente a una referencia completa. Las etiquetas esteroideas α/β no se infieren del dibujo ni son sinónimos universales de R/S CIP." };
-    case "name-assembly": return { en: `The complete spelling comes from the verified name grammar for ${familyLabel(evidence.family,"en")}; the semisystematic form is not automatically described as a PIN.`,
-      es: `La forma completa procede de la gramática verificada para ${familyLabel(evidence.family,"es")}; el nombre semisistemático no se presenta automáticamente como un PIN.` };
+    case "stereochemical-orientation": return { en: "A steroid parent name can imply conventional orientations at bridgeheads 8, 9, 10, 13 and 14 unless stated otherwise. Other configurations may need explicit specification; the name does not automatically fix every center. α and β describe faces of the conventional steroid framework, whereas R and S describe CIP configurations: neither pair can be substituted for the other. The stated configurations are checked against the structure, not inferred from a flat drawing.",
+      es: "Un nombre fundamental esteroideo puede implicar las orientaciones convencionales en las uniones 8, 9, 10, 13 y 14, salvo indicación contraria. Otras configuraciones pueden requerir especificación explícita; el nombre no fija automáticamente todos los centros. α y β describen caras del esqueleto convencional, mientras que R y S expresan configuraciones CIP: no se pueden sustituir unas por otras. Las configuraciones indicadas se contrastan con la estructura, no se deducen de un dibujo plano." };
+    case "name-assembly": {
+      const match=/^([a-z]+)-(\d+)-(ene|eno)-(\d+(?:,\d+)*)-(dione|diona)$/.exec(evidence.name);
+      const locants=match?.[4].split(",").map(Number) ?? [];
+      if (match && evidence.unsaturations.some(u=>u.locant===Number(match[2]))
+        && locants.length===2 && locants.every(n=>evidence.functions.some(f=>f.kind==="ketone" && f.locant===n))) return {
+        en: `In ${evidence.name}, ${match[1]} is the written parent stem; ${match[2]} locates the double bond and ${match[3]} expresses it. ${match[4]} locates the two ketones; di counts them and the remaining ending denotes the ketone suffix.`,
+        es: `En ${evidence.name}, ${match[1]} es el tema escrito del padre; ${match[2]} localiza el doble enlace y ${match[3]} lo expresa. ${match[4]} localiza las dos cetonas; di las cuenta y el resto de la terminación expresa el sufijo de cetona.` };
+      return { en: `The complete spelling comes from the verified name grammar for ${familyLabel(evidence.family,"en")}; the semisystematic form is not automatically described as a PIN.`,
+        es: `La forma completa procede de la gramática verificada para ${familyLabel(evidence.family,"es")}; el nombre semisistemático no se presenta automáticamente como un PIN.` };
+    }
     case "functional-multiplicity": return { en: "The multiplicative prefix counts separate groups, not a longer connected chain.", es: "El prefijo multiplicativo cuenta grupos separados, no una cadena conectada más larga." };
   }
 }

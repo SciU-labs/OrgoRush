@@ -280,6 +280,7 @@ function componentFragment(component: NameComponent, language: AppLanguage, deri
     :decalinControl&&component.id==="fusion-junction"?language==="en"?"fusion junction":"unión de fusión"
     :junctionControl?language==="en"?`fusion ${junctionControl[1]}`:`fusión ${junctionControl[1]}`
     :fusedStereoControl&&component.id==="stereo-descriptor"?language==="en"?"global fusion stereodescriptors":"estereodescriptores globales de fusión"
+    :language === "es" && ["steroid-side-chain","steroid-stereo"].includes(component.id) && component.labelEs ? component.labelEs
     :literal ? component.text || (language === "en" ? component.label : component.labelEs) || component.id
       : componentLabel(component, language, derivation);
   const parentAtoms=new Set(derivation.parentAtomIds);
@@ -370,9 +371,20 @@ function makeStep(input: {
       if (seenLocants.has(key)) continue;
       seenLocants.add(key);
       const label = `${labelPrefix} ${locant}`;
+      const retained = component.id === "parent" && (derivation.parentSystem === "purine"
+        || derivation.evidence?.construction === "fused-naphthalene");
+      const neighbors = retained ? component.numbering.filter(([other])=>graph.bonds.some(([a,b])=>
+        a===atomId && b===other || b===atomId && a===other)).map(([other,n])=>{
+          const element=graph.atoms.find(atom=>atom.id===other)?.element ?? "C";
+          return `${element}${n}`;
+        }) : [];
+      const element = graph.atoms.find(atom=>atom.id===atomId)?.element ?? "C";
+      const description = neighbors.length ? (language === "en"
+        ? `${element}${locant} is bonded within the retained parent to ${neighbors.join(", ")}.`
+        : `${element}${locant} está unido dentro del padre retenido a ${neighbors.join(", ")}.`) : undefined;
       const item: ReasoningNameFragment = { text: String(locant), label, kind: "numbering",
         ...(start!==undefined?{start,language,numberingScope:component.id}:{}),
-        semanticId: `locant:${component.id}:${atomId}:${locant}`, atomIds: [atomId] };
+        semanticId: `locant:${component.id}:${atomId}:${locant}`, atomIds: [atomId], ...(description ? {explanation:description} : {}) };
       locantFragments.push(item);
       const fragmentId = reasoningFragmentId(number, item);
       const target = { stepNumber: number, fragmentId, atomIds: [atomId], bondIds: [], locants: [[atomId, locant]] as [number, number | string][] };
@@ -472,6 +484,26 @@ function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]
   derivation: ValidatedNameDerivation; graph: GeneratedMolecule; language: AppLanguage; extras?: readonly NameComponent[] }) {
   const rendered = renderPedagogicalDecisionPlan(input.decisions, input.plan, input.language);
   const components = new Map([...input.derivation.components, ...(input.extras ?? [])].map(component => [component.id, component]));
+  const steroid = input.derivation.evidence?.steroidPedagogy;
+  if (steroid) for (const [id, component] of components) {
+    if (!/^(?:steroid|testosterone)-locant-\d+$/.test(id) || component.atomIds.length !== 1) continue;
+    const atomId = component.atomIds[0], locant = component.numbering.find(([atom]) => atom === atomId)?.[1];
+    if (typeof locant !== "number" || steroid.locants[String(locant)] !== atomId) continue;
+    const rings = steroid.rings.filter(ring => ring.atomIds.includes(atomId) && ring.bondIds.every(([a,b]) =>
+      input.graph.bonds.some(([x,y]) => a === x && b === y || a === y && b === x)));
+    const neighbors = Object.entries(steroid.locants).filter(([,other]) => input.graph.bonds.some(([a,b]) =>
+      a === atomId && b === other || b === atomId && a === other)).map(([n]) => `C${n}`);
+    const functions = steroid.functions.filter(item => item.locant === locant && item.atomIds.includes(atomId));
+    const labels = rings.map(r => r.id.replace(/^.*?([ABCD])$/i,"$1"));
+    const ringEn = labels.length ? `Ring${labels.length > 1 ? "s" : ""} ${labels.join(" and ")}${labels.length > 1 ? " meet here" : " contains this atom"}. ` : "";
+    const ringEs = labels.length ? `${labels.length > 1 ? "Aquí se unen los anillos" : "Este átomo pertenece al anillo"} ${labels.join(" y ")}. ` : "";
+    const neighborEn = neighbors.length ? `Its numbered neighbors are ${neighbors.join(", ")}. ` : "";
+    const neighborEs = neighbors.length ? `Sus vecinos numerados son ${neighbors.join(", ")}. ` : "";
+    const functionEn = functions.map(f=>f.kind === "ketone" ? "It bears a ketone carbonyl." : "It bears a hydroxyl group.").join(" ");
+    const functionEs = functions.map(f=>f.kind === "ketone" ? "Lleva un carbonilo de cetona." : "Lleva un grupo hidroxilo.").join(" ");
+    if (ringEn || neighborEn || functionEn) components.set(id,{...component,
+      explanation: `${ringEn}${neighborEn}${functionEn}`.trim(), explanationEs: `${ringEs}${neighborEs}${functionEs}`.trim()});
+  }
   return rendered.map((item, index) => {
     const targets = item.componentIds.map(id => components.get(id)).filter((value): value is NameComponent => Boolean(value));
     const step = makeStep({ number: String(index + 1), title: item.title, explanation: item.explanation, components: targets,
@@ -1239,6 +1271,19 @@ export function buildValidatedPriorityReasoning(input: {
   const amideFragments = buildNSubstitutedAmideFragments(steps, derivation, graph, language);
   const acidFragments = buildSubstitutedArylAcidFragments(steps, derivation, graph, language);
   const resultSteps = amideFragments ?? acidFragments ?? steps;
+  if (derivation.principalGroup === "amide" && suffix) {
+    const atom = (id:number) => graph.atoms.find(a=>a.id===id);
+    const amideCarbon = suffix.atomIds.find(id => (atom(id)?.element ?? "C") === "C" &&
+      graph.bonds.some(([a,b,order]) => (order??1)===2 && (a===id && atom(b)?.element==="O" || b===id && atom(a)?.element==="O")) &&
+      graph.bonds.some(([a,b,order]) => (order??1)===1 && (a===id && atom(b)?.element==="N" || b===id && atom(a)?.element==="N")));
+    const step = resultSteps.find(s=>s.componentIds.includes(suffix.id));
+    if (amideCarbon !== undefined && step) {
+      const detail = language === "en"
+        ? "The carbonyl carbon is directly bonded to nitrogen: that C(=O)–N connection identifies the amide. In this supported name the amide supplies the suffix; groups attached to its nitrogen are cited using N."
+        : "El carbono del carbonilo está unido directamente a nitrógeno: esa conexión C(=O)–N identifica la amida. En este nombre la amida aporta el sufijo; los grupos unidos a su nitrógeno se indican con N.";
+      step.advancedExplanation = [step.advancedExplanation,detail].filter(Boolean).join(" ");
+    }
+  }
   const repeatedText = new Set(resultSteps.map(step=>step.explanation.trim()).filter(Boolean));
   for(const step of resultSteps) for(const fragment of [step.fragments,...step.fragments?.additionalFragments??[]]) {
     if(!fragment)continue;

@@ -52,6 +52,17 @@ export function adaptPurineEvidence(graph: GeneratedMolecule, derivation: Valida
         : methyl ? { en: "Place the methyl groups", es: "Situar los metilos" }
           : { en: "Account for parent hydrogen", es: "Situar el hidrógeno del padre" },
       [component], { en: component.explanation, es: component.explanationEs! }, ["purine.numbering"]);
+    if (oxo) {
+      const carbonyls = component.numbering.filter(([carbon]) => parent.atomIds.includes(carbon) &&
+        graph.atoms.find(a=>a.id===carbon)?.element === "C" && graph.bonds.some(([a,b,order]) =>
+          (order??1)===2 && (a===carbon && component.atomIds.includes(b) && graph.atoms.find(x=>x.id===b)?.element==="O"
+          || b===carbon && component.atomIds.includes(a) && graph.atoms.find(x=>x.id===a)?.element==="O")));
+      if (carbonyls.length) {
+        const positions=carbonyls.map(([,n])=>n).join(", ");
+        decisions.at(-1)!.why={en:`At ${positions}, a parent carbon is double-bonded to oxygen. These carbonyl carbons remain in the nitrogen-containing fused parent; C=O alone does not establish a ketone. The reconciled suffix records their positions and number.`,
+          es:`En ${positions}, un carbono del padre está unido por doble enlace a oxígeno. Estos carbonos carbonílicos permanecen en el padre fusionado que contiene nitrógenos; C=O por sí solo no determina una cetona. El sufijo conciliado expresa sus posiciones y cantidad.`};
+      }
+    }
     decisions.push(...attachments);
     plan.at(-1)!.detailDecisionIds = attachments.map(item => item.id);
   }

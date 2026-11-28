@@ -323,7 +323,15 @@ if (phase7) test("purine attachment rationale and fresh carbonyl selections in b
     }));
     const map = mapStructuralRegions(reference, imported, f.parent.map(id=>[id]));
     assert.ok(map);
+    const parent = f.parent.map(id => map.get(id));
     const edges = f.oxo.map(([locant, oxygen])=>[map.get(f.parent[locant-1]),map.get(oxygen)]);
+    const sorted = values => [...values].sort((a,b)=>a-b);
+    const expectedParentBonds = reference.bonds
+      .filter(([a,b]) => f.parent.includes(a) && f.parent.includes(b))
+      .map(([a,b]) => key(map.get(a),map.get(b))).sort();
+    const expectedFusionBond = key(parent[3], parent[4]);
+    const expectedMethylAtoms = f.methyl.map(([, atom]) => map.get(atom)).sort((a,b)=>a-b);
+    const expectedMethylBonds = f.methyl.map(([locant, atom]) => key(parent[locant-1], map.get(atom))).sort();
     for (const lang of ['English','Español']) {
       await page.getByRole('button',{name:lang,exact:true}).click();
       await writeFile(resolve(output, "attachment-" + lang + ".txt"), await panel.innerText());
@@ -333,11 +341,50 @@ if (phase7) test("purine attachment rationale and fresh carbonyl selections in b
       const detail = await details.innerText();
       assert.match(detail,/C2=O/); assert.match(detail,/C6=O/);
       assert.ok(detail.includes(lang === 'English' ? 'N1 and N3' : 'N1 y N3'));
+      const oxoText = await step.innerText();
+      assert.match(oxoText, lang === 'English' ? /2 C=O group\(s\)|Dione means two oxo groups/i : /2 grupo\(s\) C=O|Diona representa dos grupos oxo/i,
+        'the two carbonyl positions are reported with their multiplicity');
+      const methylStep = panel.locator('li').filter({has:page.locator('[data-name-fragment="purine-methyl"]')});
+      const methylText = await methylStep.innerText();
+      assert.match(methylText, lang === 'English' ? /3 methyl group\(s\)|Tri- counts these 3/i : /3 grupo\(s\) metilo|cuenta estos 3 grupos/i,
+        'the three N-methyl substituents and tri- count are presented');
       for (const index of [0,2]) {
         await page.locator('.view-mode-switch button').nth(index).click();
+        const coverage = JSON.parse(await panel.getAttribute('data-pedagogical-coverage'));
+        assert.equal(coverage.coverage, 'complete', `${lang}/${index}: caffeine pedagogical coverage`);
+        assert.equal(coverage.componentCoverage.length, 8, `${lang}/${index}: denominator stays eight`);
+        assert.equal(coverage.chemicalStatus, 'FULL', `${lang}/${index}: chemical status stays FULL`);
         const actual = await captureRegion(page, step.locator('[data-name-fragment="purine-oxo"]'), true);
         assert.deepEqual(actual.atoms,edges.flat().sort((a,b)=>a-b));
         assert.deepEqual(actual.bonds.map(s=>key(...s.split(':'))).sort(),edges.map(([a,b])=>key(a,b)).sort());
+
+        // Exercise every purine locant control and every structural control in
+        // each language/view combination; targets come from the independently
+        // frozen fixture graph rather than from rendered model output.
+        for (const [locant, atom] of parent.entries()) {
+          const id = `locant:parent:${atom}:${locant+1}`;
+          const control = panel.locator(`[data-name-fragment="${id}"]`);
+          assert.equal(await control.count(), 1, `${lang}/${index}: exactly one control for locant ${locant+1}`);
+          const selected = await captureRegion(page, control, true);
+          assert.equal(await control.getAttribute('aria-pressed'), 'true', `${lang}/${index}: keyboard activated locant ${locant+1}`);
+          assert.deepEqual(selected.atoms, [atom], `${lang}/${index}: parent locant ${locant+1} atom`);
+          assert.deepEqual(selected.bonds, [], `${lang}/${index}: parent locant ${locant+1} has no bond target`);
+        }
+        const structuralTargets = [
+          { id: 'parent', atoms: parent, bonds: expectedParentBonds },
+          { id: 'purine-fusion', atoms: [parent[3], parent[4]], bonds: [expectedFusionBond] },
+          { id: 'purine-nitrogens', atoms: [1,3,7,9].map(position => parent[position-1]), bonds: [] },
+          { id: 'purine-methyl', atoms: expectedMethylAtoms, bonds: expectedMethylBonds },
+          { id: 'purine-oxo', atoms: edges.flat(), bonds: edges.map(([a,b])=>key(a,b)).sort() },
+        ];
+        for (const target of structuralTargets) {
+          const control = panel.locator(`[data-name-fragment="${target.id}"]`);
+          assert.equal(await control.count(), 1, `${lang}/${index}: exactly one control for ${target.id}`);
+          const selected = await captureRegion(page, control, true);
+          assert.deepEqual(selected.atoms, sorted(target.atoms), `${lang}/${index}: ${target.id} atoms`);
+          assert.deepEqual(selected.bonds.map(value=>key(...value.split(':'))).sort(), target.bonds,
+            `${lang}/${index}: ${target.id} bonds`);
+        }
       }
     }
     assert.deepEqual(errors, []);

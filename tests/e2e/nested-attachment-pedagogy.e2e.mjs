@@ -108,7 +108,11 @@ for (const f of cases) test(`${f.id} exact nested controls, bilingual rationale 
       assert.ok((await scopeDetail.innerText()).includes(scopeText));
       if(coverage.inventory.components.length) {
         assert.equal(coverage.componentCoverage.find(c=>c.componentId==="name.scopes").status,"explained");
-        assert.equal(coverage.componentCoverage.find(c=>c.componentId==="name.assembly").status,"unexplained");
+        assert.equal(coverage.componentCoverage.find(c=>c.componentId==="name.assembly").status,"explained");
+        assert.equal(coverage.coverage,"complete");
+        assert.equal(coverage.componentCoverage.length,f.id==="fluoxetine"?16:8);
+        assert.ok(coverage.componentCoverage.every(c=>c.status==="explained"));
+        assert.ok(coverage.explainedDecisions.includes("name.complete-assembly"));
       } else assert.equal(coverage.coverage,"unverified");
       const stepTitles = await panel.locator("ol > li > div > strong").allTextContents();
       assert.equal(new Set(stepTitles.filter(t=>!t.includes("Nested")&&!t.includes("anidados"))).size,

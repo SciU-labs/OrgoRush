@@ -7,10 +7,35 @@ import { reconcileSystematicName } from "../app/validated-name-derivation.ts";
 import { buildValidatedPriorityReasoning } from "../app/reasoning-derivation-adapter.ts";
 import { buildSteroidFamilyMoleculeFromName } from "../app/steroid-family-grammar.ts";
 import { auditPedagogicalCoverage } from "../app/pedagogical-decision-model.ts";
+import { deriveSteroidPedagogicalDecisions } from "../app/steroid-pedagogy-engine.ts";
 
 const built = buildProgesteroneMoleculeFromName(PROGESTERONE_NAMES.commonEn);
 assert.ok(built?.ok, "the audited PubChem reference is importable");
 const progesterone = built.molecule;
+
+test("conventional ring paths require matching rings and bonds", () => {
+  const evidence = reconcileSystematicName(progesterone,PROGESTERONE_NAMES.en).evidence.steroidPedagogy;
+  const numbering = deriveSteroidPedagogicalDecisions(evidence).find(d=>d.id==="steroid.numbering");
+  assert.match(numbering.why.en,/A: 1–2–3–4–5–10/);
+  assert.match(numbering.why.es,/D: 13–14–15–16–17/);
+  const broken = structuredClone(evidence);
+  broken.rings[0].atomIds = broken.rings[0].atomIds.slice(1);
+  const limited = deriveSteroidPedagogicalDecisions(broken).find(d=>d.id==="steroid.numbering");
+  assert.doesNotMatch(limited.why.en,/A: 1–2–3–4–5–10/);
+});
+
+test("ketone explanations require a carbonyl and two carbon neighbors", () => {
+  const evidence = reconcileSystematicName(progesterone,PROGESTERONE_NAMES.en).evidence.steroidPedagogy;
+  const why = deriveSteroidPedagogicalDecisions(evidence).find(d=>d.id==="steroid.principal-function").why;
+  assert.match(why.es,/C3.*C2 y C4/);
+  assert.match(why.es,/C20.*C17 y C21/);
+  assert.match(why.en,/rather than an aldehyde/);
+  const altered = structuredClone(evidence);
+  const c20 = altered.locants["20"], c21 = altered.locants["21"];
+  altered.graph.bonds = altered.graph.bonds.filter(([a,b])=>!(a===c20&&b===c21 || a===c21&&b===c20));
+  const limited = deriveSteroidPedagogicalDecisions(altered).find(d=>d.id==="steroid.principal-function").why;
+  assert.doesNotMatch(limited.en,/carbonyl between two carbons/);
+});
 
 test("independent progesterone references agree across atom order and explicit-H conventions", () => {
   assert.equal(PROGESTERONE_REFERENCE_IDENTITIES[0], PROGESTERONE_REFERENCE_IDENTITIES[1]);
@@ -54,6 +79,14 @@ test("the same verified decision rules generate concise bilingual causal steps a
     assert.match(fullText,language === "en" ? /not being parsed as a literal source/ : /no se presenta como fuente literal/);
     assert.doesNotMatch(fullText,/hydroxy|hidroxi|alcohol suffix|sufijo de alcohol/i);
     assert.ok(reasoning.steps.every(step => step.advancedExplanation?.length),"every derived step has advanced causal rationale");
+    const first = reasoning.steps[1].fragments;
+    const controls = [first,...first.additionalFragments];
+    const c5 = controls.find(item=>item.semanticId==="steroid-locant-5");
+    const c20 = controls.find(item=>item.semanticId==="steroid-locant-20");
+    assert.deepEqual(c5.atomIds,[derivation.evidence.steroidPedagogy.locants["5"]]);
+    assert.match(c5.explanation,language==="en"?/Rings A and B/:/anillos A y B/);
+    assert.match(c20.explanation,language==="en"?/ketone carbonyl/:/carbonilo de cetona/);
+    assert.match(c20.explanation,/C17, C21/);
     assert.ok(reasoning.steps.every(step => language === "en" ? /the |is |are |does /i.test(step.advancedExplanation) : /el |la |los |las |se |no /i.test(step.advancedExplanation)),"rationale is localized with the selected language");
     const byId = new Map(derivation.components.map(component => [component.id,component]));
     for (const id of ["steroid-side-chain","steroid-unsaturation-4","steroid-ketone-3","steroid-ketone-20","steroid-stereo"]) {
