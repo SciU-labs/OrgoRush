@@ -78,7 +78,7 @@ test("steroid decisions pass through the same presentation renderer without chan
   const reasoning = buildValidatedPriorityReasoning({ derivation, graph, language: "en" });
   assert.equal(reasoning.steps.length, 6);
   assert.match(reasoning.steps[0].title, /steroid skeleton/i);
-  assert.match(reasoning.steps.at(-1).advancedExplanation, /verified name grammar/i);
+  assert.match(reasoning.steps.at(-1).advancedExplanation, /written parent stem.*locates the double bond.*ketone suffix/i);
   const naphGraph = graphFor("c1ccc2ccccc2c1");
   const naphDerivation = reconcileSystematicName(naphGraph, "naphthalene");
   const naphAdaptation = adaptNaphthaleneEvidence(naphGraph, naphDerivation);
