@@ -1,0 +1,1076 @@
+{
+  "runs": [
+    {
+      "origin": "http://127.0.0.1:4191",
+      "browser": "140.0.7339.186",
+      "http": [
+        {
+          "path": "/OrgoRush/",
+          "status": 200,
+          "root": false,
+          "bytes": 2006
+        },
+        {
+          "path": "/OrgoRush/es/",
+          "status": 200,
+          "root": true,
+          "bytes": 4710
+        },
+        {
+          "path": "/OrgoRush/en/",
+          "status": 200,
+          "root": true,
+          "bytes": 4658
+        }
+      ]
+    },
+    {
+      "origin": "http://127.0.0.1:4191",
+      "browser": "140.0.7339.186",
+      "http": [
+        {
+          "path": "/OrgoRush/",
+          "status": 200,
+          "root": false,
+          "bytes": 2006
+        },
+        {
+          "path": "/OrgoRush/es/",
+          "status": 200,
+          "root": true,
+          "bytes": 4710
+        },
+        {
+          "path": "/OrgoRush/en/",
+          "status": 200,
+          "root": true,
+          "bytes": 4658
+        }
+      ],
+      "restartedName": "2-methylbutane"
+    }
+  ],
+  "cases": [
+    {
+      "id": "fluoxetine",
+      "smiles": "CNCCC(c1ccccc1)Oc1ccc(cc1)C(F)(F)F",
+      "languages": {
+        "es": {
+          "name": "3-fenil-N-metil-3-[4-(trifluorometil)fenoxi]propan-1-amina",
+          "profile": "current",
+          "origin": [
+            "Identidad PubChem\nCID 3386 · C17H18F3NO",
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nPubChem IUPACName · identidad estructural de PubChem confirmada. Condición de PIN no verificada.",
+            "Nombre sistemático · PubChem\nN-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+            "Título del registro PubChem\nFluoxetine"
+          ],
+          "validName": "3-fenil-N-metil-3-[4-(trifluorometil)fenoxi]propan-1-amina",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "parent",
+            "n-alkyl",
+            "locant:parent:3:1",
+            "locant:parent:5:3",
+            "amide-n-locant:n-alkyl",
+            "phenyl",
+            "n-alkyl",
+            "phenoxy",
+            "locant:phenoxy:16:4",
+            "graph:ether linkage:5,12,13",
+            "graph:trifluoromethyl group:19,20,21,22",
+            "structural-2",
+            "graph:aromatic ring locant:16,19,20,21,22",
+            "structural-16",
+            "structural-3",
+            "phenoxy-ring-substituent",
+            "phenoxy-ring-substituent-halogens",
+            "phenoxy-aryl-core",
+            "phenyl",
+            "n-alkyl",
+            "phenoxy",
+            "locant:phenoxy:16:4",
+            "stereo-center:5"
+          ],
+          "formula": "C₁₇H₁₈F₃NO",
+          "primaryGroup": "Amina",
+          "copyable": true,
+          "visibleText": "3-fenil-N-metil-3-[4-(trifluorometil)fenoxi]propan-1-amina\n\n1\nGrupo funcional principal\n\nLa función principal es amina y se expresa mediante su sufijo característico. La amina es secundaria: su nitrógeno está unido a dos grupos carbonados.\n\namina\nSeleccionar amina\n2\nEstructura principal\n\nLa cadena de 3 carbonos lleva la amina. Es más larga que cada una de las demás cadenas directamente unidas al nitrógeno. Los anillos aromáticos se citan como sustituyentes.\n\npropan-1-amina\nSeleccionar propan-1-amina\n3\nNumeración\n\nLa amina fija C1 de la estructura principal. Los sustituyentes sobre carbono se sitúan en C3. Los localizadores del anillo se cuentan desde su carbono de unión. La cadena principal se numera de C1 a C3. «3-fenil» se une en C3 de la estructura principal. El localizador N sitúa «N-metil» en el nitrógeno de la amina. «3-[4-(trifluorometil)fenoxi]» se une en C3 de la estructura principal.\n\nN-metil\nSeleccionar N-metil\n\nEl localizador N indica que «metil» se une directamente al nitrógeno de la amina.\n\n1\nLocalizador de la estructura principal 1\n3\nLocalizador de la estructura principal 3\nN\nLocalizador del nitrógeno de la amina\n4\nSustituyentes y localizadores\n\nEl anillo fenilo se une directamente a C3 del padre. El localizador N indica que «metil» se une directamente al nitrógeno de la amina. El oxígeno une el anillo aromático a C3. El carbono del anillo unido al oxígeno es el C1 interno.\n\n3-fenil\nSeleccionar 3-fenil\nN-metil\nSeleccionar N-metil\n3-[4-(trifluorometil)fenoxi]\nSeleccionar 3-[4-(trifluorometil)fenoxi]\n4\nLocalizador interno 4\nEnlace éter\nGrupo trifluorometilo\nAnillo 2: Grupo fenoxi\nLocalizador 4 del anillo · trifluorometil\nGrupo N-metilo\nAnillo 2: 4-(trifluorometil)fenoxi\n5\nComposición de los sustituyentes anidados\n\n«trifluorometil» se une al C4 interno del anillo, numerado desde la unión en el sentido que da el menor localizador. Tri- cuenta tres átomos de flúor unidos al mismo carbono del metilo. La selección abarca el núcleo aromático hasta su enlace con el padre.\n\ntrifluorometil\nSeleccionar trifluorometil\ntrifluoro\nSeleccionar trifluoro\nfenoxi\nSeleccionar fenoxi\n6\nOrden alfabético\n\nSe ordena alfabéticamente por el nombre completo de cada sustituyente, conservando los prefijos internos de los complejos e ignorando multiplicadores externos y localizadores.\n\nEntre ellos, «fenil» (f) precede a «metil» (m).\n\n3-fenil → N-metil → 3-[4-(trifluorometil)fenoxi]\nOrden alfabético\n3-fenil\nSeleccionar 3-fenil\nN-metil\nSeleccionar N-metil\n3-[4-(trifluorometil)fenoxi]\nSeleccionar 3-[4-(trifluorometil)fenoxi]\n4\nLocalizador interno 4\n7\nEstereoquímica\n\nC3 es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. El grafo molecular no especifica una configuración en C3; no se añade allí un descriptor R/S.\n\nC3\n8\nConstrucción del nombre\n\nSe combinan los localizadores y prefijos con la estructura principal y su sufijo característico para obtener 3-fenil-N-metil-3-[4-(trifluorometil)fenoxi]propan-1-amina.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "N",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "C",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "O",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "C",
+              null
+            ],
+            [
+              15,
+              "C",
+              null
+            ],
+            [
+              16,
+              "C",
+              null
+            ],
+            [
+              17,
+              "C",
+              null
+            ],
+            [
+              18,
+              "C",
+              null
+            ],
+            [
+              19,
+              "C",
+              null
+            ],
+            [
+              20,
+              "F",
+              null
+            ],
+            [
+              21,
+              "F",
+              null
+            ],
+            [
+              22,
+              "F",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              2
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              2
+            ],
+            [
+              6,
+              11,
+              1
+            ],
+            [
+              5,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              2
+            ],
+            [
+              14,
+              15,
+              1
+            ],
+            [
+              15,
+              16,
+              2
+            ],
+            [
+              16,
+              17,
+              1
+            ],
+            [
+              17,
+              18,
+              2
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              16,
+              19,
+              1
+            ],
+            [
+              19,
+              20,
+              1
+            ],
+            [
+              19,
+              21,
+              1
+            ],
+            [
+              19,
+              22,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "Calculando nombre IUPAC…",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Grupo funcional principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2"
+              ],
+              "bonds": [
+                "3:2"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 3386 · C17H18F3NO",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified.",
+            "PubChem record title\nFluoxetine"
+          ],
+          "validName": "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "parent",
+            "n-alkyl",
+            "locant:parent:3:1",
+            "locant:parent:5:3",
+            "amide-n-locant:n-alkyl",
+            "n-alkyl",
+            "phenyl",
+            "phenoxy",
+            "locant:phenoxy:16:4",
+            "graph:ether linkage:5,12,13",
+            "graph:trifluoromethyl group:19,20,21,22",
+            "structural-2",
+            "graph:aromatic ring locant:16,19,20,21,22",
+            "structural-16",
+            "structural-3",
+            "phenoxy-ring-substituent",
+            "phenoxy-ring-substituent-halogens",
+            "phenoxy-aryl-core",
+            "n-alkyl",
+            "phenyl",
+            "phenoxy",
+            "locant:phenoxy:16:4",
+            "stereo-center:5"
+          ],
+          "formula": "C₁₇H₁₈F₃NO",
+          "primaryGroup": "Amine",
+          "copyable": true,
+          "visibleText": "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine\n\n1\nPrincipal functional group\n\nThe principal functional group is amine and it is expressed by its characteristic suffix. The amine is secondary: its nitrogen is bonded to two carbon-based groups.\n\namine\nSelect amine\n2\nParent structure\n\nThe chain of 3 carbons carries the amine. It is longer than each other chain directly attached to nitrogen. The aromatic rings are cited as substituents.\n\npropan-1-amine\nSelect propan-1-amine\n3\nNumbering\n\nThe amine fixes parent C1. Carbon substituents occur at C3. Ring locants start again at the attachment carbon. The parent chain is numbered C1–C3. The N locant places “N-methyl” on the amine nitrogen. “3-phenyl” is attached at parent C3. “3-[4-(trifluoromethyl)phenoxy]” is attached at parent C3.\n\nN-methyl\nSelect N-methyl\n\nThe N locant places “methyl” directly on the amine nitrogen.\n\n1\nParent locant 1\n3\nParent locant 3\nN\nAmine nitrogen locant\n4\nSubstituents and locants\n\nThe N locant places “methyl” directly on the amine nitrogen. The phenyl ring bonds directly to parent C3. Oxygen joins the aromatic ring to C3. The oxygen-bearing ring carbon is internal C1.\n\nN-methyl\nSelect N-methyl\n3-phenyl\nSelect 3-phenyl\n3-[4-(trifluoromethyl)phenoxy]\nSelect 3-[4-(trifluoromethyl)phenoxy]\n4\nInternal locant 4\nEther linkage\nTrifluoromethyl group\nRing 2: Phenoxy group\nRing locant 4 · trifluoromethyl\nN-methyl group\nRing 2: 4-(trifluoromethyl)phenoxy\n5\nNested substituent composition\n\ntrifluoromethyl is attached at internal ring C4, counted from its point of attachment in the direction of the lowest locant. Tri- counts three fluorines bonded to the same methyl carbon. This selection follows the aromatic core up to its bond to the parent.\n\ntrifluoromethyl\nSelect trifluoromethyl\ntrifluoro\nSelect trifluoro\nphenoxy\nSelect phenoxy\n6\nAlphabetical order\n\nSubstituents are ordered alphabetically by their complete names, retaining internal prefixes in complex groups while ignoring outside multipliers and locants.\n\nAmong them, “methyl” (m) precedes “phenyl” (p).\n\nmethyl → phenyl → [4-(trifluoromethyl)phenoxy]\nAlphabetical order\nN-methyl\nSelect N-methyl\n3-phenyl\nSelect 3-phenyl\n3-[4-(trifluoromethyl)phenoxy]\nSelect 3-[4-(trifluoromethyl)phenoxy]\n4\nInternal locant 4\n7\nStereochemistry\n\nC3 is stereogenic: its four ligands have distinct CIP priorities. The molecular graph specifies no configuration at C3, so no R/S descriptor is added there.\n\nC3\n8\nConstructing the name\n\nCombine the locants and prefixes with the parent and its characteristic suffix to obtain N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "N",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "C",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "O",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "C",
+              null
+            ],
+            [
+              15,
+              "C",
+              null
+            ],
+            [
+              16,
+              "C",
+              null
+            ],
+            [
+              17,
+              "C",
+              null
+            ],
+            [
+              18,
+              "C",
+              null
+            ],
+            [
+              19,
+              "C",
+              null
+            ],
+            [
+              20,
+              "F",
+              null
+            ],
+            [
+              21,
+              "F",
+              null
+            ],
+            [
+              22,
+              "F",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              2
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              2
+            ],
+            [
+              6,
+              11,
+              1
+            ],
+            [
+              5,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              2
+            ],
+            [
+              14,
+              15,
+              1
+            ],
+            [
+              15,
+              16,
+              2
+            ],
+            [
+              16,
+              17,
+              1
+            ],
+            [
+              17,
+              18,
+              2
+            ],
+            [
+              13,
+              18,
+              1
+            ],
+            [
+              16,
+              19,
+              1
+            ],
+            [
+              19,
+              20,
+              1
+            ],
+            [
+              19,
+              21,
+              1
+            ],
+            [
+              19,
+              22,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "Calculating IUPAC name…",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Principal functional group. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2"
+              ],
+              "bonds": [
+                "3:2"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CNCCC(c1ccccc1)Oc1ccc(C(F)(F)F)cc1/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3386/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3386/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3386/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://es.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                297
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "bodyError": "response.json: Protocol error (Network.getResponseBody): No data found for resource with given identifier"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CNCCC(c1ccccc1)Oc1ccc(C(F)(F)F)cc1/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                3386
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3386/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 3386,
+                  "MolecularFormula": "C17H18F3NO",
+                  "MolecularWeight": "309.33",
+                  "SMILES": "CNCCC(C1=CC=CC=C1)OC2=CC=C(C=C2)C(F)(F)F",
+                  "ConnectivitySMILES": "CNCCC(C1=CC=CC=C1)OC2=CC=C(C=C2)C(F)(F)F",
+                  "InChIKey": "RTHCYVBBDHJXIQ-UHFFFAOYSA-N",
+                  "IUPACName": "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+                  "XLogP": 4,
+                  "HBondDonorCount": 1,
+                  "HBondAcceptorCount": 5,
+                  "RotatableBondCount": 6
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3386/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3386/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "fluoxetine",
+                "54910-89-3",
+                "Fluoxetina",
+                "Fluval",
+                "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+                "Animex-On",
+                "Fluoxetin",
+                "Fluoxetinum",
+                "Fluoxetin ratiopharm",
+                "DTXSID7023067",
+                "(+-)-N-Methyl-gamma-(4-(trifluoromethyl)phenoxy)benzenepropanamine",
+                "NSC-758685"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC local no disponible para esta estructura.",
+      "exported": {
+        "smiles": "CNCCC(c1ccccc1)Oc1ccc(C(F)(F)F)cc1",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Local IUPAC name unavailable for this structure.",
+        "name": "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₁₇H₁₈F₃NO",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "N"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "C"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "C"
+            },
+            {
+              "id": 11,
+              "element": "C"
+            },
+            {
+              "id": 12,
+              "element": "O"
+            },
+            {
+              "id": 13,
+              "element": "C"
+            },
+            {
+              "id": 14,
+              "element": "C"
+            },
+            {
+              "id": 15,
+              "element": "C"
+            },
+            {
+              "id": 16,
+              "element": "C"
+            },
+            {
+              "id": 17,
+              "element": "C"
+            },
+            {
+              "id": 18,
+              "element": "F"
+            },
+            {
+              "id": 19,
+              "element": "F"
+            },
+            {
+              "id": 20,
+              "element": "F"
+            },
+            {
+              "id": 21,
+              "element": "C"
+            },
+            {
+              "id": 22,
+              "element": "C"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              2
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              2
+            ],
+            [
+              6,
+              11,
+              1
+            ],
+            [
+              5,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              2
+            ],
+            [
+              14,
+              15,
+              1
+            ],
+            [
+              15,
+              16,
+              2
+            ],
+            [
+              16,
+              17,
+              1
+            ],
+            [
+              17,
+              18,
+              1
+            ],
+            [
+              17,
+              19,
+              1
+            ],
+            [
+              17,
+              20,
+              1
+            ],
+            [
+              16,
+              21,
+              1
+            ],
+            [
+              21,
+              22,
+              2
+            ],
+            [
+              13,
+              22,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    }
+  ],
+  "external": []
+}

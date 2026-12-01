@@ -1,0 +1,6325 @@
+{
+  "runs": [
+    {
+      "origin": "http://127.0.0.1:4191",
+      "browser": "140.0.7339.186",
+      "http": [
+        {
+          "path": "/OrgoRush/",
+          "status": 200,
+          "root": false,
+          "bytes": 2006
+        },
+        {
+          "path": "/OrgoRush/es/",
+          "status": 200,
+          "root": true,
+          "bytes": 4710
+        },
+        {
+          "path": "/OrgoRush/en/",
+          "status": 200,
+          "root": true,
+          "bytes": 4658
+        }
+      ]
+    },
+    {
+      "origin": "http://127.0.0.1:4191",
+      "browser": "140.0.7339.186",
+      "http": [
+        {
+          "path": "/OrgoRush/",
+          "status": 200,
+          "root": false,
+          "bytes": 2006
+        },
+        {
+          "path": "/OrgoRush/es/",
+          "status": 200,
+          "root": true,
+          "bytes": 4710
+        },
+        {
+          "path": "/OrgoRush/en/",
+          "status": 200,
+          "root": true,
+          "bytes": 4658
+        }
+      ],
+      "restartedName": "2-methylbutane"
+    }
+  ],
+  "cases": [
+    {
+      "id": "trichloro",
+      "smiles": "Clc1c(CC)c(Cl)c(OC)c(Cl)c1",
+      "languages": {
+        "es": {
+          "name": "1,3,5-tricloro-2-etil-4-metoxibenceno",
+          "profile": "current",
+          "origin": [
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "validName": "1,3,5-tricloro-2-etil-4-metoxibenceno",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:6:3",
+            "locant:parent:11:5",
+            "locant:parent:3:2",
+            "locant:parent:8:4",
+            "prefix-0-occurrence-0",
+            "prefix-0-occurrence-1",
+            "prefix-0-occurrence-2",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₉H₉Cl₃O",
+          "primaryGroup": "Éter",
+          "copyable": true,
+          "visibleText": "1,3,5-tricloro-2-etil-4-metoxibenceno\n\n1\nEstructura principal\n\nEl benceno se selecciona como estructura principal porque ningún grupo característico se expresa mediante sufijo. Los seis átomos del anillo pueden iniciar la numeración; se compara primero el conjunto completo de localizadores de prefijos y después sus localizadores en orden de cita (P-22.1.3, P-14.4, P-14.5).\n\nbenceno\nSeleccionar benceno\n2\nNumeración\n\nEl benceno no tiene un grupo expresado mediante sufijo. Se comparan las seis orientaciones por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son 1, 2, 3, 4, 5. Persiste un empate por simetría. El anillo principal se numera de C1 a C6.\n\n1\nLocalizador de la estructura principal 1\n3\nLocalizador de la estructura principal 3\n5\nLocalizador de la estructura principal 5\n2\nLocalizador de la estructura principal 2\n4\nLocalizador de la estructura principal 4\n3\nSustituyentes y localizadores\n\n3 grupos cloro separados se unen directamente al padre en las posiciones 1, 3, 5. El multiplicador de «1,3,5-tricloro» cuenta estos grupos distintos. El multiplicador tri cuenta 3 grupos cloro separados en C1 y C3 y C5.\n\ncloro\ncloro en C1\ncloro\ncloro en C3\ncloro\ncloro en C5\n1,3,5-tricloro\nGrupos cloro (×3)\n\nEl prefijo seleccionado representa 3 grupos separados en las posiciones 1, 3, 5 de la estructura principal.\n\n4\nComposición de los sustituyentes anidados\n\nEste grupo etil individual se une al C2 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo etil identifica el grupo unido al C2 del benceno.\n\netil\netil en C2\n2-etil\nSeleccionar 2-etil\n5\nComposición de los sustituyentes anidados\n\nEste grupo metoxi individual se une al C4 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo metoxi identifica el grupo unido al C4 del benceno.\n\nmetoxi\nmetoxi en C4\n4-metoxi\nSeleccionar 4-metoxi\n6\nOrden alfabético\n\nLos sustituyentes se ordenan alfabéticamente por su nombre base, sin considerar prefijos multiplicativos externos ni sus localizadores.\n\nEntre ellos, «cloro» (c) precede a «etil» (e); se cita «tricloro» antes de «etil».\n\n1,3,5-tricloro → 2-etil → 4-metoxi\nOrden alfabético\n1,3,5-tricloro\nGrupos cloro (×3)\n2-etil\nSeleccionar 2-etil\n4-metoxi\nSeleccionar 4-metoxi\n7\nConstrucción del nombre\n\nSe combinan los localizadores y prefijos con la estructura principal; no se utiliza sufijo principal para obtener 1,3,5-tricloro-2-etil-4-metoxibenceno.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "Cl",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "O",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "Cl",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              3,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              2
+            ],
+            [
+              2,
+              13,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1,3,5-tricloro-2-etil-4-metoxibenceno",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-2",
+              "overlay": {
+                "atoms": [
+                  "12"
+                ],
+                "bonds": [
+                  "11:12"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4",
+                  "5"
+                ],
+                "bonds": [
+                  "4:5",
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10"
+                ],
+                "bonds": [
+                  "9:10",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Paso 1: Estructura principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3",
+                "6",
+                "8",
+                "11",
+                "13"
+              ],
+              "bonds": [
+                "2:3",
+                "3:6",
+                "6:8",
+                "8:11",
+                "11:13",
+                "13:2"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "1,3,5-trichloro-2-ethyl-4-methoxybenzene",
+          "profile": "current",
+          "origin": [
+            "Systematic IUPAC name · Blue Book 2013+\nOrgoRush local structure engine · generated from the active molecular graph. PIN status not verified."
+          ],
+          "validName": "1,3,5-trichloro-2-ethyl-4-methoxybenzene",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:6:3",
+            "locant:parent:11:5",
+            "locant:parent:3:2",
+            "locant:parent:8:4",
+            "prefix-0-occurrence-0",
+            "prefix-0-occurrence-1",
+            "prefix-0-occurrence-2",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₉H₉Cl₃O",
+          "primaryGroup": "Ether",
+          "copyable": true,
+          "visibleText": "1,3,5-trichloro-2-ethyl-4-methoxybenzene\n\n1\nParent structure\n\nBenzene is selected as the parent structure because no characteristic group is expressed by a suffix. All six ring positions are admissible origins; compare the complete prefix locant set first, then the locants in citation order (P-22.1.3, P-14.4, P-14.5).\n\nbenzene\nSelect benzene\n2\nNumbering\n\nBenzene has no suffix-bearing group. Compare all six orientations by the complete set of substituent locants, then by the locants for prefixes in citation order. The written locants are 1, 2, 3, 4, 5. A symmetry tie remains. The parent ring is numbered C1–C6.\n\n1\nParent locant 1\n3\nParent locant 3\n5\nParent locant 5\n2\nParent locant 2\n4\nParent locant 4\n3\nSubstituents and locants\n\n3 separate chloro groups attach directly to the parent at positions 1, 3, 5. The multiplier in “1,3,5-trichloro” counts these distinct groups. The multiplier tri counts 3 separate chloro groups at C1, C3, C5.\n\nchloro\nchloro at C1\nchloro\nchloro at C3\nchloro\nchloro at C5\n1,3,5-trichloro\nchloro groups (×3)\n\nThe selected prefix represents 3 separate groups at parent positions 1, 3, 5.\n\n4\nNested substituent composition\n\nThis individual ethyl group is bonded to benzene C2. Its locant names the ring attachment, not an atom within the substituent. The ethyl prefix identifies the attached group at benzene C2.\n\nethyl\nethyl at C2\n2-ethyl\nSelect 2-ethyl\n5\nNested substituent composition\n\nThis individual methoxy group is bonded to benzene C4. Its locant names the ring attachment, not an atom within the substituent. The methoxy prefix identifies the attached group at benzene C4.\n\nmethoxy\nmethoxy at C4\n4-methoxy\nSelect 4-methoxy\n6\nAlphabetical order\n\nSubstituents are cited in alphabetical order using their base names, without considering external multiplicative prefixes or numerical locants.\n\nAmong them, “chloro” (c) precedes “ethyl” (e); cite “trichloro” before “ethyl”.\n\nchloro → ethyl → methoxy\nAlphabetical order\n1,3,5-trichloro\nchloro groups (×3)\n2-ethyl\nSelect 2-ethyl\n4-methoxy\nSelect 4-methoxy\n7\nConstructing the name\n\nCombine the locants and prefixes with the parent; no principal suffix is used to obtain 1,3,5-trichloro-2-ethyl-4-methoxybenzene.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "Cl",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "O",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "Cl",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              3,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              2
+            ],
+            [
+              2,
+              13,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1,3,5-trichloro-2-ethyl-4-methoxybenzene",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-2",
+              "overlay": {
+                "atoms": [
+                  "12"
+                ],
+                "bonds": [
+                  "11:12"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4",
+                  "5"
+                ],
+                "bonds": [
+                  "4:5",
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10"
+                ],
+                "bonds": [
+                  "9:10",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Step 1: Parent structure. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3",
+                "6",
+                "8",
+                "11",
+                "13"
+              ],
+              "bonds": [
+                "2:3",
+                "3:6",
+                "6:8",
+                "8:11",
+                "11:13",
+                "13:2"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCc(c(Cl)c(c(Cl)c1)OC)c1Cl/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCc(c(Cl)c(c(Cl)c1)OC)c1Cl/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                0
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 1,3,5-tricloro-2-etil-4-metoxibenceno.",
+      "exported": {
+        "smiles": "CCc(c(Cl)c(c(Cl)c1)OC)c1Cl",
+        "sameConnectivity": false,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 1,3,5-trichloro-4-ethyl-2-methoxybenzene.",
+        "name": "1,3,5-trichloro-4-ethyl-2-methoxybenzene",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₉H₉Cl₃O",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "Cl"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "Cl"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "O"
+            },
+            {
+              "id": 11,
+              "element": "C"
+            },
+            {
+              "id": 12,
+              "element": "C"
+            },
+            {
+              "id": 13,
+              "element": "Cl"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              2
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              1
+            ],
+            [
+              3,
+              12,
+              1
+            ],
+            [
+              9,
+              12,
+              2
+            ],
+            [
+              12,
+              13,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    },
+    {
+      "id": "dimethyl",
+      "smiles": "Clc1c(C)cc(C)c([N+](=O)[O-])c1",
+      "languages": {
+        "es": {
+          "name": "1-cloro-2,4-dimetil-5-nitrobenceno",
+          "profile": "current",
+          "origin": [
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "validName": "1-cloro-2,4-dimetil-5-nitrobenceno",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "prefix-2",
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:3:2",
+            "locant:parent:6:4",
+            "locant:parent:8:5",
+            "prefix-0-occurrence-0",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1-occurrence-1",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₈H₈ClNO₂",
+          "primaryGroup": "Nitro",
+          "copyable": true,
+          "visibleText": "1-cloro-2,4-dimetil-5-nitrobenceno\n\n1\nFunción expresada como prefijo\n\nEl grupo funcional nitro se cita como prefijo; este nombre no tiene un grupo característico principal expresado mediante sufijo.\n\n5-nitro\nSeleccionar 5-nitro\n\nEl prefijo nitro identifica el grupo unido al C5 del benceno.\n\n2\nEstructura principal\n\nEl benceno se selecciona como estructura principal porque ningún grupo característico se expresa mediante sufijo. Los seis átomos del anillo pueden iniciar la numeración; se compara primero el conjunto completo de localizadores de prefijos y después sus localizadores en orden de cita (P-22.1.3, P-14.4, P-14.5).\n\nbenceno\nSeleccionar benceno\n3\nNumeración\n\nEl benceno no tiene un grupo expresado mediante sufijo. Se comparan las seis orientaciones por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son 1, 2, 4, 5. La orientación escrita es la menor admisible. El anillo principal se numera de C1 a C6.\n\n1\nLocalizador de la estructura principal 1\n2\nLocalizador de la estructura principal 2\n4\nLocalizador de la estructura principal 4\n5\nLocalizador de la estructura principal 5\n4\nSustituyentes y localizadores\n\nEste grupo cloro individual se une al C1 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo cloro identifica el grupo unido al C1 del benceno.\n\ncloro\ncloro en C1\n1-cloro\nSeleccionar 1-cloro\n5\nSustituyentes independientes\n\n2 grupos metil separados se unen directamente al padre en las posiciones 2, 4. El multiplicador de «2,4-dimetil» cuenta estos grupos distintos. El multiplicador di cuenta 2 grupos metil separados en C2 y C4.\n\nmetil\nmetil en C2\n\nEste grupo metil individual se une al C2 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\nmetil\nmetil en C4\n\nEste grupo metil individual se une al C4 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\n2,4-dimetil\nGrupos metil (×2)\n\nEl prefijo seleccionado representa 2 grupos separados en las posiciones 2, 4 de la estructura principal.\n\n6\nComposición de los sustituyentes anidados\n\nEste grupo nitro individual se une al C5 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo nitro identifica el grupo unido al C5 del benceno.\n\nnitro\nnitro en C5\n5-nitro\nSeleccionar 5-nitro\n7\nOrden alfabético\n\nLos sustituyentes se ordenan alfabéticamente por su nombre base, sin considerar prefijos multiplicativos externos ni sus localizadores.\n\nEntre ellos, «cloro» (c) precede a «metil» (m); se cita «cloro» antes de «dimetil».\n\n1-cloro → 2,4-dimetil → 5-nitro\nOrden alfabético\n1-cloro\nSeleccionar 1-cloro\n2,4-dimetil\nGrupos metil (×2)\n5-nitro\nSeleccionar 5-nitro\n8\nConstrucción del nombre\n\nSe combinan los localizadores y prefijos con la estructura principal; no se utiliza sufijo principal para obtener 1-cloro-2,4-dimetil-5-nitrobenceno.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "N",
+              null
+            ],
+            [
+              10,
+              "O",
+              null
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              3,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              8,
+              12,
+              2
+            ],
+            [
+              2,
+              12,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1-cloro-2,4-dimetil-5-nitrobenceno",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4"
+                ],
+                "bonds": [
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10",
+                  "11"
+                ],
+                "bonds": [
+                  "9:10",
+                  "9:11",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Paso 1: Función expresada como prefijo. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "9",
+                "10",
+                "11"
+              ],
+              "bonds": [
+                "9:10",
+                "9:11",
+                "8:9"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 3456522 · C8H8ClNO2",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified."
+          ],
+          "validName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "prefix-2",
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:3:2",
+            "locant:parent:6:4",
+            "locant:parent:8:5",
+            "prefix-0-occurrence-0",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1-occurrence-1",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₈H₈ClNO₂",
+          "primaryGroup": "Nitro",
+          "copyable": true,
+          "visibleText": "1-chloro-2,4-dimethyl-5-nitrobenzene\n\n1\nFunction expressed as a prefix\n\nThe nitro functional group is cited as a prefix; this name has no principal characteristic group expressed by a suffix.\n\n5-nitro\nSelect 5-nitro\n\nThe nitro prefix identifies the attached group at benzene C5.\n\n2\nParent structure\n\nBenzene is selected as the parent structure because no characteristic group is expressed by a suffix. All six ring positions are admissible origins; compare the complete prefix locant set first, then the locants in citation order (P-22.1.3, P-14.4, P-14.5).\n\nbenzene\nSelect benzene\n3\nNumbering\n\nBenzene has no suffix-bearing group. Compare all six orientations by the complete set of substituent locants, then by the locants for prefixes in citation order. The written locants are 1, 2, 4, 5. The written orientation is the lowest admissible one. The parent ring is numbered C1–C6.\n\n1\nParent locant 1\n2\nParent locant 2\n4\nParent locant 4\n5\nParent locant 5\n4\nSubstituents and locants\n\nThis individual chloro group is bonded to benzene C1. Its locant names the ring attachment, not an atom within the substituent. The chloro prefix identifies the attached group at benzene C1.\n\nchloro\nchloro at C1\n1-chloro\nSelect 1-chloro\n5\nSeparate substituents\n\n2 separate methyl groups attach directly to the parent at positions 2, 4. The multiplier in “2,4-dimethyl” counts these distinct groups. The multiplier di counts 2 separate methyl groups at C2, C4.\n\nmethyl\nmethyl at C2\n\nThis individual methyl group is bonded to benzene C2. Its locant names the ring attachment, not an atom within the substituent.\n\nmethyl\nmethyl at C4\n\nThis individual methyl group is bonded to benzene C4. Its locant names the ring attachment, not an atom within the substituent.\n\n2,4-dimethyl\nmethyl groups (×2)\n\nThe selected prefix represents 2 separate groups at parent positions 2, 4.\n\n6\nNested substituent composition\n\nThis individual nitro group is bonded to benzene C5. Its locant names the ring attachment, not an atom within the substituent. The nitro prefix identifies the attached group at benzene C5.\n\nnitro\nnitro at C5\n5-nitro\nSelect 5-nitro\n7\nAlphabetical order\n\nSubstituents are cited in alphabetical order using their base names, without considering external multiplicative prefixes or numerical locants.\n\nAmong them, “chloro” (c) precedes “methyl” (m); cite “chloro” before “dimethyl”.\n\nchloro → methyl → nitro\nAlphabetical order\n1-chloro\nSelect 1-chloro\n2,4-dimethyl\nmethyl groups (×2)\n5-nitro\nSelect 5-nitro\n8\nConstructing the name\n\nCombine the locants and prefixes with the parent; no principal suffix is used to obtain 1-chloro-2,4-dimethyl-5-nitrobenzene.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "N",
+              null
+            ],
+            [
+              10,
+              "O",
+              null
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              3,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              8,
+              12,
+              2
+            ],
+            [
+              2,
+              12,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4"
+                ],
+                "bonds": [
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10",
+                  "11"
+                ],
+                "bonds": [
+                  "9:10",
+                  "9:11",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Step 1: Function expressed as a prefix. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "9",
+                "10",
+                "11"
+              ],
+              "bonds": [
+                "9:10",
+                "9:11",
+                "8:9"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(c(%5BN%2B%5D(%5BO-%5D)%3DO)c1)cc(C)c1Cl/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(cc(C)c(Cl)c1)c1%5BN%2B%5D(%5BO-%5D)%3DO/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "bodyError": "response.json: Protocol error (Network.getResponseBody): No data found for resource with given identifier"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(c(%5BN%2B%5D(%5BO-%5D)%3DO)c1)cc(C)c1Cl/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                3456522
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 3456522,
+                  "MolecularFormula": "C8H8ClNO2",
+                  "MolecularWeight": "185.61",
+                  "SMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "ConnectivitySMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "InChIKey": "IDWXDUNLFIGCAL-UHFFFAOYSA-N",
+                  "IUPACName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+                  "XLogP": 3.1,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "1-Chloro-2,4-dimethyl-5-nitrobenzene",
+                "69383-68-2",
+                "DTXSID20392651",
+                "RefChem:229245",
+                "DTXCID70343512",
+                "1-chloro-2,4-dimethyl-5-nitro-benzene",
+                "MFCD00547853",
+                "5-Chloro-2,4-dimethylnitrobenzene",
+                "4-Chloride-6-nitro-1,3-xylin",
+                "4-Chloro-6-nitro-m-xylene",
+                "SCHEMBL5068830",
+                "SCHEMBL28113405"
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(cc(C)c(Cl)c1)c1%5BN%2B%5D(%5BO-%5D)%3DO/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                3456522
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 3456522,
+                  "MolecularFormula": "C8H8ClNO2",
+                  "MolecularWeight": "185.61",
+                  "SMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "ConnectivitySMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "InChIKey": "IDWXDUNLFIGCAL-UHFFFAOYSA-N",
+                  "IUPACName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+                  "XLogP": 3.1,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "payload": {}
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 1-cloro-2,4-dimetil-5-nitrobenceno.",
+      "exported": {
+        "smiles": "Cc(c([N+]([O-])=O)c1)cc(C)c1Cl",
+        "sameConnectivity": false,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 1-chloro-2,4-dimethyl-5-nitrobenzene.",
+        "name": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₈H₈ClNO₂",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "N"
+            },
+            {
+              "id": 5,
+              "element": "O"
+            },
+            {
+              "id": 6,
+              "element": "O"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "C"
+            },
+            {
+              "id": 11,
+              "element": "C"
+            },
+            {
+              "id": 12,
+              "element": "Cl"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              4,
+              6,
+              2
+            ],
+            [
+              3,
+              7,
+              1
+            ],
+            [
+              2,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              2
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              7,
+              11,
+              2
+            ],
+            [
+              11,
+              12,
+              1
+            ]
+          ]
+        },
+        "sameGraph": false
+      }
+    },
+    {
+      "id": "testosterone",
+      "smiles": "C[C@]12CC[C@H]3[C@H]([C@@H]1CC[C@@H]2O)CCC4=CC(=O)CC[C@]34C",
+      "languages": {
+        "es": {
+          "name": "17β-hidroxiandrost-4-en-3-ona",
+          "profile": "current",
+          "origin": [
+            "Identidad PubChem\nCID 6013 · C19H28O2",
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada.",
+            "Nombre sistemático · PubChem\n(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-1,2,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+            "Título del registro PubChem\nTestosterone"
+          ],
+          "validName": "17β-hidroxiandrost-4-en-3-ona",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "testosterone-parent",
+            "testosterone-androstane-core",
+            "testosterone-c18",
+            "testosterone-c19",
+            "testosterone-ring-A",
+            "testosterone-ring-B",
+            "testosterone-ring-C",
+            "testosterone-ring-D",
+            "testosterone-fusion-ab",
+            "testosterone-fusion-bc",
+            "testosterone-fusion-cd",
+            "testosterone-locant-1",
+            "testosterone-locant-2",
+            "testosterone-locant-3",
+            "testosterone-locant-4",
+            "testosterone-locant-5",
+            "testosterone-locant-6",
+            "testosterone-locant-7",
+            "testosterone-locant-8",
+            "testosterone-locant-9",
+            "testosterone-locant-10",
+            "testosterone-locant-11",
+            "testosterone-locant-12",
+            "testosterone-locant-13",
+            "testosterone-locant-14",
+            "testosterone-locant-15",
+            "testosterone-locant-16",
+            "testosterone-locant-17",
+            "testosterone-locant-18",
+            "testosterone-locant-19",
+            "testosterone-unsaturation-4",
+            "testosterone-carbonyl-3",
+            "testosterone-hydroxy-17",
+            "testosterone-17beta",
+            "testosterone-17beta-bond",
+            "testosterone-global-stereo"
+          ],
+          "formula": "C₁₉H₂₈O₂",
+          "primaryGroup": "Cetona",
+          "copyable": true,
+          "visibleText": "17β-hidroxiandrost-4-en-3-ona\n\n1\nIdentificar el esqueleto esteroideo\n\nLos cuatro anillos fusionados siguen el patrón 6–6–6–5 y el núcleo C1–C17 contiene 17 carbonos: en conjunto corresponden al esqueleto del gonano, sin metilos angulares en C10 ni C13. El metilo angular C18 en C13 da el patrón de 18 carbonos del estrano; al añadir C19 en C10 se identifica el esqueleto de 19 carbonos del androstano, del que procede el tema androst-. El patrón de anillos por sí solo no distingue estos esqueletos esteroideos.\n\n17β-hidroxiandrost-4-en-3-ona\n¿Por qué androstano?\n\nCompara el mismo núcleo esteroideo según sus metilos angulares: el gonano tiene 17 carbonos esqueléticos y no lleva metilos en C10 ni C13; el estrano añade C18 en C13 (18 carbonos); el androstano presenta C18 en C13 y C19 en C10 (19 carbonos). Es una comparación estructural y nomenclatural, no una secuencia de reacciones.\n\nC1–C17\nC18\nC19\nExplorar anillos y uniones\nanillo A\nanillo B\nanillo C\nanillo D\nunión C5–C10\nunión C8–C9\nunión C13–C14\n2\nAplicar la numeración esteroidea\n\nLos esteroides usan una numeración convencional del esqueleto: C1–C17 forman el núcleo, C18 es el metilo unido a C13 y C19 el unido a C10. El hidroxilo está en C17 porque su oxígeno se enlaza al átomo asignado a C17; los grupos funcionales no renumeran este esqueleto.\n\nExplorar los 19 localizadores de carbono\nC1\nC2\nC3\nC4\nC5\nC6\nC7\nC8\nC9\nC10\nC11\nC12\nC13\nC14\nC15\nC16\nC17\nC18\nC19\n¿Por qué el hidroxilo está en C17?\n\nEl mapa esteroideo fijo identifica un átomo del grafo como C17. El oxígeno del hidroxilo está enlazado a ese átomo, por eso su localizador es 17; el grupo funcional no elige ni desplaza la numeración.\n\n3\nLocalizar el doble enlace\n\nEl doble enlace une C4 y C5. Su localizador es 4, el extremo de menor número, por lo que la insaturación se expresa como -4-en- en androst-4-en-. En esta estructura C5 es trigonal y no lleva descriptor tetraédrico 5α/5β.\n\n4-en\n¿Por qué se escribe 4-en?\n\nEl localizador del doble enlace usa su extremo de menor número, C4. El elemento de insaturación -en- se intercala entre el tema esteroideo y el sufijo del grupo funcional principal.\n\n4\nIdentificar los grupos funcionales y su prioridad\n\nC3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -3-ona y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona.\n\n3-ona\n17β-hidroxi\n¿Por qué hidroxi- y no -ol?\n\nSi el alcohol se nombra como grupo característico principal puede usar el sufijo -ol. La testosterona también contiene una cetona; para esta combinación esteroidea, las recomendaciones IUPAC usan -ona para la cetona e hidroxi- para el alcohol. El alqueno se nombra aparte y no reemplaza ese sufijo. Esto no afirma que las cetonas tengan prioridad sobre cualquier grupo funcional posible.\n\n5\nComprobar la estereoquímica\n\nEn la proyección esteroidea convencional, β designa la cara situada sobre el plano de referencia y α la cara opuesta. La configuración tetraédrica C17 del grafo coincide con la referencia independiente auditada de testosterona, al igual que los otros cinco centros tetraédricos especificados; esa referencia sitúa C17–OH en la cara β. No se deduce de un dibujo 2D rotado ni se equipara con R/S.\n\n17β\n¿Por qué β y no α?\n\nEn la proyección esteroidea con orientación convencional, β queda sobre el plano de referencia y α debajo. El grafo estereoquímico de C17 se contrasta con la estructura de testosterona auditada de forma independiente; esa referencia asigna el enlace C17–OH a β, en la misma cara que el metilo angular C18. La asignación no se deduce de coordenadas 2D arbitrarias. α/β son descriptores esteroideos y no equivalen universalmente a R/S. Al invertir solo C17 se obtiene el epímero 17α, epitestosterona.\n\nC17–OH\nConsultar los seis centros estereogénicos especificados\nestereoquímica esteroidea global\n6\nConstruir el nombre\n\nSe ensamblan, en ese orden, el prefijo hidroxilo, el tema androstano, la insaturación y el sufijo de cetona. El nombre común es testosterona.\n\n17β-hidroxi\nPrefijo de alcohol subordinado, localizador 17 y orientación β.\n+\nandrost-\nEstructura principal androstano de 19 carbonos: C18 en C13 y C19 en C10.\n+\n4-en-\nDoble enlace entre C4 y C5.\n+\n3-ona\nSufijo de cetona principal en C3.\n\n17β-hidroxiandrost-4-en-3-ona\n\nNombre común: testosterona",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              "S"
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              "S"
+            ],
+            [
+              6,
+              "C",
+              "R"
+            ],
+            [
+              7,
+              "C",
+              "S"
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "C",
+              null
+            ],
+            [
+              10,
+              "C",
+              "S"
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "C",
+              null
+            ],
+            [
+              15,
+              "C",
+              null
+            ],
+            [
+              16,
+              "C",
+              null
+            ],
+            [
+              17,
+              "O",
+              null
+            ],
+            [
+              18,
+              "C",
+              null
+            ],
+            [
+              19,
+              "C",
+              null
+            ],
+            [
+              20,
+              "C",
+              "R"
+            ],
+            [
+              21,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              2,
+              1,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              5,
+              4,
+              1
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              2,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              2,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              1
+            ],
+            [
+              6,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              2
+            ],
+            [
+              15,
+              16,
+              1
+            ],
+            [
+              16,
+              17,
+              2
+            ],
+            [
+              16,
+              18,
+              1
+            ],
+            [
+              18,
+              19,
+              1
+            ],
+            [
+              19,
+              20,
+              1
+            ],
+            [
+              5,
+              20,
+              1
+            ],
+            [
+              14,
+              20,
+              1
+            ],
+            [
+              20,
+              21,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "17β-hidroxiandrost-4-en-3-ona",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Identificar el esqueleto esteroideo. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "18",
+                "19",
+                "20",
+                "21"
+              ],
+              "bonds": [
+                "1:2",
+                "2:3",
+                "3:4",
+                "4:5",
+                "5:6",
+                "6:7",
+                "2:7",
+                "7:8",
+                "8:9",
+                "9:10",
+                "2:10",
+                "6:12",
+                "12:13",
+                "13:14",
+                "14:15",
+                "15:16",
+                "16:18",
+                "18:19",
+                "19:20",
+                "5:20",
+                "14:20",
+                "20:21"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "17β-hydroxyandrost-4-en-3-one",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 6013 · C19H28O2",
+            "Systematic IUPAC name · Blue Book 2013+\nOrgoRush local structure engine · generated from the active molecular graph. PIN status not verified.",
+            "Systematic name · PubChem\n(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-1,2,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+            "PubChem record title\nTestosterone"
+          ],
+          "validName": "17β-hydroxyandrost-4-en-3-one",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "testosterone-parent",
+            "testosterone-androstane-core",
+            "testosterone-c18",
+            "testosterone-c19",
+            "testosterone-ring-A",
+            "testosterone-ring-B",
+            "testosterone-ring-C",
+            "testosterone-ring-D",
+            "testosterone-fusion-ab",
+            "testosterone-fusion-bc",
+            "testosterone-fusion-cd",
+            "testosterone-locant-1",
+            "testosterone-locant-2",
+            "testosterone-locant-3",
+            "testosterone-locant-4",
+            "testosterone-locant-5",
+            "testosterone-locant-6",
+            "testosterone-locant-7",
+            "testosterone-locant-8",
+            "testosterone-locant-9",
+            "testosterone-locant-10",
+            "testosterone-locant-11",
+            "testosterone-locant-12",
+            "testosterone-locant-13",
+            "testosterone-locant-14",
+            "testosterone-locant-15",
+            "testosterone-locant-16",
+            "testosterone-locant-17",
+            "testosterone-locant-18",
+            "testosterone-locant-19",
+            "testosterone-unsaturation-4",
+            "testosterone-carbonyl-3",
+            "testosterone-hydroxy-17",
+            "testosterone-17beta",
+            "testosterone-17beta-bond",
+            "testosterone-global-stereo"
+          ],
+          "formula": "C₁₉H₂₈O₂",
+          "primaryGroup": "Ketone",
+          "copyable": true,
+          "visibleText": "17β-hydroxyandrost-4-en-3-one\n\n1\nIdentify the steroid skeleton\n\nThe four fused rings have the 6–6–6–5 pattern, and the C1–C17 core contains 17 carbons: together these identify the gonane skeleton, without angular methyls at C10 or C13. The angular methyl C18 at C13 gives the 18-carbon estrane pattern; adding C19 at C10 identifies the 19-carbon androstane skeleton, whose stem is androst-. The ring pattern alone would not distinguish these steroid skeletons.\n\n17β-hydroxyandrost-4-en-3-one\nWhy androstane?\n\nCompare the same steroid core by its angular methyls: gonane has 17 skeletal carbons and neither C10 nor C13 methyl; estrane adds C18 at C13 (18 carbons); androstane has C18 at C13 and C19 at C10 (19 carbons). This is a structural and nomenclatural comparison, not a reaction sequence.\n\nC1–C17\nC18\nC19\nExplore rings and fused junctions\nring A\nring B\nring C\nring D\nfusion C5–C10\nfusion C8–C9\nfusion C13–C14\n2\nApply steroid numbering\n\nSteroids use a conventional numbering of the skeleton: C1–C17 form the core, C18 is the methyl attached to C13, and C19 is the methyl attached to C10. The hydroxyl is at C17 because its oxygen is bonded to the atom mapped to C17; functional groups do not renumber this skeleton.\n\nExplore all 19 carbon locants\nC1\nC2\nC3\nC4\nC5\nC6\nC7\nC8\nC9\nC10\nC11\nC12\nC13\nC14\nC15\nC16\nC17\nC18\nC19\nWhy is the hydroxyl at C17?\n\nThe fixed steroid map identifies one graph atom as C17. The hydroxyl oxygen is bonded to that atom, so its locant is 17; the functional group does not choose or shift the numbering.\n\n3\nLocate the double bond\n\nThe double bond joins C4 and C5. Its locant is 4, the lower-numbered end of the bond, so the unsaturation is written -4-en- in androst-4-en-. C5 is trigonal here and has no tetrahedral 5α/5β descriptor.\n\n4-en\nWhy is it written 4-en?\n\nThe double-bond locant names the bond by its lower-numbered endpoint, C4. The suffix-like unsaturation element -en- is placed between the steroid stem and the principal functional-group suffix.\n\n4\nIdentify the functional groups and their priority\n\nC3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -3-one and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix.\n\n3-one\n17β-hydroxy\nWhy hydroxy- rather than -ol?\n\nAn alcohol named as the principal characteristic group can use the suffix -ol. Testosterone also has a ketone; for this steroid combination IUPAC steroid recommendations use -one for the ketone and hydroxy- for the alcohol. The alkene is named separately and does not replace that suffix. This does not claim ketones outrank every possible functional group.\n\n5\nCheck the stereochemistry\n\nIn the conventional steroid projection, β is the face assigned to groups above the reference plane and α to the opposite face. The graph’s C17 tetrahedral configuration matches the independently audited testosterone reference, as do the other five specified tetrahedral centres; that reference places C17–OH on the β face. This is not inferred from a rotated 2D drawing or equated with R/S.\n\n17β\nWhy β rather than α?\n\nIn the conventionally oriented steroid projection, β is above the reference plane and α is below it. The stereochemical graph at C17 is checked against the independently audited testosterone structure; that reference assigns the C17–OH bond to β, on the same face as angular methyl C18. The assignment is not inferred from arbitrary 2D coordinates. α/β are steroid descriptors and are not universally equivalent to R/S. Inverting C17 alone gives the 17α epimer, epitestosterone.\n\nC17–OH\nInspect all six specified stereocentres\nglobal steroid stereochemistry\n6\nBuild the name\n\nAssemble the validated hydroxyl prefix, androstane stem, unsaturation, and ketone suffix in that order. The common name is testosterone.\n\n17β-hydroxy\nSubordinate alcohol prefix, locant 17 and β orientation.\n+\nandrost-\n19-carbon androstane parent selected from C18 at C13 and C19 at C10.\n+\n4-en-\nDouble bond between C4 and C5.\n+\n3-one\nPrincipal ketone suffix at C3.\n\n17β-hydroxyandrost-4-en-3-one\n\nCommon name: testosterone",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              "S"
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              "S"
+            ],
+            [
+              6,
+              "C",
+              "R"
+            ],
+            [
+              7,
+              "C",
+              "S"
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "C",
+              null
+            ],
+            [
+              10,
+              "C",
+              "S"
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "C",
+              null
+            ],
+            [
+              15,
+              "C",
+              null
+            ],
+            [
+              16,
+              "C",
+              null
+            ],
+            [
+              17,
+              "O",
+              null
+            ],
+            [
+              18,
+              "C",
+              null
+            ],
+            [
+              19,
+              "C",
+              null
+            ],
+            [
+              20,
+              "C",
+              "R"
+            ],
+            [
+              21,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              2,
+              1,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              5,
+              4,
+              1
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              2,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              2,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              1
+            ],
+            [
+              6,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              2
+            ],
+            [
+              15,
+              16,
+              1
+            ],
+            [
+              16,
+              17,
+              2
+            ],
+            [
+              16,
+              18,
+              1
+            ],
+            [
+              18,
+              19,
+              1
+            ],
+            [
+              19,
+              20,
+              1
+            ],
+            [
+              5,
+              20,
+              1
+            ],
+            [
+              14,
+              20,
+              1
+            ],
+            [
+              20,
+              21,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "17β-hydroxyandrost-4-en-3-one",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Identify the steroid skeleton. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "18",
+                "19",
+                "20",
+                "21"
+              ],
+              "bonds": [
+                "1:2",
+                "2:3",
+                "3:4",
+                "4:5",
+                "5:6",
+                "6:7",
+                "2:7",
+                "7:8",
+                "8:9",
+                "9:10",
+                "2:10",
+                "6:12",
+                "12:13",
+                "13:14",
+                "14:15",
+                "15:16",
+                "16:18",
+                "18:19",
+                "19:20",
+                "5:20",
+                "14:20",
+                "20:21"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C%5BC%40%5D12CC%5BC%40H%5D3%5BC%40H%5D(%5BC%40%40H%5D1CC%5BC%40%40H%5D2O)CCC4%3DCC(%3DO)CC%5BC%40%5D34C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6013/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6013/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6013/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://es.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "bodyError": "response.json: Protocol error (Network.getResponseBody): No data found for resource with given identifier"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C%5BC%40%5D12CC%5BC%40H%5D3%5BC%40H%5D(%5BC%40%40H%5D1CC%5BC%40%40H%5D2O)CCC4%3DCC(%3DO)CC%5BC%40%5D34C/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                6013
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6013/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 6013,
+                  "MolecularFormula": "C19H28O2",
+                  "MolecularWeight": "288.4",
+                  "SMILES": "C[C@]12CC[C@H]3[C@H]([C@@H]1CC[C@@H]2O)CCC4=CC(=O)CC[C@]34C",
+                  "ConnectivitySMILES": "CC12CCC3C(C1CCC2O)CCC4=CC(=O)CCC34C",
+                  "InChIKey": "MUMGGOZAMZWBJJ-DYKIIFRCSA-N",
+                  "IUPACName": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-1,2,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+                  "XLogP": 3.3,
+                  "HBondDonorCount": 1,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6013/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6013/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "testosterone",
+                "58-22-0",
+                "Virosterone",
+                "Homosterone",
+                "Mertestate",
+                "Testim",
+                "Testosteron",
+                "Androderm",
+                "Androlin",
+                "Sustanon",
+                "Testiculosterone",
+                "Orquisteron"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 17-hidroxiandrost-4-en-3-ona.",
+      "exported": {
+        "smiles": "C[C@]12CC[C@H]3[C@H]([C@@H]1CC[C@@H]2O)CCC4=CC(=O)CC[C@]34C",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 17-hydroxyandrost-4-en-3-one.",
+        "name": "17β-hydroxyandrost-4-en-3-one",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₁₉H₂₈O₂",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "C"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "C"
+            },
+            {
+              "id": 11,
+              "element": "O"
+            },
+            {
+              "id": 12,
+              "element": "C"
+            },
+            {
+              "id": 13,
+              "element": "C"
+            },
+            {
+              "id": 14,
+              "element": "C"
+            },
+            {
+              "id": 15,
+              "element": "C"
+            },
+            {
+              "id": 16,
+              "element": "C"
+            },
+            {
+              "id": 17,
+              "element": "O"
+            },
+            {
+              "id": 18,
+              "element": "C"
+            },
+            {
+              "id": 19,
+              "element": "C"
+            },
+            {
+              "id": 20,
+              "element": "C"
+            },
+            {
+              "id": 21,
+              "element": "C"
+            }
+          ],
+          "bonds": [
+            [
+              2,
+              1,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              5,
+              4,
+              1
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              2,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              2,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              1
+            ],
+            [
+              6,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              2
+            ],
+            [
+              15,
+              16,
+              1
+            ],
+            [
+              16,
+              17,
+              2
+            ],
+            [
+              16,
+              18,
+              1
+            ],
+            [
+              18,
+              19,
+              1
+            ],
+            [
+              19,
+              20,
+              1
+            ],
+            [
+              5,
+              20,
+              1
+            ],
+            [
+              14,
+              20,
+              1
+            ],
+            [
+              20,
+              21,
+              1
+            ]
+          ]
+        },
+        "sameGraph": false
+      }
+    },
+    {
+      "id": "tnt",
+      "smiles": "Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]",
+      "languages": {
+        "es": {
+          "name": "2-metil-1,3,5-trinitrobenceno",
+          "profile": "current",
+          "origin": [
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "validName": "2-metil-1,3,5-trinitrobenceno",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "prefix-1",
+            "parent",
+            "locant:parent:2:2",
+            "locant:parent:13:1",
+            "locant:parent:3:3",
+            "locant:parent:8:5",
+            "prefix-0-occurrence-0",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1-occurrence-1",
+            "prefix-1-occurrence-2",
+            "prefix-1",
+            "prefix-0",
+            "prefix-1"
+          ],
+          "formula": "C₇H₅N₃O₆",
+          "primaryGroup": "Sin grupo de sufijo",
+          "copyable": true,
+          "visibleText": "2-metil-1,3,5-trinitrobenceno\n\n1\nFunción expresada como prefijo\n\nEl grupo funcional nitro se cita como prefijo; este nombre no tiene un grupo característico principal expresado mediante sufijo.\n\n1,3,5-trinitro\nGrupos nitro (×3)\n\nEl prefijo seleccionado representa 3 grupos separados en las posiciones 1, 3, 5 de la estructura principal.\n\n2\nEstructura principal\n\nEl benceno se selecciona como estructura principal porque ningún grupo característico se expresa mediante sufijo. Los seis átomos del anillo pueden iniciar la numeración; se compara primero el conjunto completo de localizadores de prefijos y después sus localizadores en orden de cita (P-22.1.3, P-14.4, P-14.5).\n\nbenceno\nSeleccionar benceno\n3\nNumeración\n\nEl benceno no tiene un grupo expresado mediante sufijo. Se comparan las seis orientaciones por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son 1, 2, 3, 5. Persiste un empate por simetría. El anillo principal se numera de C1 a C6.\n\n2\nLocalizador de la estructura principal 2\n1\nLocalizador de la estructura principal 1\n3\nLocalizador de la estructura principal 3\n5\nLocalizador de la estructura principal 5\n4\nSustituyentes y localizadores\n\nEste grupo metil individual se une al C2 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo metil identifica el grupo unido al C2 del benceno.\n\nmetil\nmetil en C2\n2-metil\nSeleccionar 2-metil\n5\nSustituyentes independientes\n\n3 grupos nitro separados se unen directamente al padre en las posiciones 1, 3, 5. El multiplicador de «1,3,5-trinitro» cuenta estos grupos distintos. El multiplicador tri cuenta 3 grupos nitro separados en C1 y C3 y C5.\n\nnitro\nnitro en C1\n\nEste grupo nitro individual se une al C1 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\nnitro\nnitro en C3\n\nEste grupo nitro individual se une al C3 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\nnitro\nnitro en C5\n\nEste grupo nitro individual se une al C5 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\n1,3,5-trinitro\nGrupos nitro (×3)\n6\nOrden alfabético\n\nLos sustituyentes se ordenan alfabéticamente por su nombre base, sin considerar prefijos multiplicativos externos ni sus localizadores.\n\nAquí, «metil» (m) precede a «nitro» (n); se cita «metil» antes de «trinitro».\n\n2-metil → 1,3,5-trinitro\nOrden alfabético\n2-metil\nSeleccionar 2-metil\n1,3,5-trinitro\nGrupos nitro (×3)\n7\nConstrucción del nombre\n\nSe combinan los localizadores y prefijos con la estructura principal; no se utiliza sufijo principal para obtener 2-metil-1,3,5-trinitrobenceno.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "N",
+              null
+            ],
+            [
+              5,
+              "O",
+              null
+            ],
+            [
+              6,
+              "O",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "N",
+              null
+            ],
+            [
+              10,
+              "O",
+              null
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "N",
+              null
+            ],
+            [
+              15,
+              "O",
+              null
+            ],
+            [
+              16,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              2
+            ],
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              3,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              2
+            ],
+            [
+              2,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              2
+            ],
+            [
+              14,
+              16,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "2-metil-1,3,5-trinitrobenceno",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Función expresada como prefijo. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "14",
+                "15",
+                "16",
+                "4",
+                "5",
+                "6",
+                "9",
+                "10",
+                "11"
+              ],
+              "bonds": [
+                "14:15",
+                "14:16",
+                "13:14",
+                "4:5",
+                "4:6",
+                "3:4",
+                "9:10",
+                "9:11",
+                "8:9"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "2-methyl-1,3,5-trinitrobenzene",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 8376 · C7H5N3O6",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified.",
+            "Alternative synonyms · PubChem (source language unclassified)\n2,4,6-trinitrotoluene"
+          ],
+          "validName": "2-methyl-1,3,5-trinitrobenzene",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "prefix-1",
+            "parent",
+            "locant:parent:2:2",
+            "locant:parent:13:1",
+            "locant:parent:3:3",
+            "locant:parent:8:5",
+            "prefix-0-occurrence-0",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1-occurrence-1",
+            "prefix-1-occurrence-2",
+            "prefix-1",
+            "prefix-0",
+            "prefix-1"
+          ],
+          "formula": "C₇H₅N₃O₆",
+          "primaryGroup": "No suffix group",
+          "copyable": true,
+          "visibleText": "2-methyl-1,3,5-trinitrobenzene\n\n1\nFunction expressed as a prefix\n\nThe nitro functional group is cited as a prefix; this name has no principal characteristic group expressed by a suffix.\n\n1,3,5-trinitro\nnitro groups (×3)\n\nThe selected prefix represents 3 separate groups at parent positions 1, 3, 5.\n\n2\nParent structure\n\nBenzene is selected as the parent structure because no characteristic group is expressed by a suffix. All six ring positions are admissible origins; compare the complete prefix locant set first, then the locants in citation order (P-22.1.3, P-14.4, P-14.5).\n\nbenzene\nSelect benzene\n3\nNumbering\n\nBenzene has no suffix-bearing group. Compare all six orientations by the complete set of substituent locants, then by the locants for prefixes in citation order. The written locants are 1, 2, 3, 5. A symmetry tie remains. The parent ring is numbered C1–C6.\n\n2\nParent locant 2\n1\nParent locant 1\n3\nParent locant 3\n5\nParent locant 5\n4\nSubstituents and locants\n\nThis individual methyl group is bonded to benzene C2. Its locant names the ring attachment, not an atom within the substituent. The methyl prefix identifies the attached group at benzene C2.\n\nmethyl\nmethyl at C2\n2-methyl\nSelect 2-methyl\n5\nSeparate substituents\n\n3 separate nitro groups attach directly to the parent at positions 1, 3, 5. The multiplier in “1,3,5-trinitro” counts these distinct groups. The multiplier tri counts 3 separate nitro groups at C1, C3, C5.\n\nnitro\nnitro at C1\n\nThis individual nitro group is bonded to benzene C1. Its locant names the ring attachment, not an atom within the substituent.\n\nnitro\nnitro at C3\n\nThis individual nitro group is bonded to benzene C3. Its locant names the ring attachment, not an atom within the substituent.\n\nnitro\nnitro at C5\n\nThis individual nitro group is bonded to benzene C5. Its locant names the ring attachment, not an atom within the substituent.\n\n1,3,5-trinitro\nnitro groups (×3)\n6\nAlphabetical order\n\nSubstituents are cited in alphabetical order using their base names, without considering external multiplicative prefixes or numerical locants.\n\nIn this molecule, “methyl” (m) precedes “nitro” (n); cite “methyl” before “trinitro”.\n\nmethyl → nitro\nAlphabetical order\n2-methyl\nSelect 2-methyl\n1,3,5-trinitro\nnitro groups (×3)\n7\nConstructing the name\n\nCombine the locants and prefixes with the parent; no principal suffix is used to obtain 2-methyl-1,3,5-trinitrobenzene.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "N",
+              null
+            ],
+            [
+              5,
+              "O",
+              null
+            ],
+            [
+              6,
+              "O",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "N",
+              null
+            ],
+            [
+              10,
+              "O",
+              null
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "N",
+              null
+            ],
+            [
+              15,
+              "O",
+              null
+            ],
+            [
+              16,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              2
+            ],
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              3,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              12,
+              13,
+              2
+            ],
+            [
+              2,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              2
+            ],
+            [
+              14,
+              16,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "2-methyl-1,3,5-trinitrobenzene",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Function expressed as a prefix. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "14",
+                "15",
+                "16",
+                "4",
+                "5",
+                "6",
+                "9",
+                "10",
+                "11"
+              ],
+              "bonds": [
+                "14:15",
+                "14:16",
+                "13:14",
+                "4:5",
+                "4:6",
+                "3:4",
+                "9:10",
+                "9:11",
+                "8:9"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://es.wikipedia.org/w/api.php",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(c(%5BN%2B%5D(%5BO-%5D)%3DO)cc(%5BN%2B%5D(%5BO-%5D)%3DO)c1)c1%5BN%2B%5D(%5BO-%5D)%3DO/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8376/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8376/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8376/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://es.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "bodyError": "response.json: Protocol error (Network.getResponseBody): No data found for resource with given identifier"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(c(%5BN%2B%5D(%5BO-%5D)%3DO)cc(%5BN%2B%5D(%5BO-%5D)%3DO)c1)c1%5BN%2B%5D(%5BO-%5D)%3DO/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                8376
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8376/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 8376,
+                  "MolecularFormula": "C7H5N3O6",
+                  "MolecularWeight": "227.13",
+                  "SMILES": "CC1=C(C=C(C=C1[N+](=O)[O-])[N+](=O)[O-])[N+](=O)[O-]",
+                  "ConnectivitySMILES": "CC1=C(C=C(C=C1[N+](=O)[O-])[N+](=O)[O-])[N+](=O)[O-]",
+                  "InChIKey": "SPSSULHKWOKEEL-UHFFFAOYSA-N",
+                  "IUPACName": "2-methyl-1,3,5-trinitrobenzene",
+                  "XLogP": 1.6,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 6,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8376/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8376/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "2,4,6-TRINITROTOLUENE",
+                "Trinitrotoluene",
+                "Trotyl",
+                "118-96-7",
+                "Tolite",
+                "s-Trinitrotoluol",
+                "s-Trinitrotoluene",
+                "2-Methyl-1,3,5-trinitrobenzene",
+                "sym-Trinitrotoluol",
+                "trilit",
+                "trinitrotoluol",
+                "Tolit"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 2-metil-1,3,5-trinitrobenceno.",
+      "exported": {
+        "smiles": "Cc(c([N+]([O-])=O)cc([N+]([O-])=O)c1)c1[N+]([O-])=O",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 2-methyl-1,3,5-trinitrobenzene.",
+        "name": "2-methyl-1,3,5-trinitrobenzene",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₇H₅N₃O₆",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "N"
+            },
+            {
+              "id": 5,
+              "element": "O"
+            },
+            {
+              "id": 6,
+              "element": "O"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "N"
+            },
+            {
+              "id": 10,
+              "element": "O"
+            },
+            {
+              "id": 11,
+              "element": "O"
+            },
+            {
+              "id": 12,
+              "element": "C"
+            },
+            {
+              "id": 13,
+              "element": "C"
+            },
+            {
+              "id": 14,
+              "element": "N"
+            },
+            {
+              "id": 15,
+              "element": "O"
+            },
+            {
+              "id": 16,
+              "element": "O"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              4,
+              6,
+              2
+            ],
+            [
+              3,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              9,
+              11,
+              2
+            ],
+            [
+              8,
+              12,
+              1
+            ],
+            [
+              2,
+              13,
+              1
+            ],
+            [
+              12,
+              13,
+              2
+            ],
+            [
+              13,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              1
+            ],
+            [
+              14,
+              16,
+              2
+            ]
+          ]
+        },
+        "sameGraph": false
+      }
+    },
+    {
+      "id": "phenol",
+      "smiles": "Oc1ccccc1",
+      "languages": {
+        "es": {
+          "name": "fenol",
+          "profile": "current",
+          "origin": [
+            "Nombre retenido por IUPAC · Libro Azul 2013+\nIUPAC Blue Book retained-name example + OrgoRush graph · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "support": null,
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre retenido por IUPAC · perfil 2013+",
+          "nameCategory": "retained",
+          "parentControls": 0,
+          "fragments": [],
+          "formula": "C₆H₆O",
+          "primaryGroup": "Alcohol",
+          "copyable": true,
+          "visibleText": "Aún no se puede justificar el nombre completo. Los pasos siguientes muestran los rasgos estructurales que sí pueden explicarse.\n\n1\nGrupo funcional principal\n\nEl grupo –OH está unido directamente a un anillo bencénico. Fenol es el nombre retenido del padre.\n\nfenol\nNombre del padre con alcohol\n2\nAnillo principal\n\nEl padre es un anillo aromático de seis carbonos unido directamente a –OH; su nombre funcional retenido es fenol.\n\nfenol\nAnillo principal aromático · 6 carbonos\n3\nNumeración razonada\n\nEn el padre retenido fenol, el carbono del anillo unido a –OH es la posición 1. En el padre no sustituido no se escribe ese localizador; los demás sustituyentes reciben sus localizadores asignados.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "O",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              2
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              2,
+              7,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "fenol",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Grupo funcional principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "1"
+              ],
+              "bonds": [
+                "1:2"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "phenol",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 996 · C6H6O",
+            "Retained IUPAC name · Blue Book 2013+\nIUPAC Blue Book retained-name example + OrgoRush graph · molecular graph round-trip verified. PIN status not verified."
+          ],
+          "validName": "phenol",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Retained IUPAC name · 2013+ profile",
+          "nameCategory": "retained",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "parent"
+          ],
+          "formula": "C₆H₆O",
+          "primaryGroup": "Alcohol",
+          "copyable": true,
+          "visibleText": "phenol\n\nEquivalent ring orientations are possible; interchangeable positions are not assigned to individual atoms.\n\n1\nPrincipal functional group\n\nThe principal functional group is alcohol and it is expressed by its characteristic suffix.\n\nphenol\nSelect phenol\n2\nParent structure\n\nP-44.1.1 selects the parent that can express the most hydroxyl groups by suffix: the aromatic ring carries 1, while each attached carbon chain carries at most 0.\n\nphenol\nSelect phenol\n\nphenol establishes the alcohol parent. Ring position 1 bears the characteristic group; the accepted locant sequence is unsubstituted.\n\n3\nNumbering\n\nRing C1 bears the characteristic group. Equivalent orientations remain; only unambiguous atom locants are shown. The parent ring is numbered C1–C6.\n\n4\nConstructing the name\n\nCombine the locants and prefixes with the parent and its characteristic suffix to obtain phenol.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "O",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              2
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              2,
+              7,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "phenol",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Principal functional group. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "1"
+              ],
+              "bonds": [
+                "2:1"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Oc1ccccc1/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/996/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/996/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/996/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Oc1ccccc1/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                996
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/996/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 996,
+                  "MolecularFormula": "C6H6O",
+                  "MolecularWeight": "94.11",
+                  "SMILES": "C1=CC=C(C=C1)O",
+                  "ConnectivitySMILES": "C1=CC=C(C=C1)O",
+                  "InChIKey": "ISWSIDIOOBJBQZ-UHFFFAOYSA-N",
+                  "IUPACName": "phenol",
+                  "XLogP": 1.5,
+                  "HBondDonorCount": 1,
+                  "HBondAcceptorCount": 1,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/996/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/996/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "phenol",
+                "108-95-2",
+                "carbolic acid",
+                "Hydroxybenzene",
+                "Phenic acid",
+                "Oxybenzene",
+                "Benzenol",
+                "Phenylic acid",
+                "Phenylic alcohol",
+                "Monophenol",
+                "Phenyl hydrate",
+                "Phenyl hydroxide"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: fenol.",
+      "exported": {
+        "smiles": "Oc1ccccc1",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: phenol.",
+        "name": "phenol",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₆H₆O",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "O"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "C"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              2
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              2,
+              7,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    },
+    {
+      "id": "ethanol",
+      "smiles": "CCO",
+      "languages": {
+        "es": {
+          "name": "etanol",
+          "profile": "current",
+          "origin": [
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "support": null,
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [],
+          "formula": "C₂H₆O",
+          "primaryGroup": "Alcohol",
+          "copyable": true,
+          "visibleText": "Aún no se puede justificar el nombre completo. Los pasos siguientes muestran los rasgos estructurales que sí pueden explicarse.\n\n1\nGrupo funcional principal\n\nSe identifica alcohol como el grupo de mayor prioridad. Aporta el sufijo del nombre. Esta función no obliga automáticamente a usar C1. El carbono que la porta debe recibir el menor localizador que permita la cadena principal; aquí recibe el localizador 1. En esta estructura, el grupo hidroxilo –OH aporta el sufijo «1-ol».\n\nol\nSufijo del alcohol\n2\nCadena principal\n\nSe elige la cadena continua más larga que contiene la función prioritaria cuando existe. La ruta seleccionada tiene 2 carbonos y su esqueleto es etano; por eso el nombre base resultante es etan-1-ol. La cadena principal no se decide por la línea que parece más evidente en el dibujo: el motor compara todas las rutas continuas.\n\netan\nCadena principal · 2 carbonos\n3\nNumeración razonada\n\nSe comparan ambos extremos en este orden: primero la función principal, después los enlaces múltiples y, solo si continúa el empate, los sustituyentes. La función principal resuelve la orientación: queda en C1, mientras que desde el extremo contrario quedaría en C2. Se conserva el conjunto menor; los enlaces múltiples y sustituyentes no pueden invertir esta decisión. El hidroxilo está unido a C1. En esta cadena de dos carbonos, el localizador 1 se omite en el nombre IUPAC preferido porque su posición es inequívoca.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "etanol",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Grupo funcional principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3"
+              ],
+              "bonds": [
+                "2:3"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "ethanol",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 702 · C2H6O",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified."
+          ],
+          "support": null,
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [],
+          "formula": "C₂H₆O",
+          "primaryGroup": "Alcohol",
+          "copyable": true,
+          "visibleText": "The complete name cannot yet be justified. The steps below show the structural features that can be explained.\n\n1\nPrincipal functional group\n\nAlcohol has the highest naming priority among the suffix functional groups. It determines the suffix, and the parent skeleton is numbered to give this function the lowest permitted locant. In this structure, the hydroxyl group –OH contributes the suffix “ol”.\n\nol\nAlcohol suffix\n2\nParent chain\n\nThe continuous carbon chain chosen as the parent contains 2 carbons. The parent name is ethan-1-ol; the complete IUPAC name is ethanol.\n\nethan\nParent chain · 2 carbons\n3\nNumbering\n\nThe principal group (Alcohol) resolves the numbering direction: the selected locants are C1, whereas numbering from the opposite end would give C2. The lower locant set determines the orientation. The hydroxyl group is attached to C1. In this two-carbon chain, locant 1 is omitted from the preferred IUPAC name because its position is unambiguous.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "ethanol",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Principal functional group. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3"
+              ],
+              "bonds": [
+                "2:3"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCO/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCO/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                702
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 702,
+                  "MolecularFormula": "C2H6O",
+                  "MolecularWeight": "46.07",
+                  "SMILES": "CCO",
+                  "ConnectivitySMILES": "CCO",
+                  "InChIKey": "LFQSCWFLJHTTHZ-UHFFFAOYSA-N",
+                  "IUPACName": "ethanol",
+                  "XLogP": -0.1,
+                  "HBondDonorCount": 1,
+                  "HBondAcceptorCount": 1,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "ethanol",
+                "ethyl alcohol",
+                "alcohol",
+                "64-17-5",
+                "grain alcohol",
+                "Methylcarbinol",
+                "Ethyl hydrate",
+                "Ethyl hydroxide",
+                "Tecsol",
+                "Algrain",
+                "Anhydrol",
+                "EtOH"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: etan-1-ol.",
+      "exported": {
+        "smiles": "CCO",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: ethan-1-ol.",
+        "name": "ethanol",
+        "support": null,
+        "origin": [],
+        "formula": "C₂H₆O",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "O"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    },
+    {
+      "id": "branched-alcohol",
+      "smiles": "CC(C)CO",
+      "languages": {
+        "es": {
+          "name": "2-metilpropan-1-ol",
+          "profile": "current",
+          "origin": [
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "support": null,
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [],
+          "formula": "C₄H₁₀O",
+          "primaryGroup": "Alcohol",
+          "copyable": true,
+          "visibleText": "Aún no se puede justificar el nombre completo. Los pasos siguientes muestran los rasgos estructurales que sí pueden explicarse.\n\n1\nGrupo funcional principal\n\nSe identifica alcohol como el grupo de mayor prioridad. Aporta el sufijo del nombre. Esta función no obliga automáticamente a usar C1. El carbono que la porta debe recibir el menor localizador que permita la cadena principal; aquí recibe el localizador 1. En esta estructura, el grupo hidroxilo –OH aporta el sufijo «1-ol».\n\n1-ol\nSufijo del grupo funcional principal\n2\nCadena principal\n\nSe elige la cadena continua más larga que contiene la función prioritaria cuando existe. La ruta seleccionada tiene 3 carbonos y su esqueleto es propano; por eso el nombre base resultante es propan-1-ol. Al recorrer también las ramificaciones aparece esta ruta más larga: una ruta de 2 carbonos (etano) se descarta si existe una ruta continua de 3 (propano). Ese cambio de cadena principal modifica todos los localizadores.\n\npropan\nCadena principal · 3 carbonos\n3\nNumeración razonada\n\nSe comparan ambos extremos en este orden: primero la función principal, después los enlaces múltiples y, solo si continúa el empate, los sustituyentes. La función principal resuelve la orientación: queda en C1, mientras que desde el extremo contrario quedaría en C3. Se conserva el conjunto menor; los enlaces múltiples y sustituyentes no pueden invertir esta decisión.\n\n1\nNumeración razonada\n2\nNumeración razonada\n4\nSustituyentes y localizadores\n\nCon la orientación ya evaluada, se ubica un metilo en C2. Se consideran después de la función principal y de los enlaces múltiples; solo rompen un empate previo.\n\n2-metil\nSustituyentes y localizadores\n5\nOrden alfabético\n\nSolo hay un tipo de sustituyente, «metil»; no es necesario comparar nombres diferentes.\n\nmetil\nOrden alfabético",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "2-metilpropan-1-ol",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Grupo funcional principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "4",
+                "5"
+              ],
+              "bonds": [
+                "4:5"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "2-methylpropan-1-ol",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 6560 · C4H10O",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified.",
+            "PubChem record title\nIsobutanol"
+          ],
+          "support": null,
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [],
+          "formula": "C₄H₁₀O",
+          "primaryGroup": "Alcohol",
+          "copyable": true,
+          "visibleText": "The complete name cannot yet be justified. The steps below show the structural features that can be explained.\n\n1\nPrincipal functional group\n\nAlcohol has the highest naming priority among the suffix functional groups. It determines the suffix, and the parent skeleton is numbered to give this function the lowest permitted locant. In this structure, the hydroxyl group –OH contributes the suffix “1-ol”.\n\n1-ol\nPrincipal functional group suffix\n2\nParent chain\n\nThe continuous carbon chain chosen as the parent contains 3 carbons. The parent name is propan-1-ol; the complete IUPAC name is 2-methylpropan-1-ol.\n\npropan\nParent chain · 3 carbons\n3\nNumbering\n\nThe principal group (Alcohol) resolves the numbering direction: the selected locants are C1, whereas numbering from the opposite end would give C3. The lower locant set determines the orientation.\n\n1\nNumbering\n2\nNumbering\n4\nSubstituents and locants\n\nSubstituent names and locants are assigned from the numbered parent skeleton: 2-methyl. Multiplicative prefixes such as di-, tri-, and tetra- are used when the same substituent occurs more than once.\n\n2-methyl\nSubstituents and locants\n5\nAlphabetical order\n\nThere is only one substituent type, “methyl”; no comparison between different names is needed.\n\nmethyl\nAlphabetical order",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "2-methylpropan-1-ol",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Principal functional group. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "4",
+                "5"
+              ],
+              "bonds": [
+                "4:5"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CC(C)CO/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6560/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6560/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6560/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CC(C)CO/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                6560
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6560/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 6560,
+                  "MolecularFormula": "C4H10O",
+                  "MolecularWeight": "74.12",
+                  "SMILES": "CC(C)CO",
+                  "ConnectivitySMILES": "CC(C)CO",
+                  "InChIKey": "ZXEKIIBDNHEJCQ-UHFFFAOYSA-N",
+                  "IUPACName": "2-methylpropan-1-ol",
+                  "XLogP": 0.8,
+                  "HBondDonorCount": 1,
+                  "HBondAcceptorCount": 1,
+                  "RotatableBondCount": 1
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6560/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6560/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "Isobutanol",
+                "2-Methyl-1-propanol",
+                "ISOBUTYL ALCOHOL",
+                "2-Methylpropan-1-ol",
+                "78-83-1",
+                "Isopropylcarbinol",
+                "1-Propanol, 2-methyl-",
+                "1-Hydroxymethylpropane",
+                "2-Methylpropyl alcohol",
+                "Isobutylalkohol",
+                "Iso-butyl alcohol",
+                "2-Methylpropanol"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 2-metilpropan-1-ol.",
+      "exported": {
+        "smiles": "CC(C)CO",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 2-methylpropan-1-ol.",
+        "name": "2-methylpropan-1-ol",
+        "support": null,
+        "origin": [],
+        "formula": "C₄H₁₀O",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "O"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    },
+    {
+      "id": "paracetamol",
+      "smiles": "CC(=O)Nc1ccc(O)cc1",
+      "languages": {
+        "es": {
+          "name": "N-(4-hidroxifenil)acetamida",
+          "profile": "current",
+          "origin": [
+            "Identidad PubChem\nCID 1983 · C8H9NO2",
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nPubChem IUPACName + OrgoRush compositional localization · equivalencia del grafo molecular verificada. Condición de PIN no verificada.",
+            "Nombre sistemático · PubChem\nN-(4-hydroxyphenyl)acetamide",
+            "Título del registro PubChem\nAcetaminophen"
+          ],
+          "validName": "N-(4-hidroxifenil)acetamida",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "parent",
+            "name:N",
+            "name:phenyl-locant-4",
+            "aryl",
+            "aryl-prefix",
+            "name:phenyl",
+            "name:hydroxy",
+            "name:4-hydroxyphenyl"
+          ],
+          "formula": "C₈H₉NO₂",
+          "primaryGroup": "Amida",
+          "copyable": true,
+          "visibleText": "N-(4-hidroxifenil)acetamida\n\n1\nGrupo funcional principal\n\nLa función principal es amida y se expresa mediante su sufijo característico. La amida tiene prioridad sobre el grupo hidroxilo: hidroxi- se expresa como prefijo y la amida aporta el sufijo.\n\namida\nSeleccionar amida\n2\nEstructura principal\n\nAcet- indica dos carbonos en la parte acilo y -amida identifica el grupo C(=O)–N.\n\nacetamida\nSeleccionar acetamida\nN-\nSeleccionar N-\n3\nNumeración\n\nEl carbono unido a N es C1 del fenilo. El grupo hidroxi está en C4.\n\n4\n4\nSustituyentes y localizadores\n\nEl fenilo se une al nitrógeno de la amida (N), no directamente a un carbono de la acetamida. El carbono de unión es C1 del anillo y el otro sustituyente está en C4. El prefijo «hidroxi» señala el grupo –OH unido al C4 del anillo.\n\n4-hidroxifenilo\nhidroxi en 4\nfenilo\nhidroxi\nSeleccionar hidroxi\n4-hidroxifenilo",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "O",
+              null
+            ],
+            [
+              4,
+              "N",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "O",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              2
+            ],
+            [
+              5,
+              11,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "Calculando nombre IUPAC…",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Grupo funcional principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3",
+                "4"
+              ],
+              "bonds": [
+                "2:3",
+                "2:4"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "N-(4-hydroxyphenyl)acetamide",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 1983 · C8H9NO2",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified."
+          ],
+          "validName": "N-(4-hydroxyphenyl)acetamide",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "parent",
+            "name:N",
+            "name:phenyl-locant-4",
+            "aryl",
+            "name:phenyl",
+            "name:hydroxy",
+            "name:4-hydroxyphenyl",
+            "aryl-prefix"
+          ],
+          "formula": "C₈H₉NO₂",
+          "primaryGroup": "Amide",
+          "copyable": true,
+          "visibleText": "N-(4-hydroxyphenyl)acetamide\n\n1\nPrincipal functional group\n\nThe principal functional group is amide and it is expressed by its characteristic suffix. The amide has priority over the hydroxyl group, so hydroxy- is expressed as a prefix while amide supplies the suffix.\n\namide\nSelect amide\n2\nParent structure\n\nAcet- denotes two acyl carbons; -amide identifies C(=O)–N.\n\nacetamide\nSelect acetamide\nN-\nSelect N-\n3\nNumbering\n\nThe carbon bonded to N is phenyl C1; hydroxy is at C4.\n\n4\n4\nSubstituents and locants\n\nThe phenyl substituent attaches through the amide nitrogen (N), not directly to an acetamide carbon. Its attachment carbon is ring position 1; the nested substituent is at ring position 4.\n\n4-hydroxyphenyl\nSelect 4-hydroxyphenyl\nphenyl\nSelect phenyl\nhydroxy\nSelect hydroxy\n4-hydroxyphenyl\nSelect 4-hydroxyphenyl\n5\nNested substituent composition\n\nHydroxy specifies the –OH group at ring position 4.\n\nhydroxy at 4",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "O",
+              null
+            ],
+            [
+              4,
+              "N",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "O",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              8,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              2
+            ],
+            [
+              5,
+              11,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "Calculating IUPAC name…",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Principal functional group. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3",
+                "4"
+              ],
+              "bonds": [
+                "2:3",
+                "2:4"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CC(Nc(cc1)ccc1O)%3DO/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1983/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1983/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1983/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://es.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CC(Nc(cc1)ccc1O)%3DO/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                1983
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1983/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 1983,
+                  "MolecularFormula": "C8H9NO2",
+                  "MolecularWeight": "151.16",
+                  "SMILES": "CC(=O)NC1=CC=C(C=C1)O",
+                  "ConnectivitySMILES": "CC(=O)NC1=CC=C(C=C1)O",
+                  "InChIKey": "RZVAJINKPMORJF-UHFFFAOYSA-N",
+                  "IUPACName": "N-(4-hydroxyphenyl)acetamide",
+                  "XLogP": 0.5,
+                  "HBondDonorCount": 2,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 1
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1983/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1983/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "acetaminophen",
+                "Paracetamol",
+                "4-Acetamidophenol",
+                "103-90-2",
+                "N-(4-Hydroxyphenyl)acetamide",
+                "Tylenol",
+                "APAP",
+                "Acetaminofen",
+                "4'-Hydroxyacetanilide",
+                "Datril",
+                "Panadol",
+                "N-Acetyl-p-aminophenol"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC local no disponible para esta estructura.",
+      "exported": {
+        "smiles": "CC(Nc(cc1)ccc1O)=O",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Local IUPAC name unavailable for this structure.",
+        "name": "N-(4-hydroxyphenyl)acetamide",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₈H₉NO₂",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "N"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "C"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "O"
+            },
+            {
+              "id": 11,
+              "element": "O"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              2
+            ],
+            [
+              5,
+              6,
+              1
+            ],
+            [
+              4,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              6,
+              9,
+              2
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              2,
+              11,
+              2
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    },
+    {
+      "id": "ibuprofen",
+      "smiles": "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
+      "languages": {
+        "es": {
+          "name": "ácido 2-[4-(2-metilpropil)fenil]propanoico",
+          "profile": "current",
+          "origin": [
+            "Identidad PubChem\nCID 3672 · C13H18O2",
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nPubChem IUPACName + OrgoRush compositional localization · equivalencia del grafo molecular verificada. Condición de PIN no verificada.",
+            "Nombre sistemático · PubChem\n2-[4-(2-methylpropyl)phenyl]propanoic acid",
+            "Título del registro PubChem\nIbuprofen, (+-)-"
+          ],
+          "validName": "ácido 2-[4-(2-metilpropil)fenil]propanoico",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "name:parent-acid",
+            "parent",
+            "name:parent-locant-1",
+            "name:parent-locant-2",
+            "name:parent-locant-3",
+            "name:phenyl-locant-1",
+            "name:phenyl-locant-4",
+            "name:alkyl-locant-1",
+            "name:alkyl-locant-2",
+            "name:alkyl-locant-3",
+            "aryl",
+            "name:phenyl",
+            "name:2-methylpropyl",
+            "aryl-prefix",
+            "stereo-center:11"
+          ],
+          "formula": "C₁₃H₁₈O₂",
+          "primaryGroup": "Ácido carboxílico",
+          "copyable": true,
+          "visibleText": "ácido 2-[4-(2-metilpropil)fenil]propanoico\n\n1\nGrupo funcional principal\n\nLa función principal es ácido carboxílico y se expresa mediante su sufijo característico.\n\nácido carboxílico\n2\nEstructura principal\n\nPropan- identifica la cadena principal de tres carbonos; el grupo carboxilo aporta el sufijo del ácido.\n\nácido propanoico\ncadena del ácido propanoico\n3\nNumeración\n\nEl C2 de la estructura principal, los C1/C4 del fenilo y el C2 del sustituyente pertenecen a sistemas de numeración independientes.\n\n1\n2\n3\n1\n4\n1\n2\n3\n4\nSustituyentes y localizadores\n\nEl sustituyente tiene estructura –CH₂–CH(CH₃)₂; su numeración interna comienza en el punto de unión al anillo y es independiente del C2 de la estructura principal.\n\n4-(2-metilpropil)fenilo\nfenilo\n2-metilpropilo\n5\nComposición de los sustituyentes anidados\n\nLa numeración interna de «2-metilpropilo» comienza en el átomo unido al anillo (C1): la cadena más larga tiene 3 carbonos y presenta un ramal de 1 carbono en C2. Esos localizadores pertenecen al sustituyente y son independientes del C4 del fenilo.\n\n2-metilpropilo en 4\n6\nEstereoquímica\n\nC2 es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. El grafo molecular no especifica una configuración en C2; no se añade allí un descriptor R/S.\n\nC2",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "C",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "O",
+              null
+            ],
+            [
+              15,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              5,
+              10,
+              1
+            ],
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              2
+            ],
+            [
+              13,
+              15,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "Calculando nombre IUPAC…",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Paso 1: Grupo funcional principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "13",
+                "14",
+                "15"
+              ],
+              "bonds": [
+                "13:14",
+                "13:15"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 3672 · C13H18O2",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified.",
+            "PubChem record title\nIbuprofen, (+-)-"
+          ],
+          "validName": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "suffix",
+            "name:parent-acid",
+            "parent",
+            "name:parent-locant-1",
+            "name:parent-locant-2",
+            "name:parent-locant-3",
+            "name:phenyl-locant-1",
+            "name:phenyl-locant-4",
+            "name:alkyl-locant-1",
+            "name:alkyl-locant-2",
+            "name:alkyl-locant-3",
+            "aryl",
+            "name:phenyl",
+            "name:2-methylpropyl",
+            "aryl-prefix",
+            "stereo-center:11"
+          ],
+          "formula": "C₁₃H₁₈O₂",
+          "primaryGroup": "Carboxylic acid",
+          "copyable": true,
+          "visibleText": "2-[4-(2-methylpropyl)phenyl]propanoic acid\n\n1\nPrincipal functional group\n\nThe principal functional group is carboxylic acid and it is expressed by its characteristic suffix.\n\ncarboxylic acid\n2\nParent structure\n\nPropane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix.\n\npropanoic acid\nSelect propanoic acid\npropanoic acid chain\n3\nNumbering\n\nParent C2, phenyl C1/C4, and substituent C2 belong to independent numbering systems.\n\n1\n2\n3\n1\n4\n1\n2\n3\n4\nSubstituents and locants\n\nThe rooted substituent is –CH₂–CH(CH₃)₂; its internal C2 numbering starts at the ring attachment and is independent of parent C2.\n\n4-(2-methylpropyl)phenyl\nSelect 4-(2-methylpropyl)phenyl\nfenilo\n2-methylpropyl\nSelect 2-methylpropyl\n5\nNested substituent composition\n\nNumbering within 2-methylpropyl starts at its attachment atom (C1): its longest chain has 3 carbons, with a 1-carbon branch at C2. These locants belong to the substituent and are independent of phenyl ring position 4.\n\n2-methylpropyl at 4\n6\nStereochemistry\n\nC2 is stereogenic: its four ligands have distinct CIP priorities. The molecular graph specifies no configuration at C2, so no R/S descriptor is added there.\n\nC2",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "C",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "C",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ],
+            [
+              14,
+              "O",
+              null
+            ],
+            [
+              15,
+              "O",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              5,
+              10,
+              1
+            ],
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              1
+            ],
+            [
+              13,
+              14,
+              2
+            ],
+            [
+              13,
+              15,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "Calculating IUPAC name…",
+          "lookupSettled": true,
+          "activatedControl": {
+            "label": "Step 1: Principal functional group. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "13",
+                "14",
+                "15"
+              ],
+              "bonds": [
+                "13:14",
+                "13:15"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4191/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CC(C)Cc1ccc(C(C)C(O)%3DO)cc1/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3672/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3672/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3672/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://es.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "bodyError": "response.json: Protocol error (Network.getResponseBody): No data found for resource with given identifier"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CC(C)Cc1ccc(C(C)C(O)%3DO)cc1/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                3672
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3672/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 3672,
+                  "MolecularFormula": "C13H18O2",
+                  "MolecularWeight": "206.28",
+                  "SMILES": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+                  "ConnectivitySMILES": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+                  "InChIKey": "HEFNNWSXXWATRW-UHFFFAOYSA-N",
+                  "IUPACName": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+                  "XLogP": 3.5,
+                  "HBondDonorCount": 1,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 4
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3672/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3672/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "58560-75-1",
+                "IBUPROFEN, (+-)-",
+                "RefChem:6648",
+                "ibuprofen",
+                "15687-27-1",
+                "2-(4-Isobutylphenyl)propanoic acid",
+                "Advil",
+                "Brufen",
+                "Motrin",
+                "Liptan",
+                "Medipren",
+                "Nuprin"
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC local no disponible para esta estructura.",
+      "exported": {
+        "smiles": "CC(C)Cc1ccc(C(C)C(O)=O)cc1",
+        "sameConnectivity": true,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Local IUPAC name unavailable for this structure.",
+        "name": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₁₃H₁₈O₂",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "C"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "C"
+            },
+            {
+              "id": 11,
+              "element": "C"
+            },
+            {
+              "id": 12,
+              "element": "O"
+            },
+            {
+              "id": 13,
+              "element": "O"
+            },
+            {
+              "id": 14,
+              "element": "C"
+            },
+            {
+              "id": 15,
+              "element": "C"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              7,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              2
+            ],
+            [
+              8,
+              14,
+              1
+            ],
+            [
+              14,
+              15,
+              2
+            ],
+            [
+              5,
+              15,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    }
+  ],
+  "external": []
+}

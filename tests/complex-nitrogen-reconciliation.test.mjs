@@ -71,3 +71,21 @@ test("FULL retains the ether bridge from structural reasoning alongside the comp
   assert.ok(!controls.some(c=>["graph:amine fragment:2,3,4,6","graph:ringSystem:10,11,13,14,15,16"].includes(c.semanticId)),
     "generic amine and ring controls are omitted when the chemical name already identifies those regions");
 });
+
+test("oxygen-linked aromatic branch keeps its internal explanations and targets together in both languages",()=>{
+  const [name,smiles]=cases[0], graph=moleculeFromSmiles(smiles).molecule;
+  const proof=reconcileSystematicName(graph,name);
+  for(const language of ["en","es"]){
+    const activeName=presentValidatedSystematicName(proof,language).name;
+    const derivation=reconcileSystematicName(graph,activeName);
+    const model=buildValidatedPriorityReasoning({graph,derivation,language,activeName});
+    const nested=model.steps.filter(s=>s.title===(language==="en"?"Nested substituent composition":"Composición de los sustituyentes anidados"));
+    assert.equal(nested.length,1);
+    assert.match(nested[0].explanation,/C4/);
+    assert.match(nested[0].explanation,language==="en"?/three fluorines/:/tres átomos de flúor/);
+    const fragments=[nested[0].fragments,...(nested[0].fragments?.additionalFragments??[])].filter(Boolean);
+    assert.ok(fragments.some(f=>f.semanticId==="phenoxy-ring-substituent"));
+    assert.ok(fragments.some(f=>f.semanticId==="phenoxy-aryl-core"));
+    assert.equal(derivation.status,"FULL");
+  }
+});

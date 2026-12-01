@@ -4,6 +4,7 @@ import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
 import { presentValidatedSystematicName, reconcileSystematicName } from "../app/validated-name-derivation.ts";
 import { resolveDerivationConsistency } from "../app/derivation-consistency.ts";
 import { buildValidatedPriorityReasoning } from "../app/reasoning-derivation-adapter.ts";
+import { reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
 
 const cases=[
   ["2-methyl-1,3,5-trinitrobenzene","Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]"],
@@ -15,6 +16,37 @@ const cases=[
 ];
 const remap=id=>100+id*11;
 const edgeKey=([a,b])=>[Math.min(a,b),Math.max(a,b)].join(":");
+
+for (const [name, smiles, term, locants] of [
+  [cases[2][0],cases[2][1],"chloro",[1,3,5]],
+  [cases[1][0],cases[1][1],"methyl",[2,4]],
+]) test(`${name}: repeated independent groups retain exact graph-linked controls`,()=>{
+  const graph=moleculeFromSmiles(smiles).molecule, derivation=reconcileSystematicName(graph,name);
+  assert.equal(derivation?.status,"FULL");
+  const occurrences=derivation.components.filter(c=>c.role==="substituent"&&c.text===term&&locants.includes(c.locant));
+  assert.deepEqual(occurrences.map(c=>c.locant).sort((a,b)=>a-b),locants);
+  const aggregate=derivation.components.find(c=>c.id===occurrences[0].parentId);
+  assert.ok(aggregate && occurrences.every(c=>c.parentId===aggregate.id));
+  for(const language of ["en","es"]){
+    const activeName=presentValidatedSystematicName(derivation,language).name;
+    const localized=reconcileSystematicName(graph,activeName);
+    const model=buildValidatedPriorityReasoning({graph,derivation:localized,language,activeName});
+    const grouped=model.steps.find(s=>s.title===(language==="en"?"Separate substituents":"Sustituyentes independientes")
+      || s.explanation.includes(language==="en"?"separate "+term:"grupos "+(term==="chloro"?"cloro":"metil")+" separados"));
+    assert.ok(grouped,`${language}: one grouped explanation`);
+    assert.match(grouped.explanation,new RegExp(locants.join(", ")));
+    assert.match(grouped.explanation,language==="en"?/multiplier/i:/multiplicador/i);
+    const controls=model.steps.flatMap(step=>[step.fragments,...(step.fragments?.additionalFragments??[])].filter(Boolean)
+      .map(fragment=>({fragment,target:step.fragmentTargets[reasoningFragmentId(step.number,fragment)]})));
+    for(const occurrence of localized.components.filter(c=>c.role==="substituent"&&c.text===term&&locants.includes(c.locant))){
+      const hit=controls.find(c=>c.fragment.semanticId===occurrence.id && c.target);
+      assert.ok(hit,`${language}: control ${occurrence.id}`);
+      assert.deepEqual(new Set(hit.target.atomIds),new Set(occurrence.atomIds));
+      assert.deepEqual(new Set(hit.target.bondIds.map(edgeKey)),new Set(occurrence.bondIds.map(edgeKey)));
+    }
+    assert.ok(controls.some(c=>c.fragment.semanticId===aggregate.id&&c.target),`${language}: aggregate control`);
+  }
+});
 
 for(const [name,smiles] of cases)test(`${name} reconciles as complete current-profile prefix nomenclature`,()=>{
   const imported=moleculeFromSmiles(smiles);assert.ok(imported.ok);
@@ -41,6 +73,10 @@ for(const [name,smiles] of cases)test(`${name} reconciles as complete current-pr
   const allControls=model.steps.flatMap(step=>[step.fragments,...(step.fragments?.additionalFragments??[])]).filter(Boolean);
   const aggregate=allControls.find(fragment=>fragment.semanticId==="prefix-0");assert.ok(aggregate,name);
   if(name.includes("trinitro")){
+    const grouped=model.steps.filter(step=>step.title==="Separate substituents");
+    assert.equal(grouped.length,1);
+    assert.match(grouped[0].explanation,/3 separate nitro groups.*positions 1, 3, 5/);
+    assert.ok(!model.steps.some(step=>step.title==="Nested substituent composition"));
     const nitroPrefix=derivation.components.find(component=>component.role==="prefix"&&component.text.includes("trinitro"));
     assert.ok(nitroPrefix);
     assert.equal(nitroPrefix.label,"nitro groups (×3)");
@@ -57,6 +93,9 @@ for(const [name,smiles] of cases)test(`${name} reconciles as complete current-pr
     const parent=allControls.find(fragment=>fragment.semanticId==="parent");assert.equal(parent.atomIds.length,6);
     const spanishProof=reconcileSystematicName(graph,spanish.name);
     const spanishModel=buildValidatedPriorityReasoning({graph,derivation:spanishProof,language:"es",activeName:spanish.name});
+    const spanishGroup=spanishModel.steps.filter(step=>step.title==="Sustituyentes independientes");
+    assert.equal(spanishGroup.length,1);
+    assert.match(spanishGroup[0].explanation,/3 grupos nitro separados.*posiciones 1, 3, 5/);
     const spanishNitro=spanishModel.steps.flatMap(step=>[step.fragments,...(step.fragments?.additionalFragments??[])]).filter(fragment=>fragment?.semanticId==="prefix-1");
     assert.ok(spanishNitro.every(fragment=>fragment.label==="Grupos nitro (×3)"));
   }
