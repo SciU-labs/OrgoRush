@@ -55,7 +55,9 @@ async function pageForRun() {
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   const consoleErrors=[]; page.on('console',m=>{ if(m.type()==='error')consoleErrors.push(m.text()); });
   const networkIssues=[], unexpected=[];
-  const safeUrl=url=>{ try { const u=new URL(url); return `${u.origin}/[redacted]`; } catch { return '[invalid URL]'; } };
+  // Keep the endpoint path (without query strings) so an unhandled fixture
+  // request can be matched to its real API contract without leaking params.
+  const safeUrl=url=>{ try { const u=new URL(url); return `${u.origin}${u.pathname}`; } catch { return '[invalid URL]'; } };
   page.on('requestfailed',request=>networkIssues.push({url:safeUrl(request.url()),method:request.method(),failure:request.failure()?.errorText}));
   page.on('response',response=>{ if(response.status()>=400) networkIssues.push({url:safeUrl(response.url()),method:response.request().method(),status:response.status(),expected:!live && decodeURIComponent(response.url()).toLowerCase().includes('/name/unrecognized e2e molecule/cids/json')}); });
   const received=[];
@@ -91,12 +93,20 @@ async function pageForRun() {
       ||phase6&&f.common==='3-methylbutanoic acid'&&['cc(c)cc(o)=o','cc(c)cc(=o)o'].includes(structureQuery)
       ||rawStructureQuery&&sameFixtureGraph(rawStructureQuery,f.smiles)
       ||f.common==='aspirin'&&nameQuery==='2-(acetyloxy)benzoic acid'
-      ||body?.name===f.common||body?.name===f.name||body?.name==='2-(acetyloxy)benzoic acid'&&f.common==='aspirin');
+      ||body?.name===f.common||body?.name===f.name||body?.name==='2-(acetyloxy)benzoic acid'&&f.common==='aspirin'
+      ||f.common==='aspirin'&&body?.name?.toLowerCase()==='aspirina');
     if(url.includes('opsin')) return route.fulfill({status:200,headers,body:JSON.stringify({status:'FAILURE',message:'No OPSIN fixture; exercise PubChem fallback'})});
     if(f && url.includes('/cids/JSON'))return route.fulfill({status:200,headers,body:JSON.stringify({IdentifierList:{CID:[f.cid]}})});
     if(f && url.includes('/property/')) {
       received.push(f.name);
       return route.fulfill({status:200,headers,body:JSON.stringify({PropertyTable:{Properties:[{CID:f.cid,IUPACName:f.name,IsomericSMILES:f.smiles,MolecularFormula:f.formula,...(f.cid===2244?{InChIKey:'BSYNRYMUTXBXSQ-UHFFFAOYSA-N'}:{})}]}})});
+    }
+    const synonyms=/^\/rest\/pug\/compound\/cid\/(\d+)\/synonyms\/JSON$/i.exec(endpoint.pathname);
+    if(endpoint.hostname==='pubchem.ncbi.nlm.nih.gov'&&synonyms) {
+      const compound=fixtures.find(item=>item.cid===Number(synonyms[1]));
+      if(compound)return route.fulfill({status:200,headers,body:JSON.stringify({InformationList:{Information:[{
+        CID:compound.cid,Synonym:[compound.common,compound.name,...(compound.cid===2244?['aspirina']:[])],
+      }]}})});
     }
     if(f && url.includes('/api/name-to-structure'))return route.fulfill({status:200,headers,body:JSON.stringify({source:'PubChem',originalName:body.name,interpretedName:f.name,iupacName:f.name,smiles:f.smiles,cid:f.cid,molecularFormula:f.formula,warnings:[]})});
     if(endpoint.hostname==='pubchem.ncbi.nlm.nih.gov' && /^\/rest\/pug\/compound\/(?:smiles|inchikey)\/[^/]+\/cids\/JSON$/i.test(endpoint.pathname))
@@ -145,6 +155,7 @@ async function captureRegion(page, trigger, keyboard = false) {
 
 if (!live && !phase6 && !phase7 && fixtures.some(f => f.common === 'aspirin')) test('aspirina: bilingual FULL controls operate on the actual canvas', async () => {
   const {page, errors, consoleErrors, networkIssues, unexpected} = await pageForRun();
+  let locantControls=[], locantSelections=[];
   try {
     await page.getByRole('button',{name:'Español',exact:true}).click();
     await build(page, 'aspirina');
@@ -157,7 +168,20 @@ if (!live && !phase6 && !phase7 && fixtures.some(f => f.common === 'aspirin')) t
       bonds: [...node.querySelectorAll('[data-bond-a]')].map(n => [n.dataset.bondA,n.dataset.bondB,n.dataset.bondOrder]).sort(),
     }));
     const before = await graph();
-    for (const locant of [1,2]) assert.equal(await panel.getByRole('button',{name:new RegExp(`Localizador del padre ${locant}`)}).count(),1);
+    locantControls=await panel.locator('[data-name-fragment^="locant:parent:"]').evaluateAll(nodes=>nodes.map(node=>{
+      const [,atom,locant]=/^locant:parent:(\d+):(\d+)$/.exec(node.getAttribute('data-name-fragment')??'')??[];
+      return {atom:Number(atom),locant:Number(locant),label:node.getAttribute('aria-label')};
+    }).sort((a,b)=>a.locant-b.locant));
+    assert.deepEqual(locantControls.map(item=>item.locant),[1,2], 'both real parent locants are exposed in the localized panel');
+    for (const {atom,locant} of locantControls) {
+      const control=panel.locator(`[data-name-fragment="locant:parent:${atom}:${locant}"]`);
+      assert.equal(await control.count(),1,`one graph-bound control for parent locant ${locant}`);
+      const selection=await captureRegion(page,control);
+      assert.deepEqual(selection.atoms,[atom],`parent locant ${locant} selects its mapped canvas carbon`);
+      assert.deepEqual(selection.bonds,[],`parent locant ${locant} selects no unrelated bonds`);
+      assert.equal(await control.getAttribute('aria-pressed'),'true',`parent locant ${locant} reports its active state`);
+      locantSelections.push({locant,selection});
+    }
     const group = await captureRegion(page,panel.locator('[data-name-fragment="acyloxy"]'));
     assert.deepEqual(group.atoms,[1,2,3,4]);
     assert.deepEqual(group.bonds.map(s=>key(...s.split(':'))).sort(),['1:2','2:3','2:4','4:5']);
@@ -173,7 +197,7 @@ if (!live && !phase6 && !phase7 && fixtures.some(f => f.common === 'aspirin')) t
     assert.deepEqual(networkIssues,[]);
     assert.deepEqual(unexpected,[]);
   } finally {
-    await writeFile(resolve(output,'aspirina-interaction.json'),JSON.stringify({errors,consoleErrors,networkIssues,unexpected},null,2));
+    await writeFile(resolve(output,'aspirina-interaction.json'),JSON.stringify({locantControls,locantSelections,errors,consoleErrors,networkIssues,unexpected},null,2));
     await page.close();
   }
 },{timeout:90000});
