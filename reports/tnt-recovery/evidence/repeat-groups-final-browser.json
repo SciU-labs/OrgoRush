@@ -1,0 +1,1808 @@
+{
+  "runs": [
+    {
+      "origin": "http://127.0.0.1:4188",
+      "browser": "140.0.7339.186",
+      "http": [
+        {
+          "path": "/OrgoRush/",
+          "status": 200,
+          "root": false,
+          "bytes": 2006
+        },
+        {
+          "path": "/OrgoRush/es/",
+          "status": 200,
+          "root": true,
+          "bytes": 4710
+        },
+        {
+          "path": "/OrgoRush/en/",
+          "status": 200,
+          "root": true,
+          "bytes": 4658
+        }
+      ]
+    },
+    {
+      "origin": "http://127.0.0.1:4188",
+      "browser": "140.0.7339.186",
+      "http": [
+        {
+          "path": "/OrgoRush/",
+          "status": 200,
+          "root": false,
+          "bytes": 2006
+        },
+        {
+          "path": "/OrgoRush/es/",
+          "status": 200,
+          "root": true,
+          "bytes": 4710
+        },
+        {
+          "path": "/OrgoRush/en/",
+          "status": 200,
+          "root": true,
+          "bytes": 4658
+        }
+      ],
+      "restartedName": "2-methylbutane"
+    }
+  ],
+  "cases": [
+    {
+      "id": "trichloro",
+      "smiles": "Clc1c(CC)c(Cl)c(OC)c(Cl)c1",
+      "languages": {
+        "es": {
+          "name": "1,3,5-tricloro-2-etil-4-metoxibenceno",
+          "profile": "current",
+          "origin": [
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nOrgoRush local structure engine · generado desde el grafo molecular activo. Condición de PIN no verificada."
+          ],
+          "validName": "1,3,5-tricloro-2-etil-4-metoxibenceno",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:6:3",
+            "locant:parent:11:5",
+            "locant:parent:3:2",
+            "locant:parent:8:4",
+            "prefix-0-occurrence-0",
+            "prefix-0-occurrence-1",
+            "prefix-0-occurrence-2",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₉H₉Cl₃O",
+          "primaryGroup": "Éter",
+          "copyable": true,
+          "visibleText": "1,3,5-tricloro-2-etil-4-metoxibenceno\n\n1\nEstructura principal\n\nEl benceno se selecciona como estructura principal porque ningún grupo característico se expresa mediante sufijo. Los seis átomos del anillo pueden iniciar la numeración; se compara primero el conjunto completo de localizadores de prefijos y después sus localizadores en orden de cita (P-22.1.3, P-14.4, P-14.5).\n\nbenceno\nSeleccionar benceno\n2\nNumeración\n\nEl benceno no tiene un grupo expresado mediante sufijo. Se comparan las seis orientaciones por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son 1, 2, 3, 4, 5. Persiste un empate por simetría. El anillo principal se numera de C1 a C6.\n\n1\nLocalizador de la estructura principal 1\n3\nLocalizador de la estructura principal 3\n5\nLocalizador de la estructura principal 5\n2\nLocalizador de la estructura principal 2\n4\nLocalizador de la estructura principal 4\n3\nSustituyentes y localizadores\n\n3 grupos cloro separados se unen directamente al padre en las posiciones 1, 3, 5. El multiplicador de «1,3,5-tricloro» cuenta estos grupos distintos. El multiplicador tri cuenta 3 grupos cloro separados en C1 y C3 y C5.\n\ncloro\ncloro en C1\ncloro\ncloro en C3\ncloro\ncloro en C5\n1,3,5-tricloro\nGrupos cloro (×3)\n\nEl prefijo seleccionado representa 3 grupos separados en las posiciones 1, 3, 5 de la estructura principal.\n\n4\nComposición de los sustituyentes anidados\n\nEste grupo etil individual se une al C2 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo etil identifica el grupo unido al C2 del benceno.\n\netil\netil en C2\n2-etil\nSeleccionar 2-etil\n5\nComposición de los sustituyentes anidados\n\nEste grupo metoxi individual se une al C4 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo metoxi identifica el grupo unido al C4 del benceno.\n\nmetoxi\nmetoxi en C4\n4-metoxi\nSeleccionar 4-metoxi\n6\nOrden alfabético\n\nLos sustituyentes se ordenan alfabéticamente por su nombre base, sin considerar prefijos multiplicativos externos ni sus localizadores.\n\nEntre ellos, «cloro» (c) precede a «etil» (e); se cita «tricloro» antes de «etil».\n\n1,3,5-tricloro → 2-etil → 4-metoxi\nOrden alfabético\n1,3,5-tricloro\nGrupos cloro (×3)\n2-etil\nSeleccionar 2-etil\n4-metoxi\nSeleccionar 4-metoxi\n7\nConstrucción del nombre\n\nSe combinan los localizadores y prefijos con la estructura principal; no se utiliza sufijo principal para obtener 1,3,5-tricloro-2-etil-4-metoxibenceno.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "Cl",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "O",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "Cl",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              3,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              2
+            ],
+            [
+              2,
+              13,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1,3,5-tricloro-2-etil-4-metoxibenceno",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-2",
+              "overlay": {
+                "atoms": [
+                  "12"
+                ],
+                "bonds": [
+                  "11:12"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4",
+                  "5"
+                ],
+                "bonds": [
+                  "4:5",
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10"
+                ],
+                "bonds": [
+                  "9:10",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Paso 1: Estructura principal. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3",
+                "6",
+                "8",
+                "11",
+                "13"
+              ],
+              "bonds": [
+                "2:3",
+                "3:6",
+                "6:8",
+                "8:11",
+                "11:13",
+                "13:2"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "1,3,5-trichloro-2-ethyl-4-methoxybenzene",
+          "profile": "current",
+          "origin": [
+            "Systematic IUPAC name · Blue Book 2013+\nOrgoRush local structure engine · generated from the active molecular graph. PIN status not verified."
+          ],
+          "validName": "1,3,5-trichloro-2-ethyl-4-methoxybenzene",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:6:3",
+            "locant:parent:11:5",
+            "locant:parent:3:2",
+            "locant:parent:8:4",
+            "prefix-0-occurrence-0",
+            "prefix-0-occurrence-1",
+            "prefix-0-occurrence-2",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₉H₉Cl₃O",
+          "primaryGroup": "Ether",
+          "copyable": true,
+          "visibleText": "1,3,5-trichloro-2-ethyl-4-methoxybenzene\n\n1\nParent structure\n\nBenzene is selected as the parent structure because no characteristic group is expressed by a suffix. All six ring positions are admissible origins; compare the complete prefix locant set first, then the locants in citation order (P-22.1.3, P-14.4, P-14.5).\n\nbenzene\nSelect benzene\n2\nNumbering\n\nBenzene has no suffix-bearing group. Compare all six orientations by the complete set of substituent locants, then by the locants for prefixes in citation order. The written locants are 1, 2, 3, 4, 5. A symmetry tie remains. The parent ring is numbered C1–C6.\n\n1\nParent locant 1\n3\nParent locant 3\n5\nParent locant 5\n2\nParent locant 2\n4\nParent locant 4\n3\nSubstituents and locants\n\n3 separate chloro groups attach directly to the parent at positions 1, 3, 5. The multiplier in “1,3,5-trichloro” counts these distinct groups. The multiplier tri counts 3 separate chloro groups at C1, C3, C5.\n\nchloro\nchloro at C1\nchloro\nchloro at C3\nchloro\nchloro at C5\n1,3,5-trichloro\nchloro groups (×3)\n\nThe selected prefix represents 3 separate groups at parent positions 1, 3, 5.\n\n4\nNested substituent composition\n\nThis individual ethyl group is bonded to benzene C2. Its locant names the ring attachment, not an atom within the substituent. The ethyl prefix identifies the attached group at benzene C2.\n\nethyl\nethyl at C2\n2-ethyl\nSelect 2-ethyl\n5\nNested substituent composition\n\nThis individual methoxy group is bonded to benzene C4. Its locant names the ring attachment, not an atom within the substituent. The methoxy prefix identifies the attached group at benzene C4.\n\nmethoxy\nmethoxy at C4\n4-methoxy\nSelect 4-methoxy\n6\nAlphabetical order\n\nSubstituents are cited in alphabetical order using their base names, without considering external multiplicative prefixes or numerical locants.\n\nAmong them, “chloro” (c) precedes “ethyl” (e); cite “trichloro” before “ethyl”.\n\nchloro → ethyl → methoxy\nAlphabetical order\n1,3,5-trichloro\nchloro groups (×3)\n2-ethyl\nSelect 2-ethyl\n4-methoxy\nSelect 4-methoxy\n7\nConstructing the name\n\nCombine the locants and prefixes with the parent; no principal suffix is used to obtain 1,3,5-trichloro-2-ethyl-4-methoxybenzene.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "Cl",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "O",
+              null
+            ],
+            [
+              10,
+              "C",
+              null
+            ],
+            [
+              11,
+              "C",
+              null
+            ],
+            [
+              12,
+              "Cl",
+              null
+            ],
+            [
+              13,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              3,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              2
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              8,
+              11,
+              1
+            ],
+            [
+              11,
+              12,
+              1
+            ],
+            [
+              11,
+              13,
+              2
+            ],
+            [
+              2,
+              13,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1,3,5-trichloro-2-ethyl-4-methoxybenzene",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-0-occurrence-2",
+              "overlay": {
+                "atoms": [
+                  "12"
+                ],
+                "bonds": [
+                  "11:12"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4",
+                  "5"
+                ],
+                "bonds": [
+                  "4:5",
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10"
+                ],
+                "bonds": [
+                  "9:10",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Step 1: Parent structure. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "2",
+                "3",
+                "6",
+                "8",
+                "11",
+                "13"
+              ],
+              "bonds": [
+                "2:3",
+                "3:6",
+                "6:8",
+                "8:11",
+                "11:13",
+                "13:2"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4188/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4188/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCc(c(Cl)c(c(Cl)c1)OC)c1Cl/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCc(c(Cl)cc(Cl)c1OC)c1Cl/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                297
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 297,
+                  "MolecularFormula": "CH4",
+                  "MolecularWeight": "16.043",
+                  "SMILES": "C",
+                  "ConnectivitySMILES": "C",
+                  "InChIKey": "VNWKTOKETHGBQD-UHFFFAOYSA-N",
+                  "IUPACName": "methane",
+                  "XLogP": 0.6,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 0,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "methane",
+                "Marsh gas",
+                "Methyl hydride",
+                "Fire Damp",
+                "Biogas",
+                "74-82-8",
+                "R 50 (refrigerant)",
+                "metano",
+                "tetrahydridocarbon",
+                "HSDB 167",
+                "Methane in gaseus state",
+                "UN1972"
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCc(c(Cl)c(c(Cl)c1)OC)c1Cl/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                0
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/CCc(c(Cl)cc(Cl)c1OC)c1Cl/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                0
+              ]
+            }
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 1,3,5-tricloro-2-etil-4-metoxibenceno.",
+      "exported": {
+        "smiles": "CCc(c(Cl)c(c(Cl)c1)OC)c1Cl",
+        "sameConnectivity": false,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 1,3,5-trichloro-4-ethyl-2-methoxybenzene.",
+        "name": "1,3,5-trichloro-4-ethyl-2-methoxybenzene",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₉H₉Cl₃O",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "C"
+            },
+            {
+              "id": 5,
+              "element": "Cl"
+            },
+            {
+              "id": 6,
+              "element": "C"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "Cl"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "O"
+            },
+            {
+              "id": 11,
+              "element": "C"
+            },
+            {
+              "id": 12,
+              "element": "C"
+            },
+            {
+              "id": 13,
+              "element": "Cl"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              4,
+              2
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              4,
+              6,
+              1
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              7,
+              8,
+              1
+            ],
+            [
+              7,
+              9,
+              1
+            ],
+            [
+              6,
+              10,
+              1
+            ],
+            [
+              10,
+              11,
+              1
+            ],
+            [
+              3,
+              12,
+              1
+            ],
+            [
+              9,
+              12,
+              2
+            ],
+            [
+              12,
+              13,
+              1
+            ]
+          ]
+        },
+        "sameGraph": true
+      }
+    },
+    {
+      "id": "dimethyl",
+      "smiles": "Clc1c(C)cc(C)c([N+](=O)[O-])c1",
+      "languages": {
+        "es": {
+          "name": "1-cloro-2,4-dimetil-5-nitrobenceno",
+          "profile": "current",
+          "origin": [
+            "Identidad PubChem\nCID 3456522 · C8H8ClNO2",
+            "Nombre IUPAC sistemático · Libro Azul 2013+\nPubChem IUPACName + OrgoRush compositional localization · equivalencia del grafo molecular verificada. Condición de PIN no verificada.",
+            "Nombre sistemático · PubChem\n1-chloro-2,4-dimethyl-5-nitrobenzene"
+          ],
+          "validName": "1-cloro-2,4-dimetil-5-nitrobenceno",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Nombre IUPAC sistemático · perfil 2013+",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "prefix-2",
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:3:2",
+            "locant:parent:6:4",
+            "locant:parent:8:5",
+            "prefix-0-occurrence-0",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1-occurrence-1",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₈H₈ClNO₂",
+          "primaryGroup": "Nitro",
+          "copyable": true,
+          "visibleText": "1-cloro-2,4-dimetil-5-nitrobenceno\n\n1\nFunción expresada como prefijo\n\nEl grupo funcional nitro se cita como prefijo; este nombre no tiene un grupo característico principal expresado mediante sufijo.\n\n5-nitro\nSeleccionar 5-nitro\n\nEl prefijo nitro identifica el grupo unido al C5 del benceno.\n\n2\nEstructura principal\n\nEl benceno se selecciona como estructura principal porque ningún grupo característico se expresa mediante sufijo. Los seis átomos del anillo pueden iniciar la numeración; se compara primero el conjunto completo de localizadores de prefijos y después sus localizadores en orden de cita (P-22.1.3, P-14.4, P-14.5).\n\nbenceno\nSeleccionar benceno\n3\nNumeración\n\nEl benceno no tiene un grupo expresado mediante sufijo. Se comparan las seis orientaciones por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son 1, 2, 4, 5. La orientación escrita es la menor admisible. El anillo principal se numera de C1 a C6.\n\n1\nLocalizador de la estructura principal 1\n2\nLocalizador de la estructura principal 2\n4\nLocalizador de la estructura principal 4\n5\nLocalizador de la estructura principal 5\n4\nSustituyentes y localizadores\n\nEste grupo cloro individual se une al C1 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo cloro identifica el grupo unido al C1 del benceno.\n\ncloro\ncloro en C1\n1-cloro\nSeleccionar 1-cloro\n5\nSustituyentes independientes\n\n2 grupos metil separados se unen directamente al padre en las posiciones 2, 4. El multiplicador de «2,4-dimetil» cuenta estos grupos distintos. El multiplicador di cuenta 2 grupos metil separados en C2 y C4.\n\nmetil\nmetil en C2\n\nEste grupo metil individual se une al C2 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\nmetil\nmetil en C4\n\nEste grupo metil individual se une al C4 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente.\n\n2,4-dimetil\nGrupos metil (×2)\n\nEl prefijo seleccionado representa 2 grupos separados en las posiciones 2, 4 de la estructura principal.\n\n6\nComposición de los sustituyentes anidados\n\nEste grupo nitro individual se une al C5 del benceno. El localizador identifica el carbono del anillo, no un átomo interno del sustituyente. El prefijo nitro identifica el grupo unido al C5 del benceno.\n\nnitro\nnitro en C5\n5-nitro\nSeleccionar 5-nitro\n7\nOrden alfabético\n\nLos sustituyentes se ordenan alfabéticamente por su nombre base, sin considerar prefijos multiplicativos externos ni sus localizadores.\n\nEntre ellos, «cloro» (c) precede a «metil» (m); se cita «cloro» antes de «dimetil».\n\n1-cloro → 2,4-dimetil → 5-nitro\nOrden alfabético\n1-cloro\nSeleccionar 1-cloro\n2,4-dimetil\nGrupos metil (×2)\n5-nitro\nSeleccionar 5-nitro\n8\nConstrucción del nombre\n\nSe combinan los localizadores y prefijos con la estructura principal; no se utiliza sufijo principal para obtener 1-cloro-2,4-dimetil-5-nitrobenceno.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "N",
+              null
+            ],
+            [
+              10,
+              "O",
+              null
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              3,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              8,
+              12,
+              2
+            ],
+            [
+              2,
+              12,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1-cloro-2,4-dimetil-5-nitrobenceno",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4"
+                ],
+                "bonds": [
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10",
+                  "11"
+                ],
+                "bonds": [
+                  "9:10",
+                  "9:11",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Paso 1: Función expresada como prefijo. Resaltar en la molécula durante dos segundos",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "9",
+                "10",
+                "11"
+              ],
+              "bonds": [
+                "9:10",
+                "9:11",
+                "8:9"
+              ]
+            }
+          }
+        },
+        "en": {
+          "name": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+          "profile": "current",
+          "origin": [
+            "PubChem identity\nCID 3456522 · C8H8ClNO2",
+            "Systematic IUPAC name · Blue Book 2013+\nPubChem IUPACName + OrgoRush compositional localization · molecular graph round-trip verified. PIN status not verified."
+          ],
+          "validName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+          "support": "FULL",
+          "coverage": null,
+          "coverageDetails": null,
+          "systematicLabel": "Systematic IUPAC name · 2013+ profile",
+          "nameCategory": "systematic-iupac-2013",
+          "parentControls": 0,
+          "fragments": [
+            "prefix-2",
+            "parent",
+            "locant:parent:2:1",
+            "locant:parent:3:2",
+            "locant:parent:6:4",
+            "locant:parent:8:5",
+            "prefix-0-occurrence-0",
+            "prefix-0",
+            "prefix-1-occurrence-0",
+            "prefix-1-occurrence-1",
+            "prefix-1",
+            "prefix-2-occurrence-0",
+            "prefix-2",
+            "prefix-0",
+            "prefix-1",
+            "prefix-2"
+          ],
+          "formula": "C₈H₈ClNO₂",
+          "primaryGroup": "Nitro",
+          "copyable": true,
+          "visibleText": "1-chloro-2,4-dimethyl-5-nitrobenzene\n\n1\nFunction expressed as a prefix\n\nThe nitro functional group is cited as a prefix; this name has no principal characteristic group expressed by a suffix.\n\n5-nitro\nSelect 5-nitro\n\nThe nitro prefix identifies the attached group at benzene C5.\n\n2\nParent structure\n\nBenzene is selected as the parent structure because no characteristic group is expressed by a suffix. All six ring positions are admissible origins; compare the complete prefix locant set first, then the locants in citation order (P-22.1.3, P-14.4, P-14.5).\n\nbenzene\nSelect benzene\n3\nNumbering\n\nBenzene has no suffix-bearing group. Compare all six orientations by the complete set of substituent locants, then by the locants for prefixes in citation order. The written locants are 1, 2, 4, 5. The written orientation is the lowest admissible one. The parent ring is numbered C1–C6.\n\n1\nParent locant 1\n2\nParent locant 2\n4\nParent locant 4\n5\nParent locant 5\n4\nSubstituents and locants\n\nThis individual chloro group is bonded to benzene C1. Its locant names the ring attachment, not an atom within the substituent. The chloro prefix identifies the attached group at benzene C1.\n\nchloro\nchloro at C1\n1-chloro\nSelect 1-chloro\n5\nSeparate substituents\n\n2 separate methyl groups attach directly to the parent at positions 2, 4. The multiplier in “2,4-dimethyl” counts these distinct groups. The multiplier di counts 2 separate methyl groups at C2, C4.\n\nmethyl\nmethyl at C2\n\nThis individual methyl group is bonded to benzene C2. Its locant names the ring attachment, not an atom within the substituent.\n\nmethyl\nmethyl at C4\n\nThis individual methyl group is bonded to benzene C4. Its locant names the ring attachment, not an atom within the substituent.\n\n2,4-dimethyl\nmethyl groups (×2)\n\nThe selected prefix represents 2 separate groups at parent positions 2, 4.\n\n6\nNested substituent composition\n\nThis individual nitro group is bonded to benzene C5. Its locant names the ring attachment, not an atom within the substituent. The nitro prefix identifies the attached group at benzene C5.\n\nnitro\nnitro at C5\n5-nitro\nSelect 5-nitro\n7\nAlphabetical order\n\nSubstituents are cited in alphabetical order using their base names, without considering external multiplicative prefixes or numerical locants.\n\nAmong them, “chloro” (c) precedes “methyl” (m); cite “chloro” before “dimethyl”.\n\nchloro → methyl → nitro\nAlphabetical order\n1-chloro\nSelect 1-chloro\n2,4-dimethyl\nmethyl groups (×2)\n5-nitro\nSelect 5-nitro\n8\nConstructing the name\n\nCombine the locants and prefixes with the parent; no principal suffix is used to obtain 1-chloro-2,4-dimethyl-5-nitrobenzene.",
+          "stage": [],
+          "atoms": [
+            [
+              1,
+              "Cl",
+              null
+            ],
+            [
+              2,
+              "C",
+              null
+            ],
+            [
+              3,
+              "C",
+              null
+            ],
+            [
+              4,
+              "C",
+              null
+            ],
+            [
+              5,
+              "C",
+              null
+            ],
+            [
+              6,
+              "C",
+              null
+            ],
+            [
+              7,
+              "C",
+              null
+            ],
+            [
+              8,
+              "C",
+              null
+            ],
+            [
+              9,
+              "N",
+              null
+            ],
+            [
+              10,
+              "O",
+              null
+            ],
+            [
+              11,
+              "O",
+              null
+            ],
+            [
+              12,
+              "C",
+              null
+            ]
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              3,
+              5,
+              1
+            ],
+            [
+              5,
+              6,
+              2
+            ],
+            [
+              6,
+              7,
+              1
+            ],
+            [
+              6,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              1
+            ],
+            [
+              9,
+              10,
+              2
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              8,
+              12,
+              2
+            ],
+            [
+              2,
+              12,
+              1
+            ]
+          ],
+          "notices": [],
+          "initialName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+          "lookupSettled": true,
+          "occurrenceSelections": [
+            {
+              "id": "prefix-0-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "1"
+                ],
+                "bonds": [
+                  "2:1"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "4"
+                ],
+                "bonds": [
+                  "3:4"
+                ]
+              }
+            },
+            {
+              "id": "prefix-1-occurrence-1",
+              "overlay": {
+                "atoms": [
+                  "7"
+                ],
+                "bonds": [
+                  "6:7"
+                ]
+              }
+            },
+            {
+              "id": "prefix-2-occurrence-0",
+              "overlay": {
+                "atoms": [
+                  "9",
+                  "10",
+                  "11"
+                ],
+                "bonds": [
+                  "9:10",
+                  "9:11",
+                  "8:9"
+                ]
+              }
+            }
+          ],
+          "activatedControl": {
+            "label": "Step 1: Function expressed as a prefix. Highlight in the molecule for two seconds",
+            "fragment": null,
+            "visible": true,
+            "enabled": true,
+            "pressed": "false",
+            "overlay": {
+              "atoms": [
+                "9",
+                "10",
+                "11"
+              ],
+              "bonds": [
+                "9:10",
+                "9:11",
+                "8:9"
+              ]
+            }
+          }
+        }
+      },
+      "log": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/description/JSON",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "type": "fetch",
+            "reason": "net::ERR_ABORTED"
+          }
+        ],
+        "responses": [
+          {
+            "url": "http://127.0.0.1:4188/OrgoRush/es/",
+            "status": 200,
+            "type": "document"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "http://127.0.0.1:4188/OrgoRush/sciu-eye.png",
+            "status": 200,
+            "type": "image"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-x.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+            "status": 200,
+            "type": "font"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(c(%5BN%2B%5D(%5BO-%5D)%3DO)c1)cc(C)c1Cl/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/synonyms/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.google-analytics.com/g/collect",
+            "status": 204,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(cc(C)c(Cl)c1)c1%5BN%2B%5D(%5BO-%5D)%3DO/cids/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "type": "fetch"
+          },
+          {
+            "url": "https://www.wikidata.org/w/api.php",
+            "status": 200,
+            "type": "fetch"
+          }
+        ],
+        "chemicalResponses": [
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/C/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                297
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 297,
+                  "MolecularFormula": "CH4",
+                  "MolecularWeight": "16.043",
+                  "SMILES": "C",
+                  "ConnectivitySMILES": "C",
+                  "InChIKey": "VNWKTOKETHGBQD-UHFFFAOYSA-N",
+                  "IUPACName": "methane",
+                  "XLogP": 0.6,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 0,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/297/description/JSON",
+            "status": 200,
+            "bodyError": "response.json: Protocol error (Network.getResponseBody): No data found for resource with given identifier"
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(c(%5BN%2B%5D(%5BO-%5D)%3DO)c1)cc(C)c1Cl/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                3456522
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 3456522,
+                  "MolecularFormula": "C8H8ClNO2",
+                  "MolecularWeight": "185.61",
+                  "SMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "ConnectivitySMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "InChIKey": "IDWXDUNLFIGCAL-UHFFFAOYSA-N",
+                  "IUPACName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+                  "XLogP": 3.1,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "payload": {}
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/synonyms/JSON",
+            "status": 200,
+            "payload": {
+              "synonyms": [
+                "1-Chloro-2,4-dimethyl-5-nitrobenzene",
+                "69383-68-2",
+                "DTXSID20392651",
+                "RefChem:229245",
+                "DTXCID70343512",
+                "1-chloro-2,4-dimethyl-5-nitro-benzene",
+                "MFCD00547853",
+                "5-Chloro-2,4-dimethylnitrobenzene",
+                "4-Chloride-6-nitro-1,3-xylin",
+                "4-Chloro-6-nitro-m-xylene",
+                "SCHEMBL5068830",
+                "SCHEMBL28113405"
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/Cc(cc(C)c(Cl)c1)c1%5BN%2B%5D(%5BO-%5D)%3DO/cids/JSON",
+            "status": 200,
+            "payload": {
+              "cids": [
+                3456522
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/property/IUPACName,InChIKey,IsomericSMILES,CanonicalSMILES,MolecularFormula,MolecularWeight,XLogP,HBondDonorCount,HBondAcceptorCount,RotatableBondCount/JSON",
+            "status": 200,
+            "payload": {
+              "properties": [
+                {
+                  "CID": 3456522,
+                  "MolecularFormula": "C8H8ClNO2",
+                  "MolecularWeight": "185.61",
+                  "SMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "ConnectivitySMILES": "CC1=CC(=C(C=C1[N+](=O)[O-])Cl)C",
+                  "InChIKey": "IDWXDUNLFIGCAL-UHFFFAOYSA-N",
+                  "IUPACName": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+                  "XLogP": 3.1,
+                  "HBondDonorCount": 0,
+                  "HBondAcceptorCount": 2,
+                  "RotatableBondCount": 0
+                }
+              ]
+            }
+          },
+          {
+            "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3456522/description/JSON",
+            "status": 200,
+            "payload": {}
+          }
+        ],
+        "assets": {
+          "script 200": 173
+        }
+      },
+      "importFeedback": "✓\n\nSMILES importado con OpenChemLib. Nombre IUPAC sugerido: 1-cloro-2,4-dimetil-5-nitrobenceno.",
+      "exported": {
+        "smiles": "Cc(c([N+]([O-])=O)c1)cc(C)c1Cl",
+        "sameConnectivity": false,
+        "sameIsomer": true
+      },
+      "reimported": {
+        "feedback": "✓\n\nSMILES imported with OpenChemLib. Suggested IUPAC name: 1-chloro-2,4-dimethyl-5-nitrobenzene.",
+        "name": "1-chloro-2,4-dimethyl-5-nitrobenzene",
+        "support": "FULL",
+        "origin": [],
+        "formula": "C₈H₈ClNO₂",
+        "graph": {
+          "atoms": [
+            {
+              "id": 1,
+              "element": "C"
+            },
+            {
+              "id": 2,
+              "element": "C"
+            },
+            {
+              "id": 3,
+              "element": "C"
+            },
+            {
+              "id": 4,
+              "element": "N"
+            },
+            {
+              "id": 5,
+              "element": "O"
+            },
+            {
+              "id": 6,
+              "element": "O"
+            },
+            {
+              "id": 7,
+              "element": "C"
+            },
+            {
+              "id": 8,
+              "element": "C"
+            },
+            {
+              "id": 9,
+              "element": "C"
+            },
+            {
+              "id": 10,
+              "element": "C"
+            },
+            {
+              "id": 11,
+              "element": "C"
+            },
+            {
+              "id": 12,
+              "element": "Cl"
+            }
+          ],
+          "bonds": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2
+            ],
+            [
+              3,
+              4,
+              1
+            ],
+            [
+              4,
+              5,
+              1
+            ],
+            [
+              4,
+              6,
+              2
+            ],
+            [
+              3,
+              7,
+              1
+            ],
+            [
+              2,
+              8,
+              1
+            ],
+            [
+              8,
+              9,
+              2
+            ],
+            [
+              9,
+              10,
+              1
+            ],
+            [
+              9,
+              11,
+              1
+            ],
+            [
+              7,
+              11,
+              2
+            ],
+            [
+              11,
+              12,
+              1
+            ]
+          ]
+        },
+        "sameGraph": false
+      }
+    }
+  ],
+  "external": []
+}

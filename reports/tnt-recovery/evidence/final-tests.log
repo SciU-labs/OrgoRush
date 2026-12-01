@@ -1,0 +1,48 @@
+✔ 1,3,5-trichloro-2-ethyl-4-methoxybenzene: repeated independent groups retain exact graph-linked controls (73.7169ms)
+✔ 1-chloro-2,4-dimethyl-5-nitrobenzene: repeated independent groups retain exact graph-linked controls (14.2769ms)
+✔ 2-methyl-1,3,5-trinitrobenzene reconciles as complete current-profile prefix nomenclature (17.2314ms)
+✔ 1-chloro-2,4-dimethyl-5-nitrobenzene reconciles as complete current-profile prefix nomenclature (7.2898ms)
+✔ 1,3,5-trichloro-2-ethyl-4-methoxybenzene reconciles as complete current-profile prefix nomenclature (11.9857ms)
+✔ 1-bromo-2-chloro-4-iodo-5-methylbenzene reconciles as complete current-profile prefix nomenclature (13.4961ms)
+✔ 1,5-dimethyl-2-nitro-4-(trifluoromethyl)benzene reconciles as complete current-profile prefix nomenclature (17.2658ms)
+✔ 1-(4-chlorophenoxy)-2-methyl-4-nitrobenzene reconciles as complete current-profile prefix nomenclature (12.4822ms)
+✔ TNT rejects incompatible locants, omitted or additional groups, and citation order (7.1983ms)
+✔ TNT name control has the exact nitro atom and attachment-bond regions (7.2737ms)
+✔ N-substitution terminology follows the validated principal group (29793.5696ms)
+✔ partial parent evidence reports missing admissibility and unexamined regions (4.473ms)
+✔ FULL derivations become concise priority steps with independently selectable graph regions (422.9864ms)
+✔ lidocaine explains amide priority and keeps its two nitrogen regions chemically distinct (193.8487ms)
+✔ N locants in amines identify the substituted nitrogen during numbering (93.0055ms)
+✔ a selected unsaturation control does not repeat its step explanation (65.4407ms)
+✔ P-44 hydroxyl comparison is not applied to an ester parent selected by another principal group (34.7375ms)
+✔ both FULL acetyloxy names give exact localized controls for the two distinct carbonyls and every other region (437.0621ms)
+✔ FULL acyloxy reasoning handles a longer acyl group and requires compatible graph evidence (73.706ms)
+✔ N-(4-hydroxyphenyl)acetamide name fragments highlight their exact FULL graph regions (26.0529ms)
+✔ FULL phenyl acid fragments have independent parent, ring and rooted alkyl targets in ES/EN (90.8008ms)
+✔ all ibuprofen and paracetamol controls name and target the region they describe (234.2903ms)
+✔ alphabetical comparison remains for independent substituents on a shared parent (30.116ms)
+✔ FULL evidence suppresses PARTIAL even when an external source keeps reasoning unsupported (1.8727ms)
+✔ Spanish fragment controls expose component IDs and preserve their verified target (34.6781ms)
+✔ non-FULL structures retain a unique candidate carbon path and clickable attached fragments without name locants (32.9187ms)
+✔ PARTIAL fluoxetine keeps graph-backed chemistry without exposing internal parent diagnostics (105.5214ms)
+✔ structural explanations expose student-facing chemistry without algorithm traces across supported families (667.4693ms)
+✔ TNT reconciles fully as a prefix-only polysubstituted benzene (48.1716ms)
+✔ TNT nitro name controls keep valid graph targets without claiming phenyl (46.6707ms)
+✔ PubChem and independent ChEBI isomeric references match the complete testosterone graph (16.3333ms)
+✔ all four bilingual names are FULL only for the complete testosterone stereostructure (23.4285ms)
+✔ C17 epimer, other stereocentre errors and incomplete stereo cannot reconcile as testosterone (28.8728ms)
+✔ all name-defining edits invalidate identity, including both angular methyls and every fusion (15.6483ms)
+✔ name construction is a checked graph build, not common-name acceptance (43.4636ms)
+✔ full graph mapping survives reordered IDs and equivalent atom-order references (8.3729ms)
+✔ testosterone SMILES round-trip preserves full stereochemical graph identity (14.0034ms)
+✔ position and functional-group edits immediately invalidate the testosterone name and reference export (3.6462ms)
+✔ bilingual How obtained reasoning maps each unique control to the verified graph (26.7357ms)
+✔ cloud persistence preserves the full testosterone graph and stereo without stale fused metadata (2.1073ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37542.1518

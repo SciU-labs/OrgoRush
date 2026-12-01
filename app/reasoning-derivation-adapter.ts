@@ -1168,7 +1168,31 @@ export function buildValidatedPriorityReasoning(input: {
     });
     const componentsToExplain=derivation.evidence?.construction==="substituted-alkanamide" ? summaryComponents : substituents;
     const paragraphs:{explanation:string;components:NameComponent[]}[]=[];
+    const groupedOccurrences=new Set<string>();
     descriptions.forEach((description,index)=>{
+      const component=componentsToExplain[index];
+      if(groupedOccurrences.has(component.id)) return;
+      const prefix=component.parentId ? byId.get(component.parentId) : undefined;
+      const siblings=prefix?.role==="prefix" && prefix.parentId===parent?.id
+        ? componentsToExplain.filter(item=>item.role==="substituent" && item.parentId===prefix.id) : [];
+      const parentIds=new Set(parent?.atomIds??[]);
+      const independent=siblings.length>1 && siblings.every(item=>
+        item.text===component.text && typeof item.locant==="number"
+        && item.bondIds.filter(([a,b])=>parentIds.has(a)!==parentIds.has(b)).length===1
+        && item.numbering.some(([id,locant])=>parentIds.has(id)&&locant===item.locant))
+        && new Set(siblings.map(item=>item.locant)).size===siblings.length
+        && siblings.every((item,i)=>siblings.every((other,j)=>i===j||item.atomIds.every(id=>!other.atomIds.includes(id))));
+      if(independent && prefix) {
+        siblings.forEach(item=>groupedOccurrences.add(item.id));
+        const positions=siblings.map(item=>item.locant as number).sort((a,b)=>a-b).join(", ");
+        const label=localizedCitationName(component.text,language);
+        const prefixText=localizedCitationName(prefix.text,language);
+        paragraphs.push({explanation:language==="en"
+          ? `${siblings.length} separate ${label} groups attach directly to the parent at positions ${positions}. The multiplier in “${prefixText}” counts these distinct groups.`
+          : `${siblings.length} grupos ${label} separados se unen directamente al padre en las posiciones ${positions}. El multiplicador de «${prefixText}» cuenta estos grupos distintos.`,
+          components:siblings});
+        return;
+      }
       const last=paragraphs.length-1;
       if(last>=0 && paragraphs[last].explanation.length+description.length+1<240){
         paragraphs[last].explanation+=` ${description}`;paragraphs[last].components.push(componentsToExplain[index]);
@@ -1176,7 +1200,9 @@ export function buildValidatedPriorityReasoning(input: {
     });
     paragraphs.forEach((paragraph,index)=>stages.push({
       title:index===0?(language==="en"?"Substituents and locants":"Sustituyentes y localizadores")
-        :(language==="en"?"Nested substituent composition":"Composición de los sustituyentes anidados"),
+        :paragraph.components.some(component=>groupedOccurrences.has(component.id))
+          ?(language==="en"?"Separate substituents":"Sustituyentes independientes")
+          :(language==="en"?"Nested substituent composition":"Composición de los sustituyentes anidados"),
       explanation:paragraph.explanation,
       components:index===0&&derivation.evidence?.construction==="substituted-alkanamide"?substituents:paragraph.components}));
     }
