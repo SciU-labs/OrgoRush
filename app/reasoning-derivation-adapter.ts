@@ -1198,6 +1198,33 @@ export function buildValidatedPriorityReasoning(input: {
         paragraphs[last].explanation+=` ${description}`;paragraphs[last].components.push(componentsToExplain[index]);
       } else paragraphs.push({explanation:description,components:[componentsToExplain[index]]});
     });
+    // Keep the internal pieces of a single oxygen-linked aromatic branch in
+    // one conceptual step. Their existing individual controls remain intact.
+    if(derivation.evidence?.construction==="acyclic-aryl-amine" && parent) {
+      const parentAtoms=new Set(parent.atomIds);
+      const branchRoot=(item:NameComponent):NameComponent|undefined=>{
+        let current:NameComponent|undefined=item;
+        const visited=new Set<string>();
+        while(current?.parentId && current.parentId!==parent.id && !visited.has(current.id)){
+          visited.add(current.id); current=byId.get(current.parentId);
+        }
+        return current?.parentId===parent.id ? current : undefined;
+      };
+      for(let i=1;i<paragraphs.length-1;i++){
+        const left=paragraphs[i],right=paragraphs[i+1];
+        const root=left.components.length && branchRoot(left.components[0]);
+        const oxygenLinked=root && root.atomIds.some(id=>graph.atoms.some(atom=>atom.id===id&&atom.element==="O")
+          && graph.bonds.some(([a,b,order])=>order===1 && (a===id&&parentAtoms.has(b)||b===id&&parentAtoms.has(a))));
+        const aromatic=root && (graph.rings??[]).some(ring=>ring.kind==="aromatic"&&ring.atomIds.every(id=>root.atomIds.includes(id)));
+        if(root&&oxygenLinked&&aromatic && [...left.components,...right.components].every(c=>c.id!==root.id&&branchRoot(c)?.id===root.id)){
+          const rootText=derivation.name.slice(root.start,root.end);
+          left.explanation+=language==="en"
+            ? ` ${right.explanation} These internal pieces form the single substituent “${rootText}”; its parent-chain locant is distinct from the ring locants.`
+            : ` ${right.explanation} Estas partes internas forman el único sustituyente «${rootText}»; su localizador en la cadena principal es distinto de los localizadores del anillo.`;
+          left.components.push(...right.components); paragraphs.splice(i+1,1); i--;
+        }
+      }
+    }
     paragraphs.forEach((paragraph,index)=>stages.push({
       title:index===0?(language==="en"?"Substituents and locants":"Sustituyentes y localizadores")
         :paragraph.components.some(component=>groupedOccurrences.has(component.id))
