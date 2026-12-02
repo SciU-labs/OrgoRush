@@ -21,7 +21,7 @@ const cases=[
   ["lidocaine","CCN(CC)CC(=O)Nc1c(C)cccc1C","2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide",[
     ["suffix",[7,8,9]],["branch-0",[1,2,3,4,5],[[3,6]]],["branch-0-amino",[3],[[3,6]]],
     ["branch-0-amino-alkyl",[1,2,4,5],[[2,3],[3,4]]],["N-aryl",[10,11,12,13,14,15,16,17],[[9,10]]],
-    ["amide-n-locant",[9]], ["*-ring-alkyl",[12,17],[[11,12],[16,17]]]]],
+    ["amide-n-locant",[9]], ["*-ring-positions",[11,16]], ["*-ring-alkyl",[12,17],[[11,12],[16,17]]]]],
   ["paracetamol","CC(=O)Nc1ccc(O)cc1","N-(4-hydroxyphenyl)acetamide",[["suffix",[2,3,4]],["name:4-hydroxyphenyl",range(4,11)]]],
   ["dopamine","NCCc1ccc(O)c(O)c1","4-(2-aminoethyl)benzene-1,2-diol",[["aminoalkyl-amino",[1],[[1,2]]],["aminoalkyl",[1,2,3],[[3,4]]]]],
   ["ibuprofen","CC(C)Cc1ccc(C(C)C(=O)O)cc1","2-[4-(2-methylpropyl)phenyl]propanoic acid",[["suffix",[11,12,13]],["name:2-methylpropyl",range(1,4),[[4,5]]]]],
@@ -107,9 +107,12 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),id==="tnt"?7:8,
           `${id}/${language}: expected pedagogical stage count`);
       }
+      if(id==="lidocaine") assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),6,
+        `${id}/${language}: preserve the six established stages`);
       if(id==="lidocaine"){
         const explanation=await panel.innerText();
         assert.match(explanation,language==="es"?/amida.*prioridad sobre la amina.*amina terciaria.*dos grupos etilo.*nitrógeno amídico.*metilos/s:/Amide.*priority over the amine.*tertiary amine.*two ethyl groups.*amide N.*methyl groups/s);
+        assert.match(explanation,language==="es"?/multiplicador di- cuenta 2 ramas equivalentes de metilo, una en cada una de las posiciones 2 y 6 del anillo/s:/multiplier di- counts 2 equivalent methyl branches, one at each of positions 2, 6 of the attached ring/s);
         assert.doesNotMatch(explanation,/cadena\(s\)|unión\(es\)|verified parent|progenitor verificado|validated suffix|sufijo validado|Rama nitrogenada/i);
         assert.equal(await panel.locator('strong:text-is("Further substituent details"),strong:text-is("Detalle de los sustituyentes")').count(),0,
           "lidocaine nested details are integrated with substituents");

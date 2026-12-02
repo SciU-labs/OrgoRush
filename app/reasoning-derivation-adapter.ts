@@ -10,9 +10,9 @@ import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
 import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
 import { reconciledParentSelectionEvidence, type ParentSelectionEvidence } from "./reasoning-parent-selection.ts";
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
-import { buildPedagogicalNameInventory, nameComponentBinding } from "./pedagogical-name-inventory.ts";
+import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import { completeNameAssemblyDecision, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
-import { presentedComponentDecisions } from "./component-pedagogy-evidence.ts";
+import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
 import { deriveSteroidPedagogicalDecisions } from "./steroid-pedagogy-engine.ts";
@@ -1357,7 +1357,14 @@ export function buildValidatedPriorityReasoning(input: {
     const semanticDerivation=input.activeName && input.activeName !== derivation.name
       ? reconcileSystematicName(graph,input.activeName) ?? derivation : derivation;
     const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation);
-    if (nested.length) {
+    const hasRepeatedAlkylEvidence=semanticDerivation.components.some(component=>
+      repeatedAlkylBranchEvidence(component,semanticDerivation,graph)!==null);
+    if (nested.length||hasRepeatedAlkylEvidence) {
+      if(!nested.length){
+        const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
+        repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph);
+        return {name:derivation.name,steps:resultSteps};
+      }
       const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
       const decisions=presentedComponentDecisions(semanticDerivation,inventory,resultSteps,language,graph);
       for (const {componentId, decision} of nested) {
