@@ -1,6 +1,8 @@
 name: Publicar en GitHub Pages
 
 on:
+  pull_request:
+    branches: ["main"]
   push:
     branches: ["main"]
   workflow_dispatch:
@@ -9,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: "pages"
+  group: "pages-${{ github.ref }}"
   cancel-in-progress: true
 
 jobs:
   verified-build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +67,7 @@ jobs:
         run: node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/4 tests/*.test.mjs
 
   pages-build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -87,6 +89,7 @@ jobs:
           path: dist-pages
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: [tests, pages-build]
     runs-on: ubuntu-latest
     permissions:
