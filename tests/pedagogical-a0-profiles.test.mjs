@@ -21,6 +21,17 @@ test('branched alcohol keeps its profile names, four decisions and graph-backed 
     assert.deepEqual(model.steps.map(step=>step.nameRole),['function','parent','numbering','substituent'],profile);
     assert.equal(evidence(model).length,fragmentCount,profile);
     assertReasoningIntegrity(model,observed.molecule);
+    if(profile==='2013-es'){
+      assert.deepEqual([...model.analysis.numberedAtoms],[[4,1],[2,2],[1,3]]);
+      assert.deepEqual(model.analysis.functionalGroups.map(({kind,atomIds})=>({kind,atomIds})),
+        [{kind:'alcohol',atomIds:[4,5]}]);
+      assert.deepEqual(model.links,[
+        {text:'2-metil',stepNumber:'04',relatedStepNumbers:['03'],atomIds:[3]},
+        {text:'propan',stepNumber:'02',relatedStepNumbers:[],atomIds:[4,2,1]},
+        {text:'-'},
+        {text:'1-ol',stepNumber:'01',relatedStepNumbers:['03'],contributions:[{group:'alcohol',role:'suffix',atomIds:[4,5]}]},
+      ]);
+    }
   }
 });
 test('simple alcohols and phenol retain names and graph-backed decisions across profiles',()=>{

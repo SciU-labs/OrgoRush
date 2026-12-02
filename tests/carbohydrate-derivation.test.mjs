@@ -7,10 +7,33 @@ import {reconcileSystematicName,validatedNameTargets} from '../app/validated-nam
 import {deriveStructuralComponents,structuralVisualTargets,mapStructuralRegions,remapStructuralDerivation} from '../app/structural-derivation.ts';
 import {purineCases} from './fixtures/purine-derivation.mjs';
 import {generalizationCases} from './fixtures/generalized-derivation.mjs';
+import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
 const graph=s=>{const r=moleculeFromSmiles(s);assert.equal(r.ok,true,r.error);return r.molecule;};
 const sorted=xs=>[...xs].sort((a,b)=>a-b);
 const edge=([a,b,o=1])=>`${Math.min(a,b)}:${Math.max(a,b)}:${o}`;
 const model=(g,name)=>reconcileSystematicName(g,name);
+
+test('open D-glucose preserves validated bilingual decisions and independent chain numbering',()=>{
+  const fixture=carbohydrateCases.find(item=>item.common==='aldehydo-D-glucose');
+  assert.ok(fixture);
+  const g=graph(fixture.smiles),before=structuredClone(g),proof=model(g,fixture.name);
+  assert.equal(proof?.status,'FULL');
+  assert.equal(proof.name,'(2R,3S,4R,5R)-2,3,4,5,6-pentahydroxyhexanal');
+  const proofBefore=structuredClone(proof);
+  for(const language of ['es','en']){
+    const reasoning=buildValidatedPriorityReasoning({derivation:proof,graph:g,language,activeName:fixture.name});
+    assert.deepEqual(reasoning.steps.map(step=>step.componentIds),[
+      ['parent'],['parent','sugar-chain'],['sugar-decoration'],['sugar-cip'],
+      ['sugar-hydroxyls','sugar-carbonyl'],['sugar-reference','sugar-configuration'],['sugar-cip'],
+    ]);
+    const targets=validatedNameTargets(proof);
+    assert.deepEqual(targets['sugar-chain'].locants,fixture.reference.numbering);
+    assert.deepEqual(sorted(targets['sugar-hydroxyls'].atomIds),sorted(fixture.reference.hydroxylIds.flatMap(o=>
+      [o,g.bonds.find(([a,b])=>a===o||b===o).find(id=>id!==o)])));
+    assert.deepEqual(proof,proofBefore);
+    assert.deepEqual(g,before);
+  }
+});
 
 for(const f of carbohydrateCases){
   test(`compatible graph, independent CML locants and OH identity: ${f.common}`,()=>{

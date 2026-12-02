@@ -7,6 +7,31 @@ import { reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
 
 const graph = smiles => { const built = moleculeFromSmiles(smiles); assert.equal(built.ok, true, built.error); return built.molecule; };
 const sorted = xs => [...xs].sort((a, b) => a - b);
+test("adenine retains PARTIAL graph evidence and exact bilingual visual regions", () => {
+  // Fixed atom order and expectations from published base e69fdeb.
+  const molecule=graph("Nc1ncnc2[nH]cnc12"),before=structuredClone(molecule);
+  const expected=[
+    ["graph:ringSystem:2,3,4,5,6,7,8,9,10",[2,3,4,5,6,7,8,9,10],[[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[2,10],[6,10]]],
+    ["graph:amine fragment:1,2",[1,2],[[1,2]]],
+    ["graph:amine fragment:6,7,8",[6,7,8],[[6,7],[7,8]]],
+  ];
+  const edge=([a,b])=>[a,b].sort((x,y)=>x-y).join(":");
+  for(const [language,name] of [["es","adenina"],["en","adenine"]]){
+    const derivation=deriveStructuralComponents(molecule,name),snapshot=structuredClone(derivation);
+    assert.equal(derivation.status,"PARTIAL");
+    const targets=structuralVisualTargets(derivation);
+    const reasoning=buildStructuralPriorityReasoning({derivation,language});
+    assert.deepEqual(reasoning.steps.map(step=>step.componentKind),["amine fragment","ringSystem"]);
+    for(const [id,atoms,bonds] of expected){
+      assert.deepEqual(sorted(targets[id].atomIds),atoms,id);
+      assert.deepEqual(targets[id].bondIds.map(edge).sort(),bonds.map(edge).sort(),id);
+      assert.deepEqual(targets[id].locants,[],`${id}: no unsupported parent numbering`);
+      assert.ok(reasoning.steps.some(step=>step.componentIds.includes(id)),`${id}: represented in reasoning`);
+    }
+    assert.deepEqual(derivation,snapshot);
+    assert.deepEqual(molecule,before);
+  }
+});
 test("different connected nitrogen regions get distinguishable bilingual controls without merging targets", () => {
   for (const smiles of ["CCN(CC)CC(=O)Nc1c(C)cccc1C", "CCN(CC)CC(=O)NCC"]) {
     const molecule = graph(smiles), model = deriveStructuralComponents(molecule, "unverified");
