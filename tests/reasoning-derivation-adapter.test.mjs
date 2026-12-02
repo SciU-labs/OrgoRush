@@ -633,6 +633,47 @@ test("TNT reconciles fully as a prefix-only polysubstituted benzene", () => {
   assert.equal(analysis.name, "2-metil-1,3,5-trinitrobenceno");
 });
 
+test("TNT preserves the seven validated decisions and independent nitro regions in both languages", () => {
+  // Atom IDs follow this fixed input SMILES. The targets and locants were
+  // recorded from the published e69fdeb base, not reconstructed from proof.
+  const graph=imported("Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]");
+  const original=structuredClone(graph);
+  const expected=[
+    ["prefix-1-occurrence-0",[14,15,16],[[14,15],[14,16],[13,14]],[[13,1]]],
+    ["prefix-1-occurrence-1",[4,5,6],[[4,5],[4,6],[3,4]],[[3,3]]],
+    ["prefix-1-occurrence-2",[9,10,11],[[9,10],[9,11],[8,9]],[[8,5]]],
+  ];
+  for(const [language,name] of [["es","2-metil-1,3,5-trinitrobenceno"],["en","2-methyl-1,3,5-trinitrobenzene"]]){
+    const proof=reconcileSystematicName(graph,name);
+    assert.equal(proof?.status,"FULL");
+    assert.equal(proof.name,name);
+    const before=structuredClone(proof);
+    const model=buildValidatedPriorityReasoning({derivation:proof,graph,language,activeName:name});
+    assert.equal(model.steps.length,7,language);
+    assert.deepEqual(model.steps.map(step=>step.componentIds),[
+      ["prefix-1"],["parent"],["parent"],["prefix-0-occurrence-0","prefix-0"],
+      ["prefix-1-occurrence-0","prefix-1-occurrence-1","prefix-1-occurrence-2","prefix-1"],
+      ["prefix-0","prefix-1"],[],
+    ],language);
+    const parent=proof.components.find(component=>component.id==="parent");
+    assert.deepEqual(parent.numbering,[[13,1],[2,2],[3,3],[7,4],[8,5],[12,6]]);
+    assert.deepEqual(parent.writtenLocants.map(({atomId,locant})=>[atomId,locant]),[[2,2],[13,1],[3,3],[8,5]]);
+    for(const [id,atoms,bonds,numbering] of expected){
+      const component=proof.components.find(item=>item.id===id);
+      assert.deepEqual(sortedIds(component.atomIds),sortedIds(atoms),id);
+      assert.deepEqual(sortedEdges(component.bondIds),sortedEdges(bonds),id);
+      assert.deepEqual(component.numbering,numbering,id);
+      const step=model.steps.find(item=>fragmentsOf(item).some(fragment=>fragment?.semanticId===id));
+      const fragment=fragmentsOf(step).find(item=>item?.semanticId===id);
+      const target=step.fragmentTargets[reasoningFragmentId(step.number,fragment)];
+      assert.deepEqual(sortedIds(target.atomIds),sortedIds(atoms),id);
+      assert.deepEqual(sortedEdges(target.bondIds),sortedEdges(bonds),id);
+    }
+    assert.deepEqual(proof,before,"pedagogy preserves chemical evidence");
+    assert.deepEqual(graph,original,"pedagogy preserves molecular graph");
+  }
+});
+
 
 test("TNT nitro name controls keep valid graph targets without claiming phenyl", () => {
   const graph = imported("CC1=C(C=C(C=C1[N+](=O)[O-])[N+](=O)[O-])[N+](=O)[O-]");

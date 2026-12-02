@@ -103,6 +103,10 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
       const toggle=page.locator(".reasoning-visibility-button");
       if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
       assert.equal(await panel.getAttribute("data-derivation-support"),"FULL");
+      if(id==="tnt"||id==="fluoxetine") {
+        assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),id==="tnt"?7:8,
+          `${id}/${language}: expected pedagogical stage count`);
+      }
       if(id==="lidocaine"){
         const explanation=await panel.innerText();
         assert.match(explanation,language==="es"?/amida.*prioridad sobre la amina.*amina terciaria.*dos grupos etilo.*nitrógeno amídico.*metilos/s:/Amide.*priority over the amine.*tertiary amine.*two ethyl groups.*amide N.*methyl groups/s);

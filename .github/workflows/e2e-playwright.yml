@@ -2,6 +2,8 @@ name: Verificación E2E de OrgoRush
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -9,7 +11,7 @@ permissions:
 jobs:
   deterministic-e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       ORGORUSH_E2E_LIVE: '0'
       ORGORUSH_E2E_GENERALIZED: '0'
@@ -28,6 +30,10 @@ jobs:
         run: npm run test:derivation:e2e
       - name: Ejecutar E2E de sustituyentes funcionalizados
         run: node --test --test-concurrency=1 tests/e2e/functionalized-substituents.e2e.mjs
+      - name: Ejecutar regresiones pedagógicas existentes
+        env:
+          PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
+        run: node --test --test-concurrency=1 tests/e2e/pedagogical-clarity-basic-names.e2e.mjs tests/e2e/complex-nitrogen-reasoning.e2e.mjs tests/e2e/testosterone-phase5c.e2e.mjs
       - name: Guardar evidencias de fallo
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
@@ -39,5 +45,6 @@ jobs:
             outputs/derivation-e2e/original/deterministic/*.txt
             outputs/functionalized-e2e/deterministic/*.png
             outputs/functionalized-e2e/deterministic/*.json
+            outputs/pedagogical-clarity/*.json
           if-no-files-found: ignore
           retention-days: 7

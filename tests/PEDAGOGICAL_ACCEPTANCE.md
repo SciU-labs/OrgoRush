@@ -1,0 +1,5 @@
+# Criterios de aceptación de ampliaciones pedagógicas
+
+Cada intervención incorpora una capacidad química reutilizable, basada en evidencia estructural y en el modelo de decisiones existente. Incluye una prueba positiva, casos análogos, un caso de transferencia a otra estructura y un control negativo que no deba activar la regla. La aceptación exige conservar los nombres y estados químicos, la inmutabilidad del grafo y del análisis, los ámbitos de numeración, la cobertura pedagógica y los destinos de los controles. Se comprueban español e inglés y los perfiles 1979 y 2013+ cuando exista soporte.
+
+La evidencia pedagógica no eleva el estado químico de PARTIAL a FULL. Una explicación solo se considera cubierta cuando su decisión y su fragmento están vinculados a evidencia y regiones verificadas. Los cambios se contrastan con las pruebas existentes de inventario, decisiones, construcción del nombre, derivación y selección molecular, además del E2E de PR. Los conteos fijados de etapas son contratos de presentación y no deben generalizarse a otras moléculas.
