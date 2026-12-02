@@ -132,7 +132,10 @@ test("generated haloalkane names preserve Spanish order and localize English cit
     exampleMolecule,
     example,
   );
-  assert.ok(englishReasoning.some((step) => step.explanation.includes("2-iodo-3-methylhexane")));
+  const parentStep = englishReasoning.find((step) => step.number === "02");
+  assert.match(parentStep?.explanation ?? "", /selected continuous carbon chain has 6 carbons/i);
+  assert.doesNotMatch(parentStep?.explanation ?? "", /2-iodo-3-methylhexane/,
+    "the parent explanation does not repeat the complete active name; bilingual citation order is asserted above");
 });
 
 test("declares a distinct 1979 English profile and explicit functional hierarchy", () => {

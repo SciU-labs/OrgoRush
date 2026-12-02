@@ -101,14 +101,27 @@ test("displayed English prefix locants are projected without renumbering the mol
 test("one substituent type gets one shorter sentence without repeating multiplicity or positions", () => {
   for (const profile of ["2013-es", "2013-en"]) {
     const m = fromName("2,2,4-trimethylpentane", profile);
-    assert.equal(m.presentation.groups.length, 1);
-    assert.equal(m.presentation.fragment, profile.endsWith("es") ? "metil" : "methyl");
-    assert.deepEqual([...m.presentation.groups[0].locants], [2,2,4]);
-    assert.match(m.step.explanation, profile.endsWith("es") ? /no es necesario comparar nombres diferentes/ : /no comparison between different names is needed/);
-    assertConcise(m.presentation, 25);
-    assert.equal(m.presentation.paragraphs.length, 1);
-    assert.doesNotMatch(m.step.explanation, /tri-|trimetil|trimethyl|C2|C4/);
-    assert.doesNotMatch(m.presentation.fragment, /→/);
+    assert.equal(m.step, undefined, "one substituent type does not create an alphabetical-order stage");
+    const locants = m.analyses.current.substituents.map(({ locant }) => locant).sort((a, b) => a - b);
+    assert.deepEqual(locants, [2,2,4], "all repeated substituent locants remain in the structural analysis");
+    const language = profile.endsWith("es") ? "es" : "en";
+    const presentation = describeAlphabeticalOrder([{
+      sourceName: language === "es" ? "trimetil" : "trimethyl",
+      name: language === "es" ? "metil" : "methyl",
+      comparisonName: "methyl",
+      locants,
+      citedPrefix: language === "es" ? "trimetil" : "trimethyl",
+      multiplier: "tri",
+      complex: false,
+    }], language);
+    assert.equal(presentation.groups.length, 1);
+    assert.equal(presentation.fragment, language === "es" ? "metil" : "methyl");
+    assert.deepEqual([...presentation.groups[0].locants], [2,2,4]);
+    assert.match(presentation.paragraphs[0], language === "es" ? /no es necesario comparar nombres diferentes/ : /no comparison between different names is needed/);
+    assertConcise(presentation, 25);
+    assert.equal(presentation.paragraphs.length, 1);
+    assert.doesNotMatch(presentation.paragraphs[0], /tri-|trimetil|trimethyl|C2|C4/);
+    assert.doesNotMatch(presentation.fragment, /→/);
   }
 });
 

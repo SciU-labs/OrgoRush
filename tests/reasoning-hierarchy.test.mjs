@@ -250,8 +250,29 @@ test("explains how a complex substituent is absorbed and reorganized", () => {
   );
   const chainStep = steps.find((step) => step.number === "02");
   assert.match(chainStep.explanation, /ruta continua más larga.*7 carbonos.*raíz «hept-»/i);
+  assert.match(chainStep.explanation, /sustituyente complejo 1-metiletil.*ruta parental distinta/i);
   assert.match(chainStep.explanation, /4 carbonos restantes.*dos grupos metilo en C2 y C6.*un etilo en C3/i);
   assert.doesNotMatch(chainStep.explanation, /motor|nombre base resultante/i);
+});
+
+test("alcohol suffix clarification retains the locant multipliers in diols and triols", () => {
+  for (const [smiles, suffix, locants, count] of [
+    ["OCCO", /1,2-diol/i, /1,2/, 2],
+    ["OCC(O)CO", /1,2,3-triol/i, /1,2,3/, 3],
+  ]) {
+    const imported = moleculeFromSmiles(smiles);
+    assert.equal(imported.ok, true, imported.ok ? undefined : imported.error);
+    const analysis = analyzeMolecule(imported.molecule);
+    assert.equal(analysis.functionalGroups.filter(({ kind }) => kind === "alcohol").length, count);
+    const spanish = buildIupacReasoningSteps(imported.molecule, analysis);
+    const english = buildEnglishReasoningSteps(spanish, imported.molecule, analysis);
+    const spanishFunction = spanish.find((step) => step.number === "01");
+    const englishFunction = english.find((step) => step.number === "01");
+    assert.match(spanishFunction.explanation, suffix);
+    assert.match(englishFunction.explanation, suffix);
+    assert.match(spanishFunction.explanation, locants);
+    assert.match(englishFunction.explanation, locants);
+  }
 });
 
 test("an E alkene adds multiple-bond and CIP stereochemistry steps", () => {

@@ -251,7 +251,9 @@ export function functionalContributionReasoning(
         : `La porción alquilo enlazada a través del oxígeno del éster aporta «${item.text}»; es distinta de la porción derivada del ácido.`);
     } else {
       const retained = item.text === localized(analysis.chainName, language);
-      const contributionText = role === "function" && analysis.primaryFunctionalGroup === "alcohol"
+      const singleAlcohol = analysis.primaryFunctionalGroup === "alcohol"
+        && analysis.functionalGroups.filter((group) => group.kind === "alcohol").length === 1;
+      const contributionText = role === "function" && singleAlcohol
         ? "-ol"
         : item.text;
       phrases.push(language === "en"
