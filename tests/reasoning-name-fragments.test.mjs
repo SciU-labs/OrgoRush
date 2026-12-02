@@ -282,7 +282,7 @@ test("each analyzed parent-chain multiple bond has a distinct bilingual name con
         assert.ok(linked.some((part) => part.semanticId === "unsaturation:double:3"), "the 3-en contribution remains a separate link");
         if (language === "es") {
           const numbering = steps.find((step) => step.number === "03")?.explanation ?? "";
-          assert.match(numbering, /empata desde ambos extremos en C2, C6/);
+          assert.match(numbering, /queda en C2, C6 desde ambos extremos/);
           assert.match(numbering, /C=C en C3, frente a C=C en C4/);
         }
       }

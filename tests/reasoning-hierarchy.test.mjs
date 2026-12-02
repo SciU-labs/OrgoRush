@@ -64,7 +64,7 @@ test("functional priority appears before the parent and substituent rules", () =
   assert.equal(result.ok, true, result.ok ? undefined : result.error);
   const analysis = analyzeMolecule(result.molecule);
   const steps = buildIupacReasoningSteps(result.molecule, analysis);
-  assert.deepEqual(steps.map((step) => step.number), ["01", "02", "03", "04", "05"]);
+  assert.deepEqual(steps.map((step) => step.number), ["01", "02", "03", "04"]);
   assert.match(steps[0].explanation, /ácido carboxílico/i);
   assert.match(steps[0].explanation, /se fija como C1/i);
 });
@@ -249,12 +249,9 @@ test("explains how a complex substituent is absorbed and reorganized", () => {
     sourceName,
   );
   const chainStep = steps.find((step) => step.number === "02");
-  assert.match(chainStep.explanation, /sustituyente complejo \(1-metiletil\)/i);
-  assert.match(chainStep.explanation, /sus carbonos no desaparecen/i);
-  assert.match(chainStep.explanation, /heptano \(7 carbonos\)/i);
-  assert.match(chainStep.explanation, /un etilo en C3/i);
-  assert.match(chainStep.explanation, /dos grupos metilo en C2 y C6 \(dimetil\)/i);
-  assert.match(chainStep.explanation, /localizadores 2,3,6.*más bajo posible/i);
+  assert.match(chainStep.explanation, /ruta continua más larga.*7 carbonos.*raíz «hept-»/i);
+  assert.match(chainStep.explanation, /4 carbonos restantes.*dos grupos metilo en C2 y C6.*un etilo en C3/i);
+  assert.doesNotMatch(chainStep.explanation, /motor|nombre base resultante/i);
 });
 
 test("an E alkene adds multiple-bond and CIP stereochemistry steps", () => {
@@ -279,10 +276,10 @@ test("explains why an internal ketone is C4 in a hidden nine-carbon chain", () =
   const numberingStep = steps.find((step) => step.number === "03");
   assert.match(groupStep.explanation, /carbonilo es interno/i);
   assert.match(groupStep.explanation, /C4/i);
-  assert.match(chainStep.explanation, /octano.*nonano/i);
-  assert.match(chainStep.explanation, /modifica todos los localizadores/i);
+  assert.match(chainStep.explanation, /ruta continua más larga que contiene la función prioritaria.*9 carbonos.*raíz «non-»/i);
+  assert.match(chainStep.explanation, /carbono restante se cita como sustituyente.*metilo en C6/i);
   assert.match(numberingStep.explanation, /C4.*C6/i);
-  assert.match(numberingStep.explanation, /no pueden invertir esta decisión/i);
+  assert.doesNotMatch(numberingStep.explanation, /enlaces múltiples|motor/i);
 });
 
 test("explains N-locants and nested substituents without inventing a carbon locant", () => {

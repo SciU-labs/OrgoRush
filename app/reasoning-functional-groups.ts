@@ -205,14 +205,14 @@ export function retainedFunctionalParentReasoning(analysis: FunctionalReasoningA
       function: aniline
         ? "The amino nitrogen is directly attached to a benzene ring. Aniline is the retained preferred IUPAC name; benzenamine is permitted in general nomenclature."
         : "The –OH group is directly attached to a benzene ring. Phenol is the retained parent name.",
-      parent: `The parent is a six-carbon aromatic ring bearing ${aniline ? "the amino nitrogen" : "–OH"} directly; its retained functional parent is ${aniline ? "aniline" : "phenol"}.`,
-      numbering: `In the retained parent ${aniline ? "aniline" : "phenol"}, the ring carbon bearing ${aniline ? "the amino nitrogen" : "–OH"} is position 1. It is not written for the unsubstituted parent; other substituents receive their assigned locants.`,
+      parent: `The six-carbon aromatic parent bears ${aniline ? "the amino nitrogen" : "–OH"} directly.`,
+      numbering: `The ring carbon bearing ${aniline ? "the amino nitrogen" : "–OH"} is position 1. It is not written for the unsubstituted parent; other substituents receive their assigned locants.`,
     } : {
       function: aniline
         ? "El nitrógeno amino está unido directamente a un anillo bencénico. Anilina es el nombre retenido preferido por la IUPAC; bencenamina se admite en nomenclatura general."
         : "El grupo –OH está unido directamente a un anillo bencénico. Fenol es el nombre retenido del padre.",
-      parent: `El padre es un anillo aromático de seis carbonos unido directamente a ${aniline ? "un nitrógeno amino" : "–OH"}; su nombre funcional retenido es ${aniline ? "anilina" : "fenol"}.`,
-      numbering: `En el padre retenido ${aniline ? "anilina" : "fenol"}, el carbono del anillo unido a ${aniline ? "ese nitrógeno" : "–OH"} es la posición 1. En el padre no sustituido no se escribe ese localizador; los demás sustituyentes reciben sus localizadores asignados.`,
+      parent: `El anillo padre de seis carbonos lleva directamente ${aniline ? "el nitrógeno amino" : "el grupo –OH"}.`,
+      numbering: `El carbono del anillo unido a ${aniline ? "ese nitrógeno" : "–OH"} es la posición 1. En el padre no sustituido no se escribe ese localizador; los demás sustituyentes reciben sus localizadores asignados.`,
     };
   }
   const aldehydes = analysis.functionalGroups.filter((group) => group.kind === "aldehyde");
@@ -251,9 +251,12 @@ export function functionalContributionReasoning(
         : `La porción alquilo enlazada a través del oxígeno del éster aporta «${item.text}»; es distinta de la porción derivada del ácido.`);
     } else {
       const retained = item.text === localized(analysis.chainName, language);
+      const contributionText = role === "function" && analysis.primaryFunctionalGroup === "alcohol"
+        ? "-ol"
+        : item.text;
       phrases.push(language === "en"
-        ? `In this structure, ${structural} ${retained ? "is expressed in the retained parent name" : `contributes ${role === "function" ? "the suffix" : "the prefix"}`} “${item.text}”.`
-        : `En esta estructura, ${structural} ${retained ? "se expresa en el nombre retenido del padre" : `aporta ${role === "function" ? "el sufijo" : "el prefijo"}`} «${item.text}».`);
+        ? `In this structure, ${structural} ${retained ? "is expressed in the retained parent name" : `contributes ${role === "function" ? "the suffix" : "the prefix"}`} “${contributionText}”.`
+        : `En esta estructura, ${structural} ${retained ? "se expresa en el nombre retenido del padre" : `aporta ${role === "function" ? "el sufijo" : "el prefijo"}`} «${contributionText}».`);
     }
   }
   return phrases.join(" ");

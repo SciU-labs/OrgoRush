@@ -534,9 +534,10 @@ function deriveExistingReasoningNameFragments({
   const stem = ["ketone", "alcohol", "aldehyde"].includes(analysis.primaryFunctionalGroup ?? "")
     ? parentSuffix ? parent.slice(0, parentSuffix.index).replace(/-$/, "") : undefined
     : /^[a-z]+/i.exec(parent)?.[0];
+  const parentCarbonCount = analysis.mainChain.length;
   const chainLabel = language === "en"
-    ? `Parent chain · ${analysis.mainChain.length} carbons`
-    : `Cadena principal · ${analysis.mainChain.length} carbonos`;
+    ? `Parent chain · ${parentCarbonCount} ${parentCarbonCount === 1 ? "carbon" : "carbons"}`
+    : `Cadena principal · ${parentCarbonCount} ${parentCarbonCount === 1 ? "carbono" : "carbonos"}`;
 
   const multipleBondCount = analysis.doubleBondLocants.length + analysis.tripleBondLocants.length;
   if (multipleBondCount >= 2 && name.endsWith(parent)) {
