@@ -96,6 +96,7 @@ test("capture real-app bilingual baseline for simple alcohol and phenol explanat
           assert.doesNotMatch(parent.explanation, /\bfenol\b|\bphenol\b/i);
         }
         if (fixture.id === "2-methylpropan-1-ol") {
+          assert.equal(steps.length, 4, `${fixture.id}/${language}: four pedagogical stages`);
           assert.doesNotMatch(steps.map(step => step.title).join(" "), /alfabético|alphabetical/i);
           const parent = steps.find(step => step.number === "02");
           assert.ok(parent);
