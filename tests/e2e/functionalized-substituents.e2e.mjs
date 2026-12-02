@@ -4,6 +4,8 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
+import {moleculeFromSmiles} from '../../app/openchemlib-adapter.ts';
+import {mapStructuralRegions} from '../../app/structural-derivation.ts';
 const {chromium}=await import(process.env.ORGORUSH_PLAYWRIGHT_MODULE
   ? pathToFileURL(resolve(process.env.ORGORUSH_PLAYWRIGHT_MODULE)).href : 'playwright');
 let server,browser,base;
@@ -25,13 +27,24 @@ before(async()=>{
 after(async()=>{await browser?.close();await server?.close()});
 const edge=([a,b])=>[Number(a),Number(b)].sort((x,y)=>x-y).join(':');
 const safeUrl=value=>{try{const url=new URL(value);return `${url.origin}${url.pathname}`}catch{return '[invalid URL]'}};
+function pubChemStructureSmiles(url){
+  const match=url.pathname.match(/^\/rest\/pug\/compound\/smiles\/([^/]+)\/cids\/JSON$/i);
+  if(!match)return null;
+  try{return decodeURIComponent(match[1])}catch{return null}
+}
+function sameMolecularGraph(left,right){
+  if(!left||!right)return false;
+  const first=moleculeFromSmiles(left),second=moleculeFromSmiles(right);
+  return first.ok&&second.ok&&mapStructuralRegions(first.molecule,second.molecule,[])!==null;
+}
 const safeMessage=value=>String(value).replace(/https?:\/\/[^\s)]+/g,match=>safeUrl(match))
   .replace(/[A-Za-z]:\\Users\\[^\\\s]+/g,'[user-path-redacted]')
   .replace(/\b(token|password|authorization)=?[^\s&]*/ig,'$1=[redacted]');
-async function saveFailureDiagnostics(page,{caseId,control,expected,observed,errors,networkErrors,unexpected},error){
+async function saveFailureDiagnostics(page,{caseId,control,expected,observed,errors,networkErrors,unexpected,intentionalCancellations=[]},error){
   const payload={case:caseId,control:control??'case setup or interaction',expected:expected??null,observed:observed??null,
     pageErrors:errors.map(safeMessage),networkErrors:networkErrors.map(item=>typeof item==='string'?safeUrl(item):{
       ...item,failure:item.failure?safeMessage(item.failure):item.failure}),
+    intentionalCancellations:intentionalCancellations.map(item=>({...item,url:safeUrl(item.url)})),
     unexpectedOrigins:[...new Set(unexpected)],exception:{name:error?.name??'Error',message:safeMessage(error?.message??error)}};
   try{await page.screenshot({path:resolve(diagnosticsRoot,`${caseId}-failure.png`),fullPage:true,animations:'disabled'})}catch{}
   try{await writeFile(resolve(diagnosticsRoot,`${caseId}-failure.json`),JSON.stringify(payload,null,2))}catch{}
@@ -39,6 +52,87 @@ async function saveFailureDiagnostics(page,{caseId,control,expected,observed,err
 function assertObserved(diagnostics,control,observed,expected){
   diagnostics.control=control;diagnostics.expected=expected;diagnostics.observed=observed;
   assert.deepEqual(observed,expected,`${control}: observed graph/UI evidence differs from fixture`);
+}
+async function trackNetwork(page,networkErrors){
+  const contextHosts=new Set(['pubchem.ncbi.nlm.nih.gov','www.ebi.ac.uk','en.wikipedia.org','es.wikipedia.org','www.wikidata.org']);
+  const pending=new Set(),expectedCancellations=[],observedAborts=new WeakSet(),requestOrdinals=new WeakMap(),urlOrdinals=new Map();
+  let resolveExpectedCancellation;
+  const expectedCancellationObserved=new Promise(resolve=>{resolveExpectedCancellation=resolve});
+  await page.addInitScript(()=>{
+    const nativeFetch=window.fetch,records=[];
+    const signalIds=new WeakMap();let nextSignalId=0,nextRequestId=0;
+    Object.defineProperty(window,'__orgoE2EFetchSignals',{value:records,configurable:false});
+    window.fetch=function(input,init){
+      let requestUrl;
+      try{requestUrl=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href).href}catch{}
+      const signal=init?.signal??(typeof Request!=='undefined'&&input instanceof Request?input.signal:undefined);
+      if(requestUrl&&contextHostsForInstrumentation(requestUrl)){
+        const method=String(init?.method??(typeof Request!=='undefined'&&input instanceof Request?input.method:'GET')).toUpperCase();
+        let signalId=null;
+        if(signal){signalId=signalIds.get(signal);if(!signalId){signalId=++nextSignalId;signalIds.set(signal,signalId)}}
+        const record={requestId:++nextRequestId,url:requestUrl,method,signalPresent:Boolean(signal),signalId,
+          signalAborted:Boolean(signal?.aborted),abortedAt:signal?.aborted?Date.now():null};
+        records.push(record);
+        if(signal&&!signal.aborted)signal.addEventListener('abort',()=>{record.signalAborted=true;record.abortedAt=Date.now()},{once:true});
+      }
+      return nativeFetch.call(this,input,init);
+    };
+    function contextHostsForInstrumentation(value){
+      try{const url=new URL(value);return ['pubchem.ncbi.nlm.nih.gov','www.ebi.ac.uk','en.wikipedia.org','es.wikipedia.org','www.wikidata.org'].includes(url.hostname)}catch{return false}
+    }
+  });
+  const isContextRequest=request=>{
+    if(request.method()!=='GET')return false;
+    try{
+      const url=new URL(request.url());
+      return contextHosts.has(url.hostname)
+        &&(url.hostname==='pubchem.ncbi.nlm.nih.gov'?url.pathname.startsWith('/rest/pug/')&&!url.pathname.endsWith('/synonyms/JSON'):
+          url.hostname==='www.ebi.ac.uk'?url.pathname.startsWith('/pdbe/'):
+            url.pathname==='/w/api.php');
+    }catch{return false}
+  };
+  page.on('request',request=>{
+    if(!isContextRequest(request))return;
+    pending.add(request);
+    const url=new URL(request.url()).href,key=`${request.method()}:${url}`,ordinal=urlOrdinals.get(key)??0;
+    urlOrdinals.set(key,ordinal+1);requestOrdinals.set(request,{url,method:request.method(),ordinal});
+  });
+  page.on('requestfinished',request=>pending.delete(request));
+  page.on('requestfailed',async request=>{
+    pending.delete(request);
+    const failure=request.failure()?.errorText;
+    if(failure==='net::ERR_ABORTED'){
+      const requestOrdinal=requestOrdinals.get(request),failedAt=Date.now();
+      if(requestOrdinal){
+        try{
+          const signalRecord=await page.evaluate(({url,method,ordinal})=>{
+            const records=window.__orgoE2EFetchSignals??[];
+            return records.filter(record=>record.url===url&&record.method===method)[ordinal]??null;
+          },requestOrdinal);
+          if(signalRecord?.signalPresent&&signalRecord.signalAborted&&signalRecord.abortedAt!==null&&signalRecord.abortedAt<=failedAt){
+            const item={url:safeUrl(request.url()),method:request.method(),failure,
+              signalId:signalRecord.signalId,requestId:signalRecord.requestId,signalAborted:true,abortedAt:signalRecord.abortedAt};
+            expectedCancellations.push(item);observedAborts.add(request);resolveExpectedCancellation(item);return;
+          }
+        }catch{}
+      }
+    }
+    networkErrors.push({url:safeUrl(request.url()),method:request.method(),failure});
+  });
+  page.on('response',response=>{
+    const request=response.request();
+    if(response.status()>=400)networkErrors.push({url:safeUrl(request.url()),method:request.method(),status:response.status()});
+  });
+  return {
+    wasAborted(request){return observedAborts.has(request)},
+    waitForExpectedCancellation(timeoutMs=5000){
+      let timer;
+      return Promise.race([expectedCancellationObserved,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(
+        `No request cancellation was observed after the controlled context transition (${timeoutMs} ms)`)),timeoutMs)})])
+        .finally(()=>clearTimeout(timer));
+    },
+    expectedCancellations,
+  };
 }
 async function capture(page,selector,keyboard=false){
   await page.locator('.reasoning-visual-overlay').waitFor({state:'hidden'});
@@ -70,10 +164,9 @@ const cases=[
 ];
 for(const [caseIndex,[smiles,atoms,bonds,group,parent,anchor=4,parentNumber=2,principal,otherOH,internalBranch,principalEdges,secondaryLocant=2]] of cases.entries())test(`functionalized branch canvas: ${smiles}`,async()=>{
   const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],networkErrors=[],unexpected=[];
+  const networkAudit=await trackNetwork(page,networkErrors);
   const diagnostics={caseId:`single-${String(caseIndex+1).padStart(2,'0')}`,control:'page setup',expected:null,observed:null};
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-  page.on('requestfailed',r=>networkErrors.push({url:safeUrl(r.url()),method:r.method(),failure:r.failure()?.errorText}));
-  page.on('response',r=>{if(r.status()>=400)networkErrors.push({url:safeUrl(r.url()),method:r.request().method(),status:r.status()})});
   await page.addInitScript(()=>{localStorage.setItem('hydrocarbonLab.guidedTour.v1','skipped');localStorage.setItem('hydrocarbon-lab-language','es')});
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -187,7 +280,8 @@ for(const [caseIndex,[smiles,atoms,bonds,group,parent,anchor=4,parentNumber=2,pr
     diagnostics.control='console, network and external-origin isolation';
     assertObserved(diagnostics,diagnostics.control,{pageErrors:errors,networkErrors,unexpectedOrigins:unexpected},
       {pageErrors:[],networkErrors:[],unexpectedOrigins:[]});
-  }catch(error){await saveFailureDiagnostics(page,{...diagnostics,errors,networkErrors,unexpected},error);throw error}
+  }catch(error){await saveFailureDiagnostics(page,{...diagnostics,errors,networkErrors,unexpected,
+    intentionalCancellations:networkAudit.expectedCancellations},error);throw error}
   finally{await page.close()}
 },{timeout:90000});
 
@@ -208,13 +302,20 @@ const multipleCases=[
     branches:[{atoms:[4,8,9,10],bonds:[[4,8],[8,9],[9,10]],function:[9,10]},
       {atoms:[4,5,6,7],bonds:[[4,5],[5,6],[6,7]],function:[6,7]}]},
 ];
-for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent functionalized branches canvas: ${fixture.smiles}`,async()=>{
+for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent functionalized branches canvas: ${fixture.smiles}`+
+  `${fixtureIndex===1?' (controlled AbortSignal cancellation probe)':''}`,async()=>{
   const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],networkErrors=[],unexpected=[];
+  const networkAudit=await trackNetwork(page,networkErrors);
+  const cancellationProbe=fixtureIndex===1;
+  let notifyProbeRequestStarted,releaseProbeResponse;
+  const probeRequestStarted=new Promise(resolve=>{notifyProbeRequestStarted=resolve});
+  const probeResponseGate=new Promise(resolve=>{releaseProbeResponse=resolve});
   const diagnostics={caseId:`multiple-${['acid','aldehyde','ketone'][fixtureIndex]}`,control:'page setup',expected:null,observed:null};
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-  page.on('requestfailed',r=>networkErrors.push({url:safeUrl(r.url()),method:r.method(),failure:r.failure()?.errorText}));
-  page.on('response',r=>{if(r.status()>=400)networkErrors.push({url:safeUrl(r.url()),method:r.request().method(),status:r.status()})});
   await page.addInitScript(()=>{localStorage.setItem('hydrocarbonLab.guidedTour.v1','skipped');localStorage.setItem('hydrocarbon-lab-language','es')});
+  const initialMethaneResponse=cancellationProbe?page.waitForResponse(response=>{
+    try{return pubChemStructureSmiles(new URL(response.url()))==='C'}catch{return false}
+  },{timeout:12000}):null;
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin===new URL(base).origin&&!url.pathname.includes('/api/'))return route.continue();
@@ -224,16 +325,45 @@ for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent fu
       return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({query:{pages:{}}})});
     if(url.hostname==='www.wikidata.org'&&url.pathname==='/w/api.php')
       return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({search:[]})});
+    const probeSmiles=url.hostname==='pubchem.ncbi.nlm.nih.gov'?pubChemStructureSmiles(url):null;
+    if(cancellationProbe&&url.hostname==='pubchem.ncbi.nlm.nih.gov'
+      &&url.pathname==='/rest/pug/compound/name/orgorush-network-failure-control/cids/JSON')
+      return route.abort('failed');
+    if(cancellationProbe&&probeSmiles)diagnostics.observed={
+      ...(diagnostics.observed??{}),structuralLookups:[...(diagnostics.observed?.structuralLookups??[]),probeSmiles]};
+    if(cancellationProbe&&sameMolecularGraph(probeSmiles,fixture.smiles)){
+      notifyProbeRequestStarted({smiles:probeSmiles,url:url.href});
+      await probeResponseGate;
+      if(networkAudit.wasAborted(route.request()))return;
+    }
     if(!['pubchem.ncbi.nlm.nih.gov','www.ebi.ac.uk','en.wikipedia.org','es.wikipedia.org','www.wikidata.org',new URL(base).hostname].includes(url.hostname))unexpected.push(url.origin);
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'});
   });
   try{
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+    if(cancellationProbe){
+      const response=await initialMethaneResponse;
+      assert.equal(response.status(),200,'initial methane PubChem lookup must finish before the imported structure probe');
+      assert.equal(pubChemStructureSmiles(new URL(response.url())),'C');
+      diagnostics.control='initial methane PubChem lookup is isolated from the imported fixture';
+      diagnostics.expected={initialSmiles:'C',status:200,probeSmiles:fixture.smiles};
+      diagnostics.observed={initialSmiles:pubChemStructureSmiles(new URL(response.url())),status:response.status(),
+        structuralLookups:diagnostics.observed?.structuralLookups??[]};
+      assert.ok(diagnostics.observed.structuralLookups.includes('C'));
+    }
     await page.getByRole('button',{name:'Español',exact:true}).click();
     await page.locator('[aria-controls="smiles-interop-panel"]').click();
     diagnostics.control='import deterministic two-branch SMILES';diagnostics.expected={submitted:fixture.smiles,accepted:true};
     await page.locator('#smiles-text-input').fill(fixture.smiles);
     await page.locator('#smiles-interop-panel button[type="submit"]').click();
+    if(cancellationProbe){
+      let startTimer;
+      const started=await Promise.race([probeRequestStarted,new Promise((_,reject)=>{startTimer=setTimeout(()=>reject(new Error(
+        'Controlled cancellation probe did not start the mocked PubChem structural lookup')),12000)})])
+        .finally(()=>clearTimeout(startTimer));
+      assert.ok(sameMolecularGraph(started.smiles,fixture.smiles),'probe must hold only the imported fixture lookup');
+      assert.ok(sameMolecularGraph(pubChemStructureSmiles(new URL(started.url)),fixture.smiles));
+    }
     diagnostics.control='molecular identity formula';diagnostics.expected={visibleFormulaCount:1};
     diagnostics.observed={visibleFormulaCount:await page.getByText(fixture.formula,{exact:true}).count()};
     await page.getByText(fixture.formula,{exact:true}).waitFor({state:'visible'});
@@ -287,6 +417,15 @@ for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent fu
     diagnostics.observed={atom:fixture.anchor,locant:await page.locator(`.molecule-stage [data-atom-id="${fixture.anchor}"] .number-label`).textContent()};
     assertObserved(diagnostics,diagnostics.control,diagnostics.observed,diagnostics.expected);
     await page.getByRole('button',{name:'English',exact:true}).click();
+    if(cancellationProbe){
+      const cancellation=await networkAudit.waitForExpectedCancellation();
+      assert.equal(cancellation.method,'GET');
+      assert.equal(cancellation.failure,'net::ERR_ABORTED');
+      assert.ok(sameMolecularGraph(pubChemStructureSmiles(new URL(cancellation.url)),fixture.smiles));
+      assert.equal(cancellation.signalAborted,true,'a cancellation is intentional only when its request AbortSignal fired');
+      assert.ok(Number.isInteger(cancellation.signalId));
+      assert.ok(Number.isInteger(cancellation.requestId));
+    }
     diagnostics.control='English name after language switch';diagnostics.expected={visibleName:true};
     const englishName=page.getByText(fixture.enName,{exact:true}),englishNameCount=await englishName.count();
     diagnostics.observed={visibleName:englishNameCount>0,matchingElements:englishNameCount};
@@ -309,6 +448,15 @@ for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent fu
     diagnostics.control='console, network and external-origin isolation';
     assertObserved(diagnostics,diagnostics.control,{pageErrors:errors,networkErrors,unexpectedOrigins:unexpected},
       {pageErrors:[],networkErrors:[],unexpectedOrigins:[]});
-  }catch(error){await saveFailureDiagnostics(page,{...diagnostics,errors,networkErrors,unexpected},error);throw error}
-  finally{await page.close()}
+    if(cancellationProbe){
+      const negativeControlUrl='https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/orgorush-network-failure-control/cids/JSON';
+      await page.evaluate(async url=>{try{await fetch(url)}catch{}},negativeControlUrl);
+      const detectedFailure=networkErrors.find(item=>item.url===safeUrl(negativeControlUrl));
+      assert.ok(detectedFailure,'a genuine request failure without an aborted AbortSignal must remain a network error');
+      assert.notEqual(detectedFailure.failure,'net::ERR_ABORTED');
+      assert.equal(detectedFailure.failure,'net::ERR_FAILED');
+    }
+  }catch(error){await saveFailureDiagnostics(page,{...diagnostics,errors,networkErrors,unexpected,
+    intentionalCancellations:networkAudit.expectedCancellations},error);throw error}
+  finally{releaseProbeResponse();await page.close()}
 },{timeout:90000});

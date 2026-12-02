@@ -99,7 +99,8 @@ test("NOM-004 A: all eight NOM-001 Spanish Legacy names retain structure-based e
       assert.equal(result.links.find(({ text }) => text === "3")?.stepNumber, "07");
       assert.equal(result.links.find(({ text }) => text === "en")?.stepNumber, "07");
       assert.match(result.steps.find(({ number }) => number === "07").explanation, /C3=C4/);
-      assert.match(result.steps.find(({ number }) => number === "01").explanation, /localizador 2/);
+      assert.match(result.steps.find(({ number }) => number === "01").explanation, /sufijo «-ol»/);
+      assert.match(result.steps.find(({ number }) => number === "03").explanation, /localizadores 2/);
     }
   }
 });
@@ -143,7 +144,7 @@ test("NOM-004 C/D: 2013 and 1979 explanations use their selected NOM-003 parent"
     assert.equal(legacy.mainChain.length, expected.legacy1979.parentCarbonCount);
     const modernResult = inspectProfile(molecule, current, currentName, "es", "current");
     const legacyResult = inspectProfile(molecule, legacy, legacyName, "es", "iupac-1979-es");
-    assert.match(modernResult.steps.find(({ nameRole }) => nameRole === "parent")?.explanation ?? "", /cadena continua más larga/i);
+    assert.match(modernResult.steps.find(({ nameRole }) => nameRole === "parent")?.explanation ?? "", /ruta continua más larga/i);
     assert.match(legacyResult.steps.find(({ nameRole }) => nameRole === "parent")?.explanation ?? "", /perfil Legacy de 1979/);
     assert.equal(names.spanishLegacy, legacyName);
     assert.equal(modernResult.fragments["04"]?.text,
@@ -154,7 +155,7 @@ test("NOM-004 C/D: 2013 and 1979 explanations use their selected NOM-003 parent"
     ]) {
       const result = inspectProfile(molecule, analysis, name, language, convention);
       assert.match(result.steps.find(({ nameRole }) => nameRole === "parent")?.explanation ?? "",
-        convention === "current" ? /continuous carbon chain chosen as the parent/i : /1979 Legacy profile.*parent chain/i);
+        convention === "current" ? /selected continuous carbon chain/i : /1979 Legacy profile.*parent chain/i);
       const unsaturation = result.fragments["07"];
       if (analysis.doubleBondLocants.length || analysis.tripleBondLocants.length) {
         assert.ok(unsaturation || result.steps.find(({ nameRole }) => nameRole === "unsaturation"), name);

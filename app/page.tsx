@@ -5791,6 +5791,16 @@ function naturalLocalizedSubstituent(name: string, locants: number[]) {
   return `${lead}: ${joinSpanishList(distribution)} (${multiplicativeName})`;
 }
 
+function extractComplexAlkylSubstituents(sourceName?: string | null) {
+  if (!sourceName) return [];
+  return [...sourceName.toLocaleLowerCase("es").matchAll(/\(([^()]+)\)/g)]
+    .map((match) => match[1].replace(/\s+/g, ""))
+    .filter((name) =>
+      /\d/.test(name)
+      && /(?:metil|etil|propil|butil|pentil|hexil|heptil|octil)$/.test(name)
+      && !/(?:oxo|hidroxi|amino|fluoro|cloro|bromo|yodo)/.test(name));
+}
+
 function buildLocalizedSubstituentGroups(
   analysis: Analysis,
   enabledAliasSet: ReadonlySet<string>,
@@ -6366,6 +6376,11 @@ export function buildIupacReasoningSteps(
   const localizedSubstituents = [...substituentGroups.values()]
     .sort((left, right) => Math.min(...left.locants) - Math.min(...right.locants))
     .map((group) => naturalLocalizedSubstituent(group.name, group.locants));
+  const complexAlkylSubstituents = extractComplexAlkylSubstituents(sourceName);
+  const normalizedResultName = analysis.name.toLocaleLowerCase("es").replace(/\s+/g, "");
+  const reclassifiedComplexSubstituents = complexAlkylSubstituents.filter(
+    (name) => !normalizedResultName.includes(name),
+  );
   const primaryKind = analysis.primaryFunctionalGroup;
   const retainedReasoning = retainedFunctionalParentReasoning(analysis, "es", displayedName);
   const structuralParentReasoning = parentStructureSelectionReasoning(molecule, analysis, "es", analysis.chainName,
@@ -6462,10 +6477,15 @@ export function buildIupacReasoningSteps(
     const carbonCount = `${chainLength} ${chainLength === 1 ? "carbono" : "carbonos"}`;
     const priorityFunction = primaryKind ? " que contiene la función prioritaria" : "";
     const outsideParentCount = totalCarbons - chainLength;
+    const hasComplexReclassification = reclassifiedComplexSubstituents.length > 0
+      && localizedSubstituents.length > 0;
+    const complexReclassificationReason = hasComplexReclassification
+      ? ` Al considerar el sustituyente complejo ${joinSpanishList(reclassifiedComplexSubstituents)}, se selecciona una ruta parental distinta que reorganiza los carbonos restantes como ${joinSpanishList(localizedSubstituents)}.`
+      : "";
     const branchExplanation = outsideParentCount > 0 && localizedSubstituents.length
       ? ` ${outsideParentCount === 1 ? "El carbono restante se cita" : `Los ${outsideParentCount} carbonos restantes se citan`} como ${localizedSubstituents.length === 1 ? "sustituyente" : "sustituyentes"}: ${joinSpanishList(localizedSubstituents)}.`
       : "";
-    parentExplanation = `Se selecciona la ruta continua más larga${priorityFunction}: tiene ${carbonCount} y aporta la raíz «${parentStem}».${branchExplanation}`;
+    parentExplanation = `Se selecciona la ruta continua más larga${priorityFunction}: tiene ${carbonCount} y aporta la raíz «${parentStem}».${complexReclassificationReason}${branchExplanation}`;
   }
   steps.push({
     number: "02",
