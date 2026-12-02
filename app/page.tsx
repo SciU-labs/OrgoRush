@@ -5791,16 +5791,6 @@ function naturalLocalizedSubstituent(name: string, locants: number[]) {
   return `${lead}: ${joinSpanishList(distribution)} (${multiplicativeName})`;
 }
 
-function extractComplexAlkylSubstituents(sourceName?: string | null) {
-  if (!sourceName) return [];
-  return [...sourceName.toLocaleLowerCase("es").matchAll(/\(([^()]+)\)/g)]
-    .map((match) => match[1].replace(/\s+/g, ""))
-    .filter((name) =>
-      /\d/.test(name)
-      && /(?:metil|etil|propil|butil|pentil|hexil|heptil|octil)$/.test(name)
-      && !/(?:oxo|hidroxi|amino|fluoro|cloro|bromo|yodo)/.test(name));
-}
-
 function buildLocalizedSubstituentGroups(
   analysis: Analysis,
   enabledAliasSet: ReadonlySet<string>,
@@ -6376,11 +6366,6 @@ export function buildIupacReasoningSteps(
   const localizedSubstituents = [...substituentGroups.values()]
     .sort((left, right) => Math.min(...left.locants) - Math.min(...right.locants))
     .map((group) => naturalLocalizedSubstituent(group.name, group.locants));
-  const complexAlkylSubstituents = extractComplexAlkylSubstituents(sourceName);
-  const normalizedResultName = analysis.name.toLocaleLowerCase("es").replace(/\s+/g, "");
-  const reclassifiedComplexSubstituents = complexAlkylSubstituents.filter(
-    (name) => !normalizedResultName.includes(name),
-  );
   const primaryKind = analysis.primaryFunctionalGroup;
   const retainedReasoning = retainedFunctionalParentReasoning(analysis, "es", displayedName);
   const structuralParentReasoning = parentStructureSelectionReasoning(molecule, analysis, "es", analysis.chainName,
@@ -6406,8 +6391,13 @@ export function buildIupacReasoningSteps(
     const detectedLabels = [...new Set(analysis.functionalGroups
       .filter((group) => suffixFunctionalGroups.has(group.kind))
       .map((group) => group.label.toLowerCase()))];
+    const singleAlcoholFunction = primaryKind === "alcohol"
+      && analysis.functionalGroups.filter((group) => group.kind === "alcohol").length === 1
+      && detectedLabels.length === 1;
     const priorityLead = detectedLabels.length > 1
       ? `Entre ${joinSpanishList(detectedLabels)}, ${analysis.primaryFunctionalLabel.toLowerCase()} tiene la prioridad más alta.`
+      : singleAlcoholFunction
+      ? "El alcohol es el grupo funcional principal."
       : `Se identifica ${analysis.primaryFunctionalLabel.toLowerCase()} como el grupo de mayor prioridad.`;
     let positionRule: string;
     if (exocyclicRingFunction) {
@@ -6423,10 +6413,13 @@ export function buildIupacReasoningSteps(
     } else {
       positionRule = `Esta función no obliga automáticamente a usar C1. El carbono que la porta debe recibir el menor localizador que permita la cadena principal; aquí recibe ${locantPhrase(primaryLocants)}.`;
     }
+    const priorityExplanation = singleAlcoholFunction
+      ? `${priorityLead}${detectedNitroGroups.length ? " Los grupos nitro se expresan con el prefijo nitro-." : ""}`
+      : `${priorityLead} Aporta el sufijo del nombre. ${positionRule}${detectedNitroGroups.length ? " Los grupos nitro se expresan con el prefijo nitro- y no desplazan esta función de sufijo." : ""}`;
     steps.push({
       number: "01",
       title: "Grupo funcional principal",
-      explanation: retainedReasoning?.function ?? `${priorityLead} Aporta el sufijo del nombre. ${positionRule}${detectedNitroGroups.length ? " Los grupos nitro se expresan con el prefijo nitro- y no desplazan esta función de sufijo." : ""} ${functionalContributionReasoning(analysis, "function", "es", isLegacyExplanation ? displayedName : undefined)} ${arylChainReasoning?.function ?? ""}`.trim(),
+      explanation: retainedReasoning?.function ?? `${priorityExplanation} ${functionalContributionReasoning(analysis, "function", "es", isLegacyExplanation ? displayedName : undefined)} ${arylChainReasoning?.function ?? ""}`.trim(),
       nameRole: "function",
     });
   } else if (detectedNitroGroups.length) {
@@ -6465,21 +6458,14 @@ export function buildIupacReasoningSteps(
   } else {
     const totalCarbons = molecule.atoms.filter(isCarbonAtom).length;
     const parentSkeleton = alkaneParentName(chainLength);
-    const shorterSkeleton = chainLength > 1 ? alkaneParentName(chainLength - 1) : "";
-    const hasComplexReclassification = reclassifiedComplexSubstituents.length > 0
-      && localizedSubstituents.length > 0;
-    const hiddenChainReason = hasComplexReclassification
-      ? " La cadena principal no se conserva solo porque así aparecía escrita en el nombre ingresado: el motor compara también las rutas que atraviesan las ramificaciones."
-      : totalCarbons > chainLength && chainLength > 1
-      ? ` Al recorrer también las ramificaciones aparece esta ruta más larga: una ruta de ${chainLength - 1} carbonos (${shorterSkeleton}) se descarta si existe una ruta continua de ${chainLength} (${parentSkeleton}). Ese cambio de cadena principal modifica todos los localizadores.`
-      : " La cadena principal no se decide por la línea que parece más evidente en el dibujo: el motor compara todas las rutas continuas.";
-    const substituentLocants = analysis.substituents
-      .map((substituent) => substituent.locant)
-      .sort((left, right) => left - right);
-    const complexReclassificationReason = hasComplexReclassification
-      ? ` Se encontró ${reclassifiedComplexSubstituents.length === 1 ? "un sustituyente complejo" : "más de un sustituyente complejo"} (${joinSpanishList(reclassifiedComplexSubstituents)}) que pudo simplificarse. Al extender la cadena desde ${reclassifiedComplexSubstituents.length === 1 ? "ese sustituyente" : "esos sustituyentes"}, sus carbonos no desaparecen: el motor elige otra ruta continua y reordena los restantes. El nombre resultó ser ${parentSkeleton} (${chainLength} carbonos) con ${joinSpanishList(localizedSubstituents)}; el conjunto de localizadores ${substituentLocants.join(",")} es el más bajo posible.`
+    const parentStem = parentSkeleton.replace(/ano$/, "-");
+    const carbonCount = `${chainLength} ${chainLength === 1 ? "carbono" : "carbonos"}`;
+    const priorityFunction = primaryKind ? " que contiene la función prioritaria" : "";
+    const outsideParentCount = totalCarbons - chainLength;
+    const branchExplanation = outsideParentCount > 0 && localizedSubstituents.length
+      ? ` ${outsideParentCount === 1 ? "El carbono restante se cita" : `Los ${outsideParentCount} carbonos restantes se citan`} como ${localizedSubstituents.length === 1 ? "sustituyente" : "sustituyentes"}: ${joinSpanishList(localizedSubstituents)}.`
       : "";
-    parentExplanation = `Se elige la cadena continua más larga que contiene la función prioritaria cuando existe. La ruta seleccionada tiene ${chainLength} carbonos y su esqueleto es ${parentSkeleton}; por eso el nombre base resultante es ${analysis.chainName}.${hiddenChainReason}${complexReclassificationReason}`;
+    parentExplanation = `Se selecciona la ruta continua más larga${priorityFunction}: tiene ${carbonCount} y aporta la raíz «${parentStem}».${branchExplanation}`;
   }
   steps.push({
     number: "02",
@@ -6493,9 +6479,7 @@ export function buildIupacReasoningSteps(
   let substituentLocantsTie = false;
   let primaryNumberingComparison: IupacReasoningStep["numberingComparison"];
   if (primaryKind || hasMultipleBonds || analysis.substituents.length) {
-    const explanationParts = [
-      "Se comparan ambos extremos en este orden: primero la función principal, después los enlaces múltiples y, solo si continúa el empate, los sustituyentes.",
-    ];
+    const explanationParts: string[] = [];
     if (analysis.family === "aromatic") {
       const assignedPrefixLocants = aromaticPrefixLocantsText(analysis.substituents, "es");
       explanationParts[0] = retainedReasoning?.numbering ?? (primaryKind
@@ -6524,7 +6508,12 @@ export function buildIupacReasoningSteps(
       const reversedSubstituentLocants = reverseAtomLocants(chosenSubstituentLocants, chainLength);
       let hierarchyResolved = false;
 
-      if (hasImplicitAcyclicAldehydeLocant(analysis)) {
+      if (chainLength === 1 && primaryKind && primaryLocants.length) {
+        explanationParts.push(primaryKind === "alcohol"
+          ? "La cadena tiene un solo carbono, así que no hay dos orientaciones que comparar. El grupo –OH está en C1: -ol es el sufijo que expresa la función alcohol y 1 sería su localizador, omitido porque la posición es inequívoca."
+          : `La cadena tiene un solo carbono, así que no hay dos orientaciones que comparar. La función principal queda en ${carbonLocantsText(primaryLocants)}.`);
+        hierarchyResolved = true;
+      } else if (hasImplicitAcyclicAldehydeLocant(analysis)) {
         explanationParts.push("El carbono del grupo aldehído forma parte de la cadena principal y recibe el localizador C1. Su posición queda implícita en el sufijo -al, por lo que no es necesario escribir el número 1 en el nombre.");
         hierarchyResolved = true;
       } else if (primaryKind && primaryLocants.length) {
@@ -6535,15 +6524,23 @@ export function buildIupacReasoningSteps(
           reverseLocants: [...reversedPrimaryLocants],
           comparison: primaryComparison < 0 ? -1 : primaryComparison > 0 ? 1 : 0,
         };
+        const alcoholSuffixNote = primaryKind === "alcohol"
+          ? `El sufijo -ol expresa la función alcohol; ${carbonLocantsText(primaryLocants)} indica el localizador del grupo –OH.`
+          : "";
+        const laterCriteria = [
+          hasMultipleBonds ? "Los enlaces múltiples se consideran después y no cambian esta decisión." : "",
+          chosenSubstituentLocants.length ? "Los sustituyentes se consideran después y no cambian esta decisión." : "",
+        ].filter(Boolean).join(" ");
         if (primaryComparison < 0) {
           explanationParts.push(
-            `La función principal resuelve la orientación: queda en ${carbonLocantsText(primaryLocants)}, mientras que desde el extremo contrario quedaría en ${carbonLocantsText(reversedPrimaryLocants)}. Se conserva el conjunto menor; los enlaces múltiples y sustituyentes no pueden invertir esta decisión.`,
+            `La función principal resuelve la orientación: queda en ${carbonLocantsText(primaryLocants)}, frente a ${carbonLocantsText(reversedPrimaryLocants)} desde el otro extremo. Se conserva el conjunto menor.${alcoholSuffixNote ? ` ${alcoholSuffixNote}` : ""}${laterCriteria ? ` ${laterCriteria}` : ""}`,
           );
           hierarchyResolved = true;
         } else if (primaryComparison === 0) {
           explanationParts.push(
-            `La función principal empata desde ambos extremos en ${carbonLocantsText(primaryLocants)}; por eso se pasa al criterio siguiente.`,
+            `La función principal queda en ${carbonLocantsText(primaryLocants)} desde ambos extremos.${alcoholSuffixNote ? ` ${alcoholSuffixNote}` : ""}${hasMultipleBonds ? " Se comparan los enlaces múltiples." : chosenSubstituentLocants.length ? " Se comparan los sustituyentes." : " Las dos orientaciones son equivalentes."}`,
           );
+          if (!hasMultipleBonds && !chosenSubstituentLocants.length) hierarchyResolved = true;
         }
       }
 
@@ -6571,7 +6568,7 @@ export function buildIupacReasoningSteps(
         );
         if (substituentComparison < 0) {
           explanationParts.push(
-            `Finalmente, los sustituyentes deciden: el conjunto ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el extremo contrario.`,
+            `Los sustituyentes deciden la orientación: el conjunto ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el otro extremo.`,
           );
           hierarchyResolved = true;
         } else if (substituentComparison === 0) {
@@ -6584,9 +6581,10 @@ export function buildIupacReasoningSteps(
         explanationParts.push("Ambos extremos son equivalentes para esta estructura.");
       }
     }
-    if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name) {
+    if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name
+      && !(primaryKind === "alcohol" && chainLength !== 2)) {
       explanationParts.push(primaryKind === "alcohol"
-        ? "El hidroxilo está unido a C1. En esta cadena de dos carbonos, el localizador 1 se omite en el nombre IUPAC preferido porque su posición es inequívoca."
+        ? "El sufijo -ol expresa la función; el localizador 1 se omite del nombre IUPAC preferido porque su posición es inequívoca."
         : `El enlace ${analysis.tripleBondLocants.length ? "triple" : "doble"} une C1 y C2. En esta cadena no sustituida de tres carbonos, el localizador 1 se omite en el nombre IUPAC preferido porque la posición es inequívoca.`);
     }
     if (exocyclicRingFunction && analysis.family === "cycloalkane") {
@@ -6614,7 +6612,7 @@ export function buildIupacReasoningSteps(
         ? "La función con sufijo tiene prioridad; los grupos citados como prefijos se consideran después."
         : "Al no haber una función de sufijo, los grupos citados como prefijos guían la numeración del anillo."
       : primaryKind || hasMultipleBonds
-      ? "Se consideran después de la función principal y de los enlaces múltiples; solo rompen un empate previo."
+      ? `${primaryKind ? "La función principal fija la orientación. " : ""}${hasMultipleBonds ? "Los enlaces múltiples reciben localizadores antes que estos grupos." : "Estos grupos se incorporan después en el nombre."}`
       : substituentLocantsTie
       ? "Ambos sentidos de numeración son equivalentes para estos localizadores."
       : "Al no existir una función principal ni enlaces múltiples, este conjunto define el sentido de numeración.";
@@ -6629,7 +6627,7 @@ export function buildIupacReasoningSteps(
     });
   }
 
-  if (substituentGroups.size) {
+  if (substituentGroups.size > 1) {
     const alphabeticalOrder = alphabeticalReasoningPresentation([...substituentGroups.values()], "es", displayedName)!;
     steps.push({
       number: "05",
@@ -6913,6 +6911,10 @@ export function buildEnglishReasoningSteps(
   const primaryLabel = analysis.primaryFunctionalLabel
     ? uiText("en", analysis.primaryFunctionalLabel)
     : undefined;
+  const primaryLocants = normalizeLocants(analysis.functionalGroups
+    .filter((group) => group.kind === analysis.primaryFunctionalGroup)
+    .flatMap((group) => group.carbonIds.map((atomId) => analysis.numberedAtoms.get(atomId))
+      .filter((locant): locant is number => Boolean(locant))));
   const detectedNitroGroups = analysis.functionalGroups.filter((group) => group.kind === "nitro");
   const substituentList = analysis.substituents
     .map((item) => {
@@ -6952,6 +6954,10 @@ export function buildEnglishReasoningSteps(
         ? exocyclicRingFunction
           ? primaryLabel + " has the highest naming priority and determines the suffix. Its functional carbon is outside the ring and is attached at C"
             + exocyclicRingFunction.attachmentLocant + "."
+          : analysis.primaryFunctionalGroup === "alcohol"
+            && analysis.functionalGroups.filter((group) => suffixFunctionalGroups.has(group.kind)).length === 1
+            && analysis.functionalGroups.filter((group) => group.kind === "alcohol").length === 1
+          ? "Alcohol is the principal functional group."
           : `${primaryLabel} has the highest naming priority among the suffix functional groups. It determines the suffix, and the parent skeleton is numbered to give this function the lowest permitted locant.${detectedNitroGroups.length ? " Nitro groups are cited with the nitro- prefix and do not displace this suffix function." : ""}`
         : detectedNitroGroups.length
           ? "The nitro group is detected, but here it is cited with the prefix nitro-. It does not provide a suffix and is not classified as the principal functional group."
@@ -6993,36 +6999,55 @@ export function buildEnglishReasoningSteps(
           : analysis.family === "polycyclic"
               ? "ring system"
               : "continuous carbon chain";
-        explanation = `The ${family} chosen as the parent contains ${analysis.mainChain.length} carbon${analysis.mainChain.length === 1 ? "" : "s"}. The parent name is ${parentName}; the complete IUPAC name is ${englishName}.`;
+        const count = analysis.mainChain.length;
+        const carbonCount = `${count} carbon${count === 1 ? "" : "s"}`;
+        const outsideParentCount = molecule.atoms.filter(isCarbonAtom).length - count;
+        const remainingSubstituents = substituentList && outsideParentCount > 0
+          ? ` ${outsideParentCount === 1 ? "The remaining carbon is cited" : `The ${outsideParentCount} remaining carbons are cited`} as ${analysis.substituents.length === 1 ? "a substituent" : "substituents"}: ${substituentList}.`
+          : "";
+        explanation = `The selected ${family} has ${carbonCount}${primaryLabel ? " and contains the principal function" : ""}.${remainingSubstituents}`;
       }
     } else if (step.number === "03") {
       const unsaturation = multipleBonds.length
         && analysis.doubleBondLocants.length + analysis.tripleBondLocants.length === 1
         ? ` Multiple bonds are located at ${multipleBonds.join(", ")}.`
         : "";
+      const laterNumberingCriteria = [
+        multipleBonds.length ? "Multiple bonds are considered afterward and do not change this decision." : "",
+        substituentLocants.length ? "Substituents are considered afterward and do not change this decision." : "",
+      ].filter(Boolean).join(" ");
       explanation = analysis.family === "aromatic"
         ? `${retainedReasoning?.numbering ?? (primaryLabel ? `The suffix function (${primaryLabel}) keeps its numbering priority; prefix locants are considered afterward.` : "Admissible aromatic-ring numberings are compared using the locants of the groups cited as prefixes.")}${aromaticPrefixLocantsText(analysis.substituents, "en") ? ` The assigned numbering places ${aromaticPrefixLocantsText(analysis.substituents, "en")}.` : ""}`
         : hasImplicitAcyclicAldehydeLocant(analysis)
         ? "The aldehyde carbon is part of the parent chain and is assigned position C1. Its position is implicit in the suffix -al, so the locant 1 does not need to be written in the name."
         : analysis.family === "cycloalkane" && selectedParentNumberingReasoning(analysis, "en")
         ? selectedParentNumberingReasoning(analysis, "en")!
+        : analysis.family === "acyclic" && analysis.mainChain.length === 1 && primaryLabel
+        ? primaryLabel === "alcohol"
+          ? "The parent chain has one carbon, so there are no alternative directions to compare. The –OH group is at C1: -ol is the functional suffix, while 1 would be its locant and is omitted because the position is unambiguous."
+          : `The parent chain has one carbon, so there are no alternative directions to compare. The principal function is at ${carbonLocantsText(primaryLocants)}.`
         : primaryLabel && step.numberingComparison?.criterion === "principal-function"
           && step.numberingComparison.comparison !== 0
-        ? `The principal group (${primaryLabel}) resolves the numbering direction: the selected locants are ${carbonLocantsText(step.numberingComparison.selectedLocants)}, whereas numbering from the opposite end would give ${carbonLocantsText(step.numberingComparison.reverseLocants)}. The lower locant set determines the orientation.`
+        ? `The principal group (${primaryLabel}) resolves the numbering direction: the selected locants are ${carbonLocantsText(step.numberingComparison.selectedLocants)}, whereas numbering from the opposite end would give ${carbonLocantsText(step.numberingComparison.reverseLocants)}. The lower locant set determines the orientation.${primaryLabel === "alcohol" ? ` The -ol suffix expresses the function; ${carbonLocantsText(primaryLocants)} is the locant for the –OH group.` : ""}${laterNumberingCriteria ? ` ${laterNumberingCriteria}` : ""}`
+        : primaryLabel && step.numberingComparison?.comparison === 0
+        ? `The principal group (${primaryLabel}) has the same locant from either end (${carbonLocantsText(primaryLocants)})${primaryLabel === "alcohol" ? `; the -ol suffix expresses the function and ${carbonLocantsText(primaryLocants)} locates the –OH group` : ""}; ${multipleBonds.length ? "multiple bonds are compared next" : substituentLocants.length ? "substituent locants are compared next" : "the two orientations are equivalent"}.`
         : primaryLabel
-        ? `Numbering is chosen to give the principal group (${primaryLabel}) the lowest permitted locant. If both directions remain equivalent, multiple bonds are considered next, followed by substituents at the first point of difference.${unsaturation}`
+        ? `Numbering gives the principal group (${primaryLabel}) the lowest permitted locant.${multipleBonds.length ? ` Multiple bonds are considered afterward.${unsaturation}` : ""}${substituentLocants.length ? " Substituents are considered afterward." : ""}`
         : substituentLocantsTie
         ? `Both numbering directions give the same substituent locants (${substituentLocants.join(",")}); neither direction wins this comparison.`
-        : `Numbering is chosen from the end that gives the lowest locant at the first point of difference. Multiple bonds are considered before substituents.${unsaturation}`;
+        : multipleBonds.length
+        ? `Numbering is chosen from the end that gives the multiple bonds the lowest locants.${unsaturation}${substituentLocants.length ? " Substituents are considered afterward." : ""}`
+        : `Numbering is chosen from the end that gives the substituents the lowest locants.`;
       if (analysis.doubleBondLocants.length + analysis.tripleBondLocants.length >= 2) {
         explanation += ` ${multipleUnsaturationReasoningText(molecule, analysis, "en")}`;
       }
       if (exocyclicRingFunction && analysis.family === "cycloalkane") {
         explanation += ` The ring carbon bonded to ${exocyclicRingFunction.kind === "aldehyde" ? "–CHO" : "–COOH"} is assigned locant C${exocyclicRingFunction.attachmentLocant}; the external functional carbon is not part of the ring numbering.`;
       }
-      if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name) {
+      if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name
+        && !(analysis.primaryFunctionalGroup === "alcohol" && analysis.mainChain.length !== 2)) {
         explanation += analysis.primaryFunctionalGroup === "alcohol"
-          ? " The hydroxyl group is attached to C1. In this two-carbon chain, locant 1 is omitted from the preferred IUPAC name because its position is unambiguous."
+          ? " The -ol suffix expresses the function; locant 1 is omitted from the preferred IUPAC name because its position is unambiguous."
           : ` The ${analysis.tripleBondLocants.length ? "triple" : "double"} bond joins C1 and C2. In this unsubstituted three-carbon chain, locant 1 is omitted from the preferred IUPAC name because its position is unambiguous.`;
       }
     } else if (step.number === "04" && !isLegacyExplanation && unsaturatedSubstituentIdentityReasoning(molecule, analysis, "en")) {
