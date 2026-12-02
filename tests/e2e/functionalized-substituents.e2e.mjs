@@ -4,6 +4,8 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
+import {moleculeFromSmiles} from '../../app/openchemlib-adapter.ts';
+import {mapStructuralRegions} from '../../app/structural-derivation.ts';
 const {chromium}=await import(process.env.ORGORUSH_PLAYWRIGHT_MODULE
   ? pathToFileURL(resolve(process.env.ORGORUSH_PLAYWRIGHT_MODULE)).href : 'playwright');
 let server,browser,base;
@@ -29,6 +31,11 @@ function pubChemStructureSmiles(url){
   const match=url.pathname.match(/^\/rest\/pug\/compound\/smiles\/([^/]+)\/cids\/JSON$/i);
   if(!match)return null;
   try{return decodeURIComponent(match[1])}catch{return null}
+}
+function sameMolecularGraph(left,right){
+  if(!left||!right)return false;
+  const first=moleculeFromSmiles(left),second=moleculeFromSmiles(right);
+  return first.ok&&second.ok&&mapStructuralRegions(first.molecule,second.molecule,[])!==null;
 }
 const safeMessage=value=>String(value).replace(/https?:\/\/[^\s)]+/g,match=>safeUrl(match))
   .replace(/[A-Za-z]:\\Users\\[^\\\s]+/g,'[user-path-redacted]')
@@ -324,7 +331,7 @@ for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent fu
       return route.abort('failed');
     if(cancellationProbe&&probeSmiles)diagnostics.observed={
       ...(diagnostics.observed??{}),structuralLookups:[...(diagnostics.observed?.structuralLookups??[]),probeSmiles]};
-    if(cancellationProbe&&probeSmiles===fixture.smiles){
+    if(cancellationProbe&&sameMolecularGraph(probeSmiles,fixture.smiles)){
       notifyProbeRequestStarted({smiles:probeSmiles,url:url.href});
       await probeResponseGate;
       if(networkAudit.wasAborted(route.request()))return;
@@ -354,8 +361,8 @@ for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent fu
       const started=await Promise.race([probeRequestStarted,new Promise((_,reject)=>{startTimer=setTimeout(()=>reject(new Error(
         'Controlled cancellation probe did not start the mocked PubChem structural lookup')),12000)})])
         .finally(()=>clearTimeout(startTimer));
-      assert.equal(started.smiles,fixture.smiles,'probe must hold only the imported fixture lookup');
-      assert.equal(pubChemStructureSmiles(new URL(started.url)),fixture.smiles);
+      assert.ok(sameMolecularGraph(started.smiles,fixture.smiles),'probe must hold only the imported fixture lookup');
+      assert.ok(sameMolecularGraph(pubChemStructureSmiles(new URL(started.url)),fixture.smiles));
     }
     diagnostics.control='molecular identity formula';diagnostics.expected={visibleFormulaCount:1};
     diagnostics.observed={visibleFormulaCount:await page.getByText(fixture.formula,{exact:true}).count()};
@@ -414,7 +421,7 @@ for(const [fixtureIndex,fixture] of multipleCases.entries())test(`independent fu
       const cancellation=await networkAudit.waitForExpectedCancellation();
       assert.equal(cancellation.method,'GET');
       assert.equal(cancellation.failure,'net::ERR_ABORTED');
-      assert.equal(pubChemStructureSmiles(new URL(cancellation.url)),fixture.smiles);
+      assert.ok(sameMolecularGraph(pubChemStructureSmiles(new URL(cancellation.url)),fixture.smiles));
       assert.equal(cancellation.signalAborted,true,'a cancellation is intentional only when its request AbortSignal fired');
       assert.ok(Number.isInteger(cancellation.signalId));
       assert.ok(Number.isInteger(cancellation.requestId));
