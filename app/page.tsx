@@ -9897,9 +9897,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     steps: localizedReasoningSteps, fragments: reasoningNameFragments, displayedName: displayedIupacName, enabled: reasoningVisualsEnabled });
   const reasoningVisualTargets = reasoningVisualReferences.steps;
   const fullPriorityReasoning = useMemo(() => validatedDerivation ? buildValidatedPriorityReasoning({
-    derivation: validatedDerivation, graph: molecule, language, activeName: activeChemicalName, structuralEvidence,
+    derivation: validatedDerivation, graph: molecule, language, activeName: activeChemicalName, structuralEvidence, profile: structuralProfile,
     alphabeticalOrder: localizedReasoningSteps.find(step => step.alphabeticalOrder)?.alphabeticalOrder,
-  }) : null, [validatedDerivation, molecule, language, localizedReasoningSteps, activeChemicalName, structuralEvidence]);
+  }) : null, [validatedDerivation, molecule, language, localizedReasoningSteps, activeChemicalName, structuralEvidence, structuralProfile]);
   const structuralPriorityReasoning = useMemo(() => shouldShowStructuralPriorityReasoning({
     hasValidatedDerivation: !!validatedDerivation,
     reasoningUnsupported: reasoningUnsupported || unreconciledPyridineAcid,

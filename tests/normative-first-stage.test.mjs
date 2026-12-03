@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {moleculeFromSmiles} from '../app/openchemlib-adapter.ts';
+import {reconcileSystematicName} from '../app/validated-name-derivation.ts';
+import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
+import {reasoningFragmentId} from '../app/reasoning-visual-targets.ts';
+import {generalizationCases} from './fixtures/generalized-derivation.mjs';
+import {purineCases} from './fixtures/purine-derivation.mjs';
+import {buildProgesteroneMoleculeFromName, PROGESTERONE_NAMES} from '../app/progesterone-stereo-grammar.ts';
+import {buildTestosteroneMoleculeFromName, TESTOSTERONE_NAMES} from '../app/testosterone-stereo-grammar.ts';
+
+const profile = 'blue-book-2013';
+function resolve(graph,name,language='en', activeProfile=profile) {
+  const derivation = reconcileSystematicName(graph,name);
+  assert.equal(derivation?.status,'FULL',name);
+  return buildValidatedPriorityReasoning({graph,derivation,language,profile:activeProfile});
+}
+function graph(smiles) {const result=moleculeFromSmiles(smiles); assert.ok(result.ok); return result.molecule;}
+function check(model,g,rule) {
+  const decision=model.initialDecision, first=model.steps[0];
+  assert.ok(decision, model.initialLimitation);
+  assert.match(decision.rule,rule);
+  assert.ok(decision.explanation.en && decision.explanation.es && decision.evidenceSource);
+  assert.ok(decision.atomIds.length && first.target?.atomIds.length);
+  assert.ok(decision.atomIds.every(id=>first.target.atomIds.includes(id)));
+  assert.ok(first.decisionIds.includes(decision.id));
+  assert.ok(decision.atomIds.every(id=>g.atoms.some(a=>a.id===id)));
+  assert.ok(decision.bondIds.every(([a,b])=>g.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));
+  for(const step of model.steps) for(const f of step.fragments ? [step.fragments,...step.fragments.additionalFragments??[]] : []) {
+    const target=step.fragmentTargets[reasoningFragmentId(step.number,f)];
+    if(target) assert.equal(target.stepNumber,step.number);
+  }
+}
+
+test('principal functions generalize across reconciled acids, amides, aldehydes and esters',()=>{
+  for(const f of generalizationCases.filter(c=>['salicylic acid','vanillin','acetanilide','methyl salicylate','2-hydroxypropanamide'].includes(c.common))) {
+    const g=graph(f.smiles);
+    for(const language of ['en','es']) check(resolve(g,f.name,language),g,/P-59\.1\.2/);
+  }
+});
+
+test('existing TNT, lidocaine and testosterone retain their first semantic stage',()=>{
+  const cases=[
+    [graph('Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]'),'2-methyl-1,3,5-trinitrobenzene',/prefix/i,/P-59\.1\.9/],
+    [graph('CCN(CC)CC(=O)Nc1c(C)cccc1C'),'2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide',/functional/i,/P-59\.1\.2/],
+    [buildTestosteroneMoleculeFromName(TESTOSTERONE_NAMES.en).molecule,TESTOSTERONE_NAMES.en,/steroid skeleton/i,/P-101\.2/],
+  ];
+  for(const [g,name,title,rule] of cases) {const model=resolve(g,name);check(model,g,rule);assert.match(model.steps[0].title,title);}
+});
+
+test('prefix-only nitro and specific parents use distinct evidence based routes',()=>{
+  const g=graph('Cc1ccccc1[N+](=O)[O-]');
+  check(resolve(g,'1-methyl-2-nitrobenzene'),g,/P-59\.1\.9/);
+  const halogen=graph('Fc1ccc(Cl)cc1');
+  check(resolve(halogen,'1-chloro-4-fluorobenzene'),halogen,/P-59\.1\.9/);
+  for(const f of purineCases.filter(c=>['caffeine','theobromine'].includes(c.common))) {
+    const g=graph(f.smiles); check(resolve(g,f.name),g,/P-59\.1\.3/);
+  }
+  const steroid=buildProgesteroneMoleculeFromName(PROGESTERONE_NAMES.en).molecule;
+  check(resolve(steroid,PROGESTERONE_NAMES.en),steroid,/P-101\.2/);
+  const naph=graph('c1ccc2ccccc2c1'); check(resolve(naph,'naphthalene'),naph,/P-44/);
+});
+
+test('first decision is stable under atom storage order, bond order and rotation',()=>{
+  const f=generalizationCases.find(c=>c.common==='2-hydroxypropanamide');
+  const g=graph(f.smiles), changed=structuredClone(g);
+  changed.atoms.reverse(); changed.bonds.reverse(); changed.rings?.reverse();
+  for(const atom of changed.atoms) [atom.x,atom.y]=[-atom.y,atom.x];
+  const a=resolve(g,f.name), b=resolve(changed,f.name);
+  check(b,changed,/P-59\.1\.2/);
+  assert.equal(a.initialDecision.rule,b.initialDecision.rule);
+  assert.deepEqual(new Set(a.initialDecision.atomIds),new Set(b.initialDecision.atomIds));
+  assert.equal(a.steps[0].title,b.steps[0].title);
+  const f2=purineCases.find(c=>c.common==='theobromine'), original=graph(f2.smiles);
+  const ids=new Map(original.atoms.map((atom,i)=>[atom.id,1000+(original.atoms.length-i)*37]));
+  const remapped={atoms:original.atoms.map(atom=>({...atom,id:ids.get(atom.id),x:-atom.y,y:atom.x})).reverse(),
+    bonds:original.bonds.map(([a,b,o])=>[ids.get(b),ids.get(a),o]).reverse(),rings:[]};
+  const before=resolve(original,f2.name),after=resolve(remapped,f2.name);
+  check(after,remapped,/P-59\.1\.3/);
+  assert.deepEqual(new Set(after.initialDecision.atomIds),new Set(before.initialDecision.atomIds.map(id=>ids.get(id))));
+});
+
+test('unknown and legacy profile never receive a 2013 initial decision',()=>{
+  const f=generalizationCases[0], g=graph(f.smiles);
+  for(const p of [undefined,'iupac-1979-legacy']) {
+    const derivation=reconcileSystematicName(g,f.name);
+    const model=buildValidatedPriorityReasoning({graph:g,derivation,language:'en',profile:p});
+    assert.equal(model.initialDecision,undefined);
+    assert.match(model.initialLimitation,/profile|1979/);
+  }
+});
+
+test('a missing mapped functional bond does not produce a verified initial decision',()=>{
+  const f=generalizationCases.find(c=>c.common==='benzoic acid'), g=graph(f.smiles);
+  const derivation=reconcileSystematicName(g,f.name), suffix=derivation.components.find(c=>c.role==='suffix');
+  const [a,b]=suffix.bondIds[0];
+  const changed={...g,bonds:g.bonds.filter(([x,y])=>!(x===a&&y===b||x===b&&y===a))};
+  const model=buildValidatedPriorityReasoning({graph:changed,derivation,language:'en',profile});
+  assert.equal(model.initialDecision,undefined);
+  assert.equal(model.initialLimitation,'initial-structural-evidence-unavailable');
+});
