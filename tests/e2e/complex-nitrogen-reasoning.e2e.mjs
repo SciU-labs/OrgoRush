@@ -112,13 +112,26 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
       if(id==="lidocaine"){
         const explanation=await panel.innerText();
         assert.match(explanation,language==="es"?/amida.*prioridad sobre la amina.*amina terciaria.*dos grupos etilo.*nitrógeno amídico.*metilos/s:/Amide.*priority over the amine.*tertiary amine.*two ethyl groups.*amide N.*methyl groups/s);
-        assert.match(explanation,language==="es"?/multiplicador di- cuenta 2 ramas equivalentes de metilo, una en cada una de las posiciones 2 y 6 del anillo/s:/multiplier di- counts 2 equivalent methyl branches, one at each of positions 2, 6 of the attached ring/s);
         assert.doesNotMatch(explanation,/cadena\(s\)|unión\(es\)|verified parent|progenitor verificado|validated suffix|sufijo validado|Rama nitrogenada/i);
         assert.equal(await panel.locator('strong:text-is("Further substituent details"),strong:text-is("Detalle de los sustituyentes")').count(),0,
           "lidocaine nested details are integrated with substituents");
         assert.doesNotMatch(explanation,/connected fragment|fragmento conectado|validated|verificad[oa]s? por el motor|Structural reference|Referencia estructural/i);
         if(language==="es")assert.equal((explanation.match(/La amida es la función principal/g)??[]).length,1);
         assert.equal((explanation.match(language==="es"?/La cadena más larga que contiene el carbonilo de la amida tiene 2 carbonos/g:/The longest chain containing the amide carbonyl has 2 carbons/g)??[]).length,1);
+        const substituentTitle=language==="es"?"Sustituyentes y localizadores":"Substituents and locants";
+        const rationale=panel.locator("li").filter({hasText:substituentTitle}).locator('details[data-reasoning-rationale]');
+        assert.equal(await rationale.count(),1,`${language}: one rationale details element belongs to the substituent stage`);
+        await rationale.locator("summary").click();
+        const advancedExplanation=await rationale.innerText();
+        assert.match(advancedExplanation,language==="es"?
+          /multiplicador di- cuenta 2 ramas equivalentes de etilo.*mismo átomo de nitrógeno/s:
+          /multiplier di- counts 2 equivalent ethyl branches.*same nitrogen atom/s);
+        assert.match(advancedExplanation,language==="es"?
+          /multiplicador di- cuenta 2 ramas equivalentes de metilo, una en cada una de las posiciones 2, 6 del anillo/s:
+          /multiplier di- counts 2 equivalent methyl branches, one at each of positions 2, 6 of the attached ring/s);
+        assert.match(advancedExplanation,language==="es"?
+          /localizadores internos 2, 6 identifican las posiciones del anillo/s:
+          /internal locants 2, 6 identify the mapped ring positions/s);
         if(language==="es"&&process.env.ORGORUSH_LIDOCAINE_TEXT)await writeFile(process.env.ORGORUSH_LIDOCAINE_TEXT,explanation,"utf8");
       }
       for(const [mode,buttonIndex] of [["semi",0],["skeletal",2]]){
