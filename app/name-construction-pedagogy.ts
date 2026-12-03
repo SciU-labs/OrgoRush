@@ -1,6 +1,6 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import type { ValidatedNameDerivation } from "./validated-name-derivation.ts";
-import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
+import { auditPedagogicalCoverage, type PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
 import { nameComponentBinding } from "./pedagogical-name-inventory.ts";
 
@@ -52,23 +52,25 @@ export function scopedNameAssemblyDecision(derivation: ValidatedNameDerivation, 
  * its own exact, visible, verified decision. Coverage still enforces the same
  * dependencies independently, so this assertion cannot fill a missing unit. */
 export function completeNameAssemblyDecision(derivation: ValidatedNameDerivation, inventory: PedagogicalNameInventory,
-  graph: GeneratedMolecule, decisions: readonly PedagogicalDecision[], steps: readonly {explanation:string;advancedExplanation?:string;decisionIds?:string[]}[]): PedagogicalDecision | null {
+  graph: GeneratedMolecule, decisions: readonly PedagogicalDecision[], steps: readonly {explanation:string;advancedExplanation?:string;decisionIds?:string[]}[],
+  presentation?: Pick<PedagogicalDecision, "id" | "family" | "explanation">): PedagogicalDecision | null {
   const assembly=inventory.components.find(c=>c.aspect==="assembly");
   const parent=derivation.components.find(c=>c.id==="parent");
   const suffix=derivation.components.find(c=>c.role==="suffix");
-  if(!assembly || !parent || !suffix || inventory.limitations.length || inventory.name!==derivation.name
+  if(!assembly || !parent || (!suffix && !presentation) || inventory.limitations.length || inventory.name!==derivation.name
     || inventory.sourceName!==derivation.name || assembly.text!==derivation.name) return null;
-  const explainedUnits=inventory.components.filter(c=>c.aspect!=="assembly");
-  if(!explainedUnits.length || explainedUnits.some(component=>component.evidence!=="available")) return null;
-  const used:PedagogicalDecision[]=[];
-  for(const component of explainedUnits){
-    const decision=decisions.find(candidate=>candidate.verification==="verified" && candidate.kind!=="name-assembly"
-      && candidate.componentBindings?.some(binding=>binding.id===component.id && binding.start===component.start
-        && binding.end===component.end && binding.aspect===component.aspect && binding.numberingScope===component.numberingScope)
-      && steps.some(step=>(step.explanation.trim()||step.advancedExplanation?.trim()) && (step.decisionIds??[]).includes(candidate.id)));
-    if(!decision) return null;
-    used.push(decision);
-  }
+  const {componentCoverage,coverage} = auditPedagogicalCoverage({name:derivation.name,chemicalStatus:derivation.status,inventory,
+    componentIds:[],decisions,plan:[],steps:steps.map(step=>({...step,title:"",componentIds:[],decisionIds:step.decisionIds??[]}))});
+  const units = componentCoverage.filter(c => c.componentId !== assembly.id);
+  if (coverage === "unverified" || !units.length || units.some(c => c.status !== "explained")) return null;
+  const verified: Omit<PedagogicalDecision, "id" | "family" | "explanation"> = {
+    kind:"name-assembly",rule:"compose-only-fully-explained-mapped-components",
+    evidenceSource:"exact component intervals, visible verified decisions, reconciled parent-child hierarchy and recorded syntax",
+    atomIds:graph.atoms.map(atom=>atom.id),bondIds:graph.bonds.map(([a,b])=>[a,b]),locants:[],numberingScope:"parent",result:inventory.name,
+    nameFragments:[],componentBindings:[nameComponentBinding(assembly)],dependsOn:[...new Set(units.flatMap(c=>c.decisionIds))],verification:"verified",
+  };
+  if (presentation) return {...verified,...presentation};
+  if (!suffix) return null;
   const branches=derivation.components.filter(c=>c.role==="substituent" && c.parentId==="parent").sort((a,b)=>a.start-b.start);
   const order=[...branches.map(c=>c.text),parent.text].join(" → ");
   const nested=branches.flatMap(branch=>derivation.components.filter(c=>c.parentId===branch.id && typeof c.locant==="number")
@@ -78,10 +80,7 @@ export function completeNameAssemblyDecision(derivation: ValidatedNameDerivation
   const delimiters=inventory.syntax.some(token=>/[()[\]{}]/.test(token.text));
   const delimiterEn=delimiters?"The written brackets and parentheses preserve the recorded nested boundaries. ":"";
   const delimiterEs=delimiters?"Los corchetes y paréntesis escritos conservan los límites anidados registrados. ":"";
-  return {id:"name.complete-assembly",kind:"name-assembly",family:"verified-name-composition",rule:"compose-only-fully-explained-mapped-components",
-    evidenceSource:"exact component intervals, visible verified decisions, reconciled parent-child hierarchy and recorded syntax",
-    atomIds:graph.atoms.map(atom=>atom.id),bondIds:graph.bonds.map(([a,b])=>[a,b]),locants:[],numberingScope:"parent",result:inventory.name,
-    nameFragments:[],componentBindings:[nameComponentBinding(assembly)],dependsOn:[...new Set(used.map(decision=>decision.id))],verification:"verified",
+  return {...verified,id:"name.complete-assembly",family:"verified-name-composition",
     explanation:{en:`The parent-level parts occupy the validated written order ${order}; the functional ending ${suffix.text} stays with the suffix-bearing parent ${parent.text}. ${nestedEn} ${delimiterEn}Together, these already explained intervals form the exact active name “${inventory.name}”.`,
       es:`Las partes del nivel del padre ocupan el orden escrito validado ${order}; la terminación funcional ${suffix.text} permanece con el padre que lleva el sufijo, ${parent.text}. ${nestedEs} ${delimiterEs}En conjunto, estos intervalos ya explicados forman exactamente el nombre activo «${inventory.name}».`}};
 }

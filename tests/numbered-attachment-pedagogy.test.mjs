@@ -97,7 +97,7 @@ test("purine methyl and oxo positions follow the same attachment rule on differe
   for (const f of purineCases) for (const language of ["en", "es"]) {
     const { graph, derivation, model } = resolve(f.smiles, f.name, language);
     const { decisions } = adaptPurineEvidence(graph, derivation);
-    const sites = decisions.filter(d => d.kind === "attachment-locants");
+    const sites = decisions.filter(d => d.rule === "locant-of-numbered-parent-end-of-attachment");
     const expected = [...f.methyl, ...f.oxo];
     assert.equal(sites.length, expected.length);
     for (const [pos, external] of expected) {

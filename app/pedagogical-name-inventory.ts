@@ -1,5 +1,6 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import { parsePurineSyntax } from "./purine-derivation.ts";
 
 export type ExpectedNameComponent = {
   id: string;
@@ -201,9 +202,56 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
       dependsOn:["steroid.oxo"],locants:written,atomIds:verified && functions.length === 2 ? carbonylAtoms : [],bondIds:carbonylBonds});
     inventory.parentForm = {en:steroid.family,es:{gonane:"gonano",estrane:"estrano",androstane:"androstano",pregnane:"pregnano"}[steroid.family],
       mode:"unsaturated-stem"};
+  } else if (derivation.parentSystem === "purine") {
+    const syntax = parsePurineSyntax(name);
+    if (!syntax) {
+      inventory.limitations.push("purine-surface-components-unavailable");
+      return inventory;
+    }
+    const parent = derivation.components.find(c => c.id === "parent");
+    for (const kind of ["parent", "methyl", "hydro", "indicated", "oxo"] as const) {
+      const segment = syntax[kind];
+      const id = kind === "parent" ? kind : "purine-" + kind;
+      const mapped = derivation.components.find(c => c.id === id);
+      if (!segment && !mapped) continue;
+      if (!segment || !mapped || mapped.start !== segment.start || mapped.text !== segment.text
+        || mapped.end !== segment.start + segment.text.length
+        || mapped.numbering.length !== segment.positions.length
+        || mapped.numbering.some(([atom, n], i) => n !== segment.positions[i]
+          || !parent?.numbering.some(([parentAtom, p]) => atom === parentAtom && n === p))) {
+        inventory.limitations.push("purine-component-mapping-mismatch:" + id);
+        continue;
+      }
+      const base = {numberingScope:"parent", dependsOn:[] as string[], evidence:"available" as const,
+        atomIds:mapped.atomIds, bondIds:mapped.bondIds, locants:segment.positions};
+      const unit = (unitId: string, role: string, aspect: ExpectedNameComponent["aspect"], start: number, end: number,
+        evidence: Partial<Pick<ExpectedNameComponent, "atomIds" | "bondIds" | "locants">> = {}) =>
+        add({...base,...evidence,id:unitId,role,aspect,start,end,text:name.slice(start,end)});
+      if (kind === "parent") {
+        unit(id, mapped.role, "identity", mapped.start, mapped.end);
+        if (segment.text === "purin") inventory.parentForm = {en:"purine",es:"purina",mode:"suffix-elision"};
+      } else if (kind === "indicated") {
+        for (const [i, [atom, position]] of mapped.numbering.entries()) {
+          // In the validated spelling each indicated-H unit is a single digit followed by H.
+          const start = mapped.start + i * 3;
+          const site = {atomIds:[atom],bondIds:[],locants:[position]};
+          unit(id + ".locant." + i, "locant", "locants", start, start + 1, site);
+          unit(id + ".symbol." + i, "indicated-hydrogen", "identity", start + 1, start + 2, site);
+        }
+      } else {
+        const locantsEnd = mapped.start + segment.text.indexOf("-");
+        const term = {methyl:"methyl",hydro:"hydro",oxo:"one"}[kind];
+        const termStart = mapped.end - term.length;
+        unit(id + ".locants", "locant", "locants", mapped.start, locantsEnd,
+          {atomIds:mapped.numbering.map(([atom]) => atom),bondIds:[]});
+        if (termStart > locantsEnd + 1) unit(id + ".multiplier", "multiplier", "multiplicity", locantsEnd + 1, termStart);
+        unit(id, mapped.role, "identity", termStart, mapped.end);
+      }
+    }
+    if (derivation.components.some(c => c.role !== "parent" && !["purine-methyl", "purine-hydro", "purine-indicated", "purine-oxo"].includes(c.id)))
+      inventory.limitations.push("purine-unmapped-component");
   } else {
     for (const component of derivation.components) {
-      if (derivation.parentSystem === "purine" && component.role === "parent" && component.id !== "parent") continue;
       const scope = component.numberingScope ?? (component.locant === "N" && component.numbering.some(([,n])=>typeof n==="number")
         ? component.id : component.parentId && component.parentId !== "parent" ? component.parentId : "parent");
       let start = component.start, end = component.end, text = component.text;

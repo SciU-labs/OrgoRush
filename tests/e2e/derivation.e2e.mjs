@@ -366,11 +366,11 @@ if (phase7) test("purine attachment rationale and fresh carbonyl selections in b
       assert.match(detail,/C2=O/); assert.match(detail,/C6=O/);
       assert.ok(detail.includes(lang === 'English' ? 'N1 and N3' : 'N1 y N3'));
       const oxoText = await step.innerText();
-      assert.match(oxoText, lang === 'English' ? /2 C=O group\(s\)|Dione means two oxo groups/i : /2 grupo\(s\) C=O|Diona representa dos grupos oxo/i,
+      assert.match(oxoText, lang === 'English' ? /“di” counts 2 distinct ring carbonyls/i : /«di» cuenta 2 carbonilos del anillo distintos/i,
         'the two carbonyl positions are reported with their multiplicity');
       const methylStep = panel.locator('li').filter({has:page.locator('[data-name-fragment="purine-methyl"]')});
       const methylText = await methylStep.innerText();
-      assert.match(methylText, lang === 'English' ? /3 methyl group\(s\)|Tri- counts these 3/i : /3 grupo\(s\) metilo|cuenta estos 3 grupos/i,
+      assert.match(methylText, lang === 'English' ? /“tri” counts 3 distinct methyl groups/i : /«tri» cuenta 3 grupos metilo distintos/i,
         'the three N-methyl substituents and tri- count are presented');
       for (const index of [0,2]) {
         await page.locator('.view-mode-switch button').nth(index).click();
@@ -432,8 +432,13 @@ if(phase7)test(`${live?'LIVE':'HTTP FIXTURES'} five purine names → FULL → re
       const reference=moleculeFromSmiles(f.smiles);assert.equal(reference.ok,true);
       const map=mapStructuralRegions(reference.molecule,g,f.parent.map(id=>[id]));assert.ok(map,'the actual imported graph matches the independent reference');
       const parent=f.parent.map(id=>map.get(id)),sorted=xs=>[...xs].sort((a,b)=>a-b);
+      // Functional coloring takes precedence on carbonyl carbons. The
+      // separate parent-region selection below still includes all nine atoms.
+      const carbonylCarbons=f.oxo.map(([locant])=>parent[locant-1]);
       const actualParent=await page.locator('.molecule-stage .on-main-chain[data-atom-id]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.atomId)).sort((a,b)=>a-b));
-      assert.deepEqual(actualParent,sorted(parent));
+      assert.deepEqual(actualParent,sorted(parent.filter(id=>!carbonylCarbons.includes(id))));
+      const functional=await page.locator('.molecule-stage [data-structural-category="functional"][data-atom-id]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.atomId)));
+      assert.deepEqual(sorted(functional),sorted([...carbonylCarbons,...f.oxo.map(([,id])=>map.get(id))]));
       assert.equal(await page.locator('.molecule-stage .number-circle').count(),0,'retained locants are contextual, not permanent atom badges');
       const wanted=[{id:'parent',atoms:parent,numbering:parent.map((id,i)=>[id,String(i+1)]),
         bonds:reference.molecule.bonds.filter(([a,b])=>f.parent.includes(a)&&f.parent.includes(b)).map(([a,b])=>key(map.get(a),map.get(b)))},

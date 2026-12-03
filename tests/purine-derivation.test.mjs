@@ -4,8 +4,10 @@ import {purineCases,purineReferences,purineOpsin} from './fixtures/purine-deriva
 import {generalizationCases} from './fixtures/generalized-derivation.mjs';
 import {recognizePurineParent,parsePurineSyntax,parsePurineFamily} from '../app/purine-derivation.ts';
 import {moleculeFromSmiles,inspectSmilesStructure,moleculeToSmiles} from '../app/openchemlib-adapter.ts';
-import {reconcileSystematicName,validatedNameTargets} from '../app/validated-name-derivation.ts';
+import {presentValidatedSystematicName,reconcileSystematicName,validatedNameTargets} from '../app/validated-name-derivation.ts';
 import {mapStructuralRegions,deriveStructuralComponents} from '../app/structural-derivation.ts';
+import {adaptPurineEvidence} from '../app/purine-pedagogy-adapter.ts';
+import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
 const graph=s=>{const r=moleculeFromSmiles(s);assert.equal(r.ok,true,r.error);return r.molecule;};
 const sorted=xs=>[...xs].sort((a,b)=>a-b);
 const component=(model,id)=>model.components.find(c=>c.id===id);
@@ -56,6 +58,14 @@ for(const f of purineCases){
 for(const f of purineReferences.filter(r=>r.query!=='oxypurinol'))test(`independent PubChem generalization: ${f.query}`,()=>{
   assert.ok(f.SMILES&&f.IUPACName);const g=graph(f.SMILES),model=reconcileSystematicName(g,f.IUPACName);
   assert.equal(model?.status,'FULL');assert.equal(inspectSmilesStructure(f.SMILES).formula,f.MolecularFormula);
+  for (const language of ['en','es']) {
+    const activeName = presentValidatedSystematicName(model,language).name;
+    const {coverage,steps} = buildValidatedPriorityReasoning({graph:g,derivation:model,language,activeName});
+    assert.equal(activeName,f.IUPACName,'both explanations use the reconciled spelling');
+    assert.equal(coverage.coverage,'complete',coverage.causes.join(', '));
+    assert.ok(steps.at(-1).decisionIds.includes('purine.assembly'));
+    assert.ok(steps.at(-1).explanation.includes(f.IUPACName));
+  }
 });
 
 // A second independent numbered graph from OPSIN CML, retaining explicit H
@@ -83,7 +93,115 @@ for(const f of purineOpsin.filter(r=>r.status==='SUCCESS'))test(`OPSIN CML locan
   assert.ok(mapStructuralRegions(cml.graph,graph(f.smiles),[]));
   const m=reconcileSystematicName(cml.graph,f.name);
   if(f.name==='3,7-dihydropurine-2,8-dione')assert.equal(m,null,'implicit indicated-H priority remains outside this finite grammar');
-  else assert.equal(m?.status,'FULL');
+  else {
+    assert.equal(m?.status,'FULL');
+    const {decisions,plan} = adaptPurineEvidence(cml.graph,m);
+    const decision = id => decisions.find(d=>d.id===id);
+    const {coverage} = buildValidatedPriorityReasoning({graph:cml.graph,derivation:m,language:'en'});
+    assert.equal(coverage.coverage,'complete',coverage.causes.join(', '));
+    assert.deepEqual(decision('purine.numbering').locants,cml.expected.map(([,locant])=>locant));
+    assert.deepEqual(decision('purine.numbering').atomIds,cml.expected.map(([id])=>id));
+    assert.equal(decision('purine.numbering').componentBindings.length,0,'a parent map alone cannot justify a written locant');
+
+    const parent = new Map(cml.expected);
+    const externalBonds = cml.graph.bonds.flatMap(([a,b,order]) => {
+      if (parent.has(a) === parent.has(b)) return [];
+      const [site,external] = parent.has(a) ? [a,b] : [b,a];
+      return [{site,external,order,element:cml.graph.atoms.find(atom=>atom.id===external).element}];
+    });
+    for (const [kind,element,order,word] of [['methyl','C',1,'methyl'],['oxo','O',2,'one']]) {
+      const groups = externalBonds.filter(b=>b.element===element && b.order===order).sort((a,b)=>parent.get(a.site)-parent.get(b.site));
+      if (!groups.length) {
+        assert.equal(decision('purine.'+kind),undefined);
+        continue;
+      }
+      const locants = decision(`purine.${kind}.locants`);
+      assert.deepEqual(locants.locants,groups.map(b=>parent.get(b.site)));
+      assert.deepEqual(locants.bondIds,groups.map(b=>[b.site,b.external]));
+      assert.deepEqual(decision('purine.'+kind).nameFragments,[word]);
+      const multiplier = decision(`purine.${kind}.multiplier`);
+      assert.deepEqual(multiplier?.nameFragments ?? [],groups.length>1 ? [['','','di','tri','tetra'][groups.length]] : []);
+      if (multiplier) assert.deepEqual(multiplier.bondIds,locants.bondIds);
+    }
+
+    const hydro = /([1-9](?:,[1-9])*)-(?:di|tetra)hydro/.exec(f.name)?.[1].split(',').map(Number) ?? [];
+    const indicated = [...f.name.matchAll(/([1-9])H/g)].map(match=>Number(match[1]));
+    const implicit = cml.expected.filter(([id,p]) => cml.nh.includes(id) && [1,3,7,9].includes(p)
+      && !hydro.includes(p) && !indicated.includes(p)).map(([,p])=>p);
+    assert.deepEqual(decision('purine.implicit-h')?.locants??[],implicit);
+    for (const [kind,positions] of [['hydro',hydro],['indicated',indicated]]) {
+      const hydrogen = decision('purine.'+kind);
+      assert.deepEqual(hydrogen?.locants??[],positions);
+      for (const pos of positions) {
+        const atom = cml.expected.find(([,locant])=>locant===pos)[0];
+        assert.ok(hydrogen.atomIds.includes(atom));
+        for (const [a,b] of cml.graph.bonds.filter(([a,b])=>a===atom||b===atom))
+          assert.ok(hydrogen.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x));
+        const replaced = externalBonds.some(b=>b.site===atom && b.element==='C');
+        assert.equal(cml.nh.includes(atom),!replaced);
+        if (replaced) {
+          assert.ok(hydrogen.dependsOn.includes('purine.methyl'));
+          assert.match(hydrogen.why.en,new RegExp(`Methyl replaces the parent H at .*N${pos}`));
+        }
+      }
+    }
+    const stem = decision('name.parent-stem');
+    assert.equal(stem?.result, f.name.endsWith('-one') ? 'purin' : undefined);
+    const assembly = decision('purine.assembly');
+    assert.ok(coverage.componentCoverage.filter(c=>c.componentId!=='name.assembly')
+      .every(c=>c.decisionIds.some(id=>assembly.dependsOn.includes(id))));
+    assert.deepEqual(plan.at(-1).componentIds,[],'assembly adds no duplicate visual controls');
+  }
+});
+
+test('a stale proof cannot transfer written locants, functional bonds or hydrogen sites to another structure',()=>{
+  const caffeine = purineCases[2], g = graph(caffeine.smiles);
+  const proof = reconcileSystematicName(g,caffeine.name);
+  const isAssembled = (structure, model) => adaptPurineEvidence(structure,model)?.decisions.some(d=>d.id==='purine.assembly');
+  for (const wrong of ['1,3,9-trimethylpurine-2,6-dione','1,3,7-trimethylpurine-2,8-dione']) {
+    assert.equal(reconcileSystematicName(g,wrong),null);
+    assert.ok(!isAssembled(g,{...proof,name:wrong}));
+  }
+  const extra = structuredClone(g);
+  const c8 = caffeine.parent[7];
+  const methylCarbon = Math.max(...extra.atoms.map(atom=>atom.id))+1;
+  extra.atoms.push({id:methylCarbon,element:'C',x:0,y:0});
+  extra.bonds.push([c8,methylCarbon,1]);
+  assert.equal(reconcileSystematicName(extra,caffeine.name),null);
+  assert.ok(!isAssembled(extra,proof));
+
+  const other = graph(purineReferences.find(r=>r.query==='oxypurinol').SMILES);
+  const xanthine = purineCases[1], xanthineProof = reconcileSystematicName(graph(xanthine.smiles),xanthine.name);
+  assert.equal(reconcileSystematicName(other,xanthine.name),null);
+  assert.equal(adaptPurineEvidence(other,xanthineProof),null);
+
+  const seven = purineOpsin.find(r=>r.name==='3,7-dihydropurine-2,6-dione');
+  const nine = purineOpsin.find(r=>r.name==='3,9-dihydropurine-2,6-dione');
+  const before = cmlReference(seven.cml), after = cmlReference(nine.cml);
+  const ids = new Map(after.expected.map(([id,pos])=>[id,before.expected[pos-1][0]]));
+  const spare = before.graph.atoms.filter(a=>a.element==='O').map(a=>a.id);
+  for (const atom of after.graph.atoms.filter(a=>a.element==='O')) ids.set(atom.id,spare.shift());
+  const sameNumbering = {atoms:after.graph.atoms.map(a=>({...a,id:ids.get(a.id)})),
+    bonds:after.graph.bonds.map(([a,b,order])=>[ids.get(a),ids.get(b),order])};
+  const stale = adaptPurineEvidence(sameNumbering,reconcileSystematicName(before.graph,seven.name));
+  assert.ok(stale?.decisions.some(d=>d.id==='purine.numbering'));
+  assert.ok(!stale.decisions.some(d=>['purine.hydro','purine.assembly'].includes(d.id)));
+});
+
+test('the retained parent explains the optional omission of 7H without an empty assembly step',()=>{
+  const sample = purineCases[0], g = graph(sample.smiles);
+  const derivation = reconcileSystematicName(g,'purine');
+  assert.equal(derivation?.status,'FULL');
+  const {decisions} = adaptPurineEvidence(g,derivation);
+  const h = decisions.find(d=>d.rule==='retained-parent-permits-omission-of-7H');
+  assert.deepEqual(h.locants,[7]);
+  assert.ok(h.atomIds.includes(sample.parent[6]));
+  assert.ok(!decisions.some(d=>d.kind==='name-assembly'));
+  for (const language of ['en','es']) {
+    const {coverage,steps} = buildValidatedPriorityReasoning({graph:g,derivation,language});
+    assert.equal(coverage.coverage,'complete');
+    assert.ok(steps.some(step=>step.advancedExplanation?.includes('7H')));
+  }
 });
 
 test('wrong methyl positions, missing oxo and conflicting indicated H never reach FULL',()=>{
