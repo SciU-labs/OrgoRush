@@ -25,10 +25,119 @@ export type PedagogicalNameInventory = {
 };
 export type NameComponentBinding = Pick<ExpectedNameComponent, "id" | "start" | "end" | "numberingScope" | "aspect">;
 
+export type RepeatedAlkylBranchEvidence = {
+  source: NameComponent;
+  count: number;
+  prefix: string;
+  alkyl: string;
+  scope: string;
+  branches: {atomIds:number[]; anchorAtomId:number; attachmentBond:[number,number]}[];
+  atomIds: number[];
+  bondIds: [number,number][];
+  locants: number[];
+  locantAtomIds: number[];
+  locantBondIds: [number,number][];
+  locantComponent?: NameComponent;
+};
+
 export function nameComponentBinding(component: ExpectedNameComponent): NameComponentBinding {
   const {id, start, end, numberingScope, aspect} = component;
   return {id, start, end, numberingScope, aspect};
 }
+
+/** Prove a written di/tri/tetra-alkyl prefix from separate, equivalent
+ * carbon branches and their actual attachment bonds. This is intentionally
+ * limited to acyclic alkyl branches; unsupported graphs fail closed. */
+export function repeatedAlkylBranchEvidence(source: NameComponent, derivation: ValidatedNameDerivation,
+  graph: GeneratedMolecule): RepeatedAlkylBranchEvidence | null {
+  const match=/^(?:(\d+(?:,\d+)*-)?)((?:di|tri|tetra))(methyl|ethyl|propyl|butyl|pentyl|hexyl|metil|etil|propil|butil|pentil|hexil)$/.exec(source.text);
+  if(source.role!=="prefix"||!source.parentId||!match)return null;
+  const count=({di:2,tri:3,tetra:4} as Record<string,number>)[match[2]!];
+  const parent=derivation.components.find(component=>component.id===source.parentId);
+  if(!count||!parent||!source.atomIds.length)return null;
+  const atomSet=new Set(source.atomIds),parentSet=new Set(parent.atomIds);
+  if(new Set(source.atomIds).size!==source.atomIds.length)return null;
+  const graphEdges=graph.bonds.filter(([a,b])=>atomSet.has(a)||atomSet.has(b));
+  const declared=new Set(source.bondIds.map(([a,b])=>edgeKey(a,b)));
+  if(graphEdges.some(([a,b])=>!declared.has(edgeKey(a,b)))||source.bondIds.some(([a,b])=>
+    !graph.bonds.some(([x,y])=>edgeKey(a,b)===edgeKey(x,y))))return null;
+  const unseen=new Set(source.atomIds),groups:number[][]=[];
+  while(unseen.size){
+    const seed=unseen.values().next().value as number;unseen.delete(seed);const group=[seed],queue=[seed];
+    while(queue.length){const current=queue.pop()!;for(const [a,b] of graph.bonds){
+      const next=a===current?b:b===current?a:undefined;
+      if(next!==undefined&&atomSet.has(next)&&unseen.has(next)){unseen.delete(next);group.push(next);queue.push(next);}
+    }}groups.push(group);
+  }
+  if(groups.length!==count)return null;
+  const branches:{atomIds:number[];anchorAtomId:number;attachmentBond:[number,number]}[]=[];
+  const signatures:string[]=[];
+  for(const group of groups){
+    const members=new Set(group),edges=graph.bonds.filter(([a,b])=>members.has(a)&&members.has(b));
+    if(group.some(id=>graph.atoms.find(atom=>atom.id===id)?.element!=="C")||edges.length!==group.length-1)return null;
+    const boundary=graphEdges.filter(([a,b])=>members.has(a)!==members.has(b));
+    if(boundary.length!==1)return null;
+    const [a,b]=boundary[0]!,root=members.has(a)?a:b,anchor=members.has(a)?b:a;
+    if(!parentSet.has(anchor)||!declared.has(edgeKey(a,b)))return null;
+    const visit=(id:number,previous:number|undefined):string=>{
+      const children=graph.bonds.filter(([x,y])=>(x===id&&y!==previous&&members.has(y))||(y===id&&x!==previous&&members.has(x)))
+        .map(([x,y,order=1])=>{const child=x===id?y:x;return `${order}:${visit(child,id)}`;}).sort();
+      return `C(${children.join(",")})`;
+    };
+    branches.push({atomIds:group,anchorAtomId:anchor,attachmentBond:[a,b]});signatures.push(visit(root,undefined));
+  }
+  if(new Set(signatures).size!==1)return null;
+  const atomIds=[...new Set(branches.flatMap(branch=>branch.atomIds))];
+  const bondIds=source.bondIds.map(([a,b]):[number,number]=>[a,b]);
+  const locantText=match[1]?.slice(0,-1),writtenLocants=locantText?locantText.split(",").map(Number):[];
+  const ringCandidates=(graph.rings??[]).filter(ring=>ring.atomIds.length===6&&ring.atomIds.every(id=>parentSet.has(id))
+    &&ring.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
+  let locants:number[]=[],locantAtomIds:number[]=[],locantBondIds:[number,number][]=[],locantComponent:NameComponent|undefined;
+  const rootAnchorIds=new Set(derivation.components.filter(component=>component.id==="parent"||component.role==="suffix")
+    .flatMap(component=>component.atomIds));
+  for(const ring of ringCandidates){
+    const ringSet=new Set(ring.atomIds),ringEdges=graph.bonds.filter(([a,b])=>ringSet.has(a)&&ringSet.has(b));
+    if(ringEdges.length!==6||ring.atomIds.some(id=>ringEdges.filter(([a,b])=>a===id||b===id).length!==2))continue;
+    const external=graph.bonds.filter(([a,b])=>ringSet.has(a)!==ringSet.has(b)
+      &&rootAnchorIds.has(ringSet.has(a)?b:a));
+    if(external.length!==1)continue;
+    const root=ringSet.has(external[0]![0])?external[0]![0]:external[0]![1];
+    const anchors=branches.map(branch=>branch.anchorAtomId);
+    if(anchors.some(id=>!ringSet.has(id)))continue;
+    const neighbours=ringEdges.filter(([a,b])=>a===root||b===root).map(([a,b])=>a===root?b:a);
+    const routes:number[][]=[];
+    for(const first of neighbours){
+      const route=[root,first];let previous=root,current=first;
+      while(route.length<6){const next=ringEdges.flatMap(([a,b])=>a===current?[b]:b===current?[a]:[]).find(id=>id!==previous);
+        if(next===undefined||next===root)break;route.push(next);previous=current;current=next;}
+      if(route.length===6&&ringEdges.some(([a,b])=>edgeKey(a,b)===edgeKey(route[5]!,root)))routes.push(route);
+    }
+    const tokenComponent=derivation.components.find(candidate=>candidate.parentId===parent.id&&candidate.role==="prefix"
+      &&candidate!==source&&/^\d+(?:,\d+)*$/.test(candidate.text)
+      &&sameIds(candidate.atomIds,anchors));
+    const candidateLocants=writtenLocants.length?writtenLocants:tokenComponent?.text.split(",").map(Number)??[];
+    if(candidateLocants.length!==count||new Set(candidateLocants).size!==count||candidateLocants.some(n=>n<2||n>6))continue;
+    const validRoutes=routes.filter(route=>sameIds(route.filter((_,index)=>candidateLocants.includes(index+1)),anchors));
+    if(!validRoutes.length)continue;
+    const pathBonds=new Map<string,[number,number]>();
+    for(const site of anchors){
+      const paths=validRoutes.map(route=>route.slice(0,route.indexOf(site)+1)).filter(path=>path.length>0);
+      const shortest=Math.min(...paths.map(path=>path.length));
+      for(const path of paths.filter(item=>item.length===shortest))for(let i=0;i<path.length-1;i++){
+        const pair:[number,number]=[path[i]!,path[i+1]!];pathBonds.set(edgeKey(...pair),pair);
+      }
+    }
+    locants=candidateLocants;locantAtomIds=[...new Set(anchors)];locantBondIds=[...pathBonds.values()];
+    locantComponent=tokenComponent;break;
+  }
+  if(writtenLocants.length&&!locants.length)return null;
+  return {source,count,prefix:match[2]!,alkyl:match[3]!,scope:parent.id,branches,atomIds,
+    bondIds,locants,locantAtomIds,locantBondIds,...(locantComponent?{locantComponent}:{})};
+}
+
+function edgeKey(a:number,b:number){return `${Math.min(a,b)}:${Math.max(a,b)}`;}
+function sameIds(left:readonly number[],right:readonly number[]){return left.length===right.length
+  &&new Set(left).size===left.length&&left.every(id=>right.includes(id));}
 
 /** Inventory is built from the reconciler's components, before and independently
  * of pedagogical decisions. It never translates or searches for a fragment. */
@@ -124,6 +233,27 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
           atomIds:[locant.atomId],bondIds:[],evidence:"available"});
       }
       addComponentModifiers(component, scope, add);
+      const repeated=repeatedAlkylBranchEvidence(component,derivation,graph);
+      if(repeated){
+        const multiplierId=component.id+".multiplier",existing=inventory.components.find(item=>item.id===multiplierId);
+        const start=component.start+component.text.indexOf(repeated.prefix);
+        const multiplier:ExpectedNameComponent={id:multiplierId,role:"multiplier",aspect:"multiplicity",text:repeated.prefix,
+          start,end:start+repeated.prefix.length,numberingScope:repeated.scope,locants:repeated.locants,
+          dependsOn:[component.id],atomIds:[...new Set([...repeated.atomIds,...repeated.branches.map(branch=>branch.anchorAtomId)])],
+          bondIds:repeated.bondIds,evidence:"available"};
+        if(existing)Object.assign(existing,multiplier);else add(multiplier);
+        const locantId=repeated.locantComponent?repeated.locantComponent.id+".rooted-locants":component.id+".locants";
+        const locantComponent=inventory.components.find(item=>item.id===locantId);
+        if(locantComponent&&repeated.locants.length){
+          locantComponent.numberingScope=repeated.scope;locantComponent.locants=repeated.locants;
+          locantComponent.atomIds=repeated.locantAtomIds;locantComponent.bondIds=repeated.locantBondIds;
+        }else if(repeated.locantComponent&&repeated.locants.length){
+          add({id:locantId,role:"locant",aspect:"locants",text:repeated.locantComponent.text,
+            start:repeated.locantComponent.start,end:repeated.locantComponent.end,numberingScope:repeated.scope,
+            locants:repeated.locants,dependsOn:[component.id,repeated.locantComponent.id],
+            atomIds:repeated.locantAtomIds,bondIds:repeated.locantBondIds,evidence:"available"});
+        }
+      }
       const multiplier = [undefined,undefined,"di","tri","tetra"][component.atomIds.length];
       if (multiplier && component.role === "prefix" && component.atomIds.every(id=>
         ["F","Cl","Br","I"].includes(graph.atoms.find(a=>a.id===id)?.element ?? ""))

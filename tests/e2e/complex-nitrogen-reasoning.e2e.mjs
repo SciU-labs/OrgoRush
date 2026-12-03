@@ -21,7 +21,7 @@ const cases=[
   ["lidocaine","CCN(CC)CC(=O)Nc1c(C)cccc1C","2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide",[
     ["suffix",[7,8,9]],["branch-0",[1,2,3,4,5],[[3,6]]],["branch-0-amino",[3],[[3,6]]],
     ["branch-0-amino-alkyl",[1,2,4,5],[[2,3],[3,4]]],["N-aryl",[10,11,12,13,14,15,16,17],[[9,10]]],
-    ["amide-n-locant",[9]], ["*-ring-alkyl",[12,17],[[11,12],[16,17]]]]],
+    ["amide-n-locant",[9]], ["*-ring-positions",[11,16]], ["*-ring-alkyl",[12,17],[[11,12],[16,17]]]]],
   ["paracetamol","CC(=O)Nc1ccc(O)cc1","N-(4-hydroxyphenyl)acetamide",[["suffix",[2,3,4]],["name:4-hydroxyphenyl",range(4,11)]]],
   ["dopamine","NCCc1ccc(O)c(O)c1","4-(2-aminoethyl)benzene-1,2-diol",[["aminoalkyl-amino",[1],[[1,2]]],["aminoalkyl",[1,2,3],[[3,4]]]]],
   ["ibuprofen","CC(C)Cc1ccc(C(C)C(=O)O)cc1","2-[4-(2-methylpropyl)phenyl]propanoic acid",[["suffix",[11,12,13]],["name:2-methylpropyl",range(1,4),[[4,5]]]]],
@@ -107,6 +107,8 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),id==="tnt"?7:8,
           `${id}/${language}: expected pedagogical stage count`);
       }
+      if(id==="lidocaine") assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),6,
+        `${id}/${language}: preserve the six established stages`);
       if(id==="lidocaine"){
         const explanation=await panel.innerText();
         assert.match(explanation,language==="es"?/amida.*prioridad sobre la amina.*amina terciaria.*dos grupos etilo.*nitrógeno amídico.*metilos/s:/Amide.*priority over the amine.*tertiary amine.*two ethyl groups.*amide N.*methyl groups/s);
@@ -116,6 +118,20 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         assert.doesNotMatch(explanation,/connected fragment|fragmento conectado|validated|verificad[oa]s? por el motor|Structural reference|Referencia estructural/i);
         if(language==="es")assert.equal((explanation.match(/La amida es la función principal/g)??[]).length,1);
         assert.equal((explanation.match(language==="es"?/La cadena más larga que contiene el carbonilo de la amida tiene 2 carbonos/g:/The longest chain containing the amide carbonyl has 2 carbons/g)??[]).length,1);
+        const substituentTitle=language==="es"?"Sustituyentes y localizadores":"Substituents and locants";
+        const rationale=panel.locator("li").filter({hasText:substituentTitle}).locator('details[data-reasoning-rationale]');
+        assert.equal(await rationale.count(),1,`${language}: one rationale details element belongs to the substituent stage`);
+        await rationale.locator("summary").click();
+        const advancedExplanation=await rationale.innerText();
+        assert.match(advancedExplanation,language==="es"?
+          /multiplicador di- cuenta 2 ramas equivalentes de etilo.*mismo átomo de nitrógeno/s:
+          /multiplier di- counts 2 equivalent ethyl branches.*same nitrogen atom/s);
+        assert.match(advancedExplanation,language==="es"?
+          /multiplicador di- cuenta 2 ramas equivalentes de metilo, una en cada una de las posiciones 2, 6 del anillo/s:
+          /multiplier di- counts 2 equivalent methyl branches, one at each of positions 2, 6 of the attached ring/s);
+        assert.match(advancedExplanation,language==="es"?
+          /localizadores internos 2, 6 identifican las posiciones del anillo/s:
+          /internal locants 2, 6 identify the mapped ring positions/s);
         if(language==="es"&&process.env.ORGORUSH_LIDOCAINE_TEXT)await writeFile(process.env.ORGORUSH_LIDOCAINE_TEXT,explanation,"utf8");
       }
       for(const [mode,buttonIndex] of [["semi",0],["skeletal",2]]){

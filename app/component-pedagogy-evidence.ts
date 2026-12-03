@@ -1,9 +1,67 @@
 import type { AppLanguage } from "./i18n.ts";
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
-import { nameComponentBinding } from "./pedagogical-name-inventory.ts";
+import { nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import type { ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import type { PriorityReasoningStep } from "./reasoning-derivation-adapter.ts";
+
+/** Adds structural multiplicity and rooted internal-locant decisions to an
+ * existing component step without creating another presentation stage. */
+export function repeatedAlkylMultiplicityDecisions(derivation:ValidatedNameDerivation,inventory:PedagogicalNameInventory,
+  steps:PriorityReasoningStep[],language:AppLanguage,graph:import("./name-to-molecule.ts").GeneratedMolecule):PedagogicalDecision[]{
+  const decisions:PedagogicalDecision[]=[];
+  const numberingTitle=language==="en"?"Numbering":"Numeración";
+  for(const source of derivation.components){
+    const repeated=repeatedAlkylBranchEvidence(source,derivation,graph);if(!repeated)continue;
+    const multiplier=inventory.components.find(component=>component.id===source.id+".multiplier"
+      &&component.aspect==="multiplicity"&&component.text===repeated.prefix);
+    const target=steps.find(step=>step.componentIds.includes(source.id)&&step.title!==numberingTitle);
+    if(!multiplier||!target?.explanation.trim())continue;
+    const english=({methyl:"methyl",metil:"methyl",ethyl:"ethyl",etil:"ethyl",propyl:"propyl",propil:"propyl",
+      butyl:"butyl",butil:"butyl",pentyl:"pentyl",pentil:"pentyl",hexyl:"hexyl",hexil:"hexyl"} as Record<string,string>)[repeated.alkyl]!;
+    const spanish=({methyl:"metilo",metil:"metilo",ethyl:"etilo",etil:"etilo",propyl:"propilo",propil:"propilo",
+      butyl:"butilo",butil:"butilo",pentyl:"pentilo",pentil:"pentilo",hexyl:"hexilo",hexil:"hexilo"} as Record<string,string>)[repeated.alkyl]!;
+    const anchors=[...new Set(repeated.branches.map(branch=>branch.anchorAtomId))];
+    const sameCenter=anchors.length===1,locantsText=repeated.locants.join(", ");
+    const centerElement=graph.atoms.find(atom=>atom.id===anchors[0])?.element;
+    const attachmentEn=centerElement==="N"?"the same nitrogen atom":"the same attachment atom";
+    const attachmentEs=centerElement==="N"?"este mismo átomo de nitrógeno":"este mismo átomo de unión";
+    const hasInternalRingLocants=repeated.locants.length>0;
+    const id="component-multiplier."+source.id;
+    const decision:PedagogicalDecision={id,kind:"functional-multiplicity",family:"verified-equivalent-alkyl-branches",
+      rule:"multiplier-counts-equivalent-rooted-alkyl-branches",
+      evidenceSource:"exact multiplier interval, separate rooted carbon branches, equivalent branch graphs and verified attachment bonds",
+      atomIds:[...new Set([...repeated.atomIds,...anchors,...repeated.locantAtomIds])],
+      bondIds:[...new Map([...repeated.bondIds,...repeated.locantBondIds].map(([a,b])=>[`${Math.min(a,b)}:${Math.max(a,b)}`,[a,b] as [number,number]])).values()],
+      locants:repeated.locants,numberingScope:repeated.scope,result:repeated.prefix,nameFragments:[],
+      componentBindings:[nameComponentBinding(multiplier)],dependsOn:["component."+source.id],verification:"verified",
+      explanation:{en:sameCenter
+        ?`The multiplier ${repeated.prefix}- counts ${repeated.count} equivalent ${english} branches. The graph shows separate rooted branches, each with its own bond to ${attachmentEn}.`
+        :`The multiplier ${repeated.prefix}- counts ${repeated.count} equivalent ${english} branches${hasInternalRingLocants?`, one at each of positions ${locantsText} of the attached ring`:" at separate positions"}. Each branch has its own attachment bond.`,
+        es:sameCenter
+          ?`El multiplicador ${repeated.prefix}- cuenta ${repeated.count} ramas equivalentes de ${spanish}. El grafo muestra ramas enraizadas distintas, cada una con su propio enlace a ${attachmentEs}.`
+          :`El multiplicador ${repeated.prefix}- cuenta ${repeated.count} ramas equivalentes de ${spanish}${hasInternalRingLocants?`, una en cada una de las posiciones ${locantsText} del anillo`:" en posiciones distintas"}. Cada rama tiene su propio enlace de unión.`}};
+    decisions.push(decision);(target.decisionIds??=[]).push(id);
+    target.advancedExplanation=[target.advancedExplanation,decision.explanation[language]].filter(Boolean).join(" ");
+    if(!repeated.locants.length)continue;
+    const locantId=repeated.locantComponent?repeated.locantComponent.id+".rooted-locants":source.id+".locants";
+    const expectedLocants=inventory.components.find(component=>component.id===locantId&&component.aspect==="locants"
+      &&component.numberingScope===repeated.scope&&component.locants.length===repeated.locants.length
+      &&component.locants.every((value,index)=>value===repeated.locants[index]));
+    if(!expectedLocants)continue;
+    const locantDecision:PedagogicalDecision={id:"component-internal-locants."+source.id,kind:"attachment-locants",
+      family:"rooted-substituent-ring-numbering",rule:"internal-locants-count-from-substituent-attachment",
+      evidenceSource:"exact locant token, six-carbon ring cycle, attachment bond and mapped ring paths",
+      atomIds:[...repeated.locantAtomIds],bondIds:repeated.locantBondIds,locants:repeated.locants,
+      numberingScope:repeated.scope,result:repeated.locants.join(","),nameFragments:[],
+      componentBindings:[nameComponentBinding(expectedLocants)],dependsOn:[id],verification:"verified",
+      explanation:{en:`Starting at ring C1, the carbon bonded to the enclosing substituent, internal locants ${locantsText} identify the mapped ring positions. They are separate from parent-level locants.`,
+        es:`Desde el C1 del anillo, unido al sustituyente que lo contiene, los localizadores internos ${locantsText} identifican las posiciones del anillo. Son distintos de los localizadores del padre.`}};
+    decisions.push(locantDecision);(target.decisionIds??=[]).push(locantDecision.id);
+    target.advancedExplanation=[target.advancedExplanation,locantDecision.explanation[language]].filter(Boolean).join(" ");
+  }
+  return decisions;
+}
 
 /** Lift existing visible component explanations into explicit provenance.
  * A numeric control alone supplies no identity explanation. */
@@ -57,6 +115,7 @@ export function presentedComponentDecisions(derivation: ValidatedNameDerivation,
       if(target){(target.decisionIds??=[]).push(id);target.advancedExplanation=[target.advancedExplanation,decision.explanation[language]].filter(Boolean).join(" ");}
     }
   }
+  if(graph)decisions.push(...repeatedAlkylMultiplicityDecisions(derivation,inventory,steps,language,graph));
   // Count a halogen multiplier only when distinct halogen atoms share one
   // verified carbon attachment. This covers internal halo prefixes such as
   // trifluoromethyl without treating a text prefix as structural evidence.

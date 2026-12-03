@@ -10,6 +10,8 @@ import { presentValidatedSystematicName, reconcileSystematicName, validatedNameT
 import { buildReasoningVisualReferences, reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
 import { functionalNameEvidence } from "../app/reasoning-functional-groups.ts";
 import { buildValidatedVisualNumbering } from "../app/visual-numbering.ts";
+import { buildPedagogicalNameInventory } from "../app/pedagogical-name-inventory.ts";
+import { presentedComponentDecisions } from "../app/component-pedagogy-evidence.ts";
 import { missingGlobalDerivationEvidence, resolveDerivationConsistency } from "../app/derivation-consistency.ts";
 import { parentStructureSelectionEvidence } from "../app/reasoning-parent-selection.ts";
 
@@ -140,6 +142,81 @@ test("lidocaine explains amide priority and keeps its two nitrogen regions chemi
       assert.doesNotMatch(alphabeticalText,/methyl groups|grupos metilo/i);
     }
   }
+});
+
+test("lidocaine justifies equivalent ethyl and ring-methyl branches inside the existing stages",()=>{
+  const rows=[
+    {smiles:"CCN(CC)C(C)C(=O)N",name:"2-(diethylamino)propanamide",spanish:"2-(dietilamino)propanamida",
+      branches:[{id:"branch-0-amino-alkyl",atoms:[1,2,4,5],anchors:[3],bonds:[[1,2],[2,3],[3,4],[4,5]],locants:[],scope:"branch-0-amino"}],
+      stages:{en:6,es:6}},
+    {smiles:"CCN(CC)CC(=O)Nc1c(C)cccc1C",name:"2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide",spanish:"2-(dietilamino)-N-(2,6-dimetilfenil)acetamida",
+      branches:[
+        {id:"branch-0-amino-alkyl",atoms:[1,2,4,5],anchors:[3],bonds:[[1,2],[2,3],[3,4],[4,5]],locants:[],scope:"branch-0-amino"},
+        {id:"branch-17-ring-alkyl",idEs:"branch-16-ring-alkyl",atoms:[12,17],anchors:[11,16],bonds:[[11,12],[16,17]],locants:[2,6],scope:"branch-17-ring",scopeEs:"branch-16-ring"},
+      ],ringSites:[11,16],ringPaths:[[10,11],[10,16]],stages:{en:6,es:6}},
+    {smiles:"CCN(CC)CC(=O)Nc1cc(C)c(C)cc1",name:"2-(diethylamino)-N-(3,4-dimethylphenyl)acetamide",spanish:"2-(dietilamino)-N-(3,4-dimetilfenil)acetamida",
+      branches:[{id:"branch-17-ring-alkyl",idEs:"branch-16-ring-alkyl",atoms:[13,15],anchors:[12,14],bonds:[[12,13],[14,15]],locants:[3,4],scope:"branch-17-ring",scopeEs:"branch-16-ring"}],
+      ringSites:[12,14],ringPaths:[[10,11],[11,12],[12,14]],stages:{en:6,es:6}},
+  ];
+  for(const row of rows){
+    const graph=imported(row.smiles),original=structuredClone(graph),derivation=reconcileSystematicName(graph,row.name);
+    assert.equal(derivation?.status,"FULL",row.name);assert.equal(derivation.name,row.name);
+    for(const language of ["en","es"]){
+      const activeName=language==="es"?row.spanish:row.name;
+      const activeDerivation=reconcileSystematicName(graph,activeName);
+      assert.equal(activeDerivation?.status,"FULL",`${activeName}: supported profile remains FULL`);
+      const proofBefore=structuredClone(activeDerivation),inventory=buildPedagogicalNameInventory(activeDerivation,graph,activeName);
+      const model=buildValidatedPriorityReasoning({derivation:activeDerivation,graph,language,activeName});
+      assert.equal(model.steps.length,row.stages[language],`${row.name}/${language}: no new stage`);
+      const firstId=language==="es"?(row.branches[0].idEs??row.branches[0].id):row.branches[0].id;
+      const target=model.steps.find(step=>step.componentIds.includes(firstId));
+      assert.ok(target.advancedExplanation);
+      assert.match(target.advancedExplanation,language==="en"?/equivalent (?:ethyl|methyl) branches/:/ramas equivalentes de (?:etilo|metilo)/);
+      assert.deepEqual(graph,original);assert.deepEqual(activeDerivation,proofBefore);
+      const freshSteps=model.steps.map(step=>({...step,decisionIds:[]}));
+      const decisions=presentedComponentDecisions(activeDerivation,inventory,freshSteps,language,graph);
+      const multiplicities=decisions.filter(item=>item.rule==="multiplier-counts-equivalent-rooted-alkyl-branches");
+      for(const branch of row.branches){
+        const branchId=language==="es"?(branch.idEs??branch.id):branch.id;
+        const scope=language==="es"?(branch.scopeEs??branch.scope):branch.scope;
+        const decision=multiplicities.find(item=>item.id===`component-multiplier.${branchId}`);
+        assert.ok(decision,`${activeName}/${branchId}: structurally justified di-`);
+        assert.deepEqual(decision.atomIds.sort((a,b)=>a-b),[...new Set([...branch.atoms,...branch.anchors])].sort((a,b)=>a-b));
+        const decisionBonds=decision.bondIds.map(pair=>pair.slice().sort((a,b)=>a-b).join(":" ));
+        assert.ok(branch.bonds.every(pair=>decisionBonds.includes(pair.slice().sort((a,b)=>a-b).join(":" ))));
+        assert.deepEqual(decision.locants,branch.locants);assert.equal(decision.numberingScope,scope);
+      }
+      if(row.ringSites){
+        const locants=decisions.find(item=>item.rule==="internal-locants-count-from-substituent-attachment");
+        assert.ok(locants,`${row.name}/${language}: internal ring locants have an independent decision`);
+        assert.deepEqual(locants.atomIds.sort((a,b)=>a-b),row.ringSites);
+        assert.deepEqual(locants.bondIds.map(pair=>pair.slice().sort((a,b)=>a-b).join(":" )).sort(),
+          row.ringPaths.map(pair=>pair.slice().sort((a,b)=>a-b).join(":" )).sort());
+        assert.deepEqual(locants.locants,row.branches.at(-1).locants);
+        assert.equal(locants.numberingScope,language==="es"?"branch-16-ring":"branch-17-ring");
+      }
+    }
+  }
+});
+
+test("repeated-alkyl multiplicity transfers to another amide and rejects a broken or unequal branch",()=>{
+  const transfer=imported("CCN(CC)CC(=O)Nc1c(C)cccc1C");
+  const derivation=reconcileSystematicName(transfer,"2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide");
+  const inventory=buildPedagogicalNameInventory(derivation,transfer);
+  const transferSteps=buildValidatedPriorityReasoning({derivation,graph:transfer,language:"en"}).steps;
+  assert.ok(transferSteps.find(step=>step.componentIds.includes("branch-0-amino-alkyl"))?.advancedExplanation.includes("equivalent ethyl branches"));
+  const broken={...transfer,bonds:transfer.bonds.filter(([a,b])=>[Math.min(a,b),Math.max(a,b)].join(":")!=="16:17")};
+  const decisions=presentedComponentDecisions(derivation,inventory,transferSteps.map(step=>({...step,decisionIds:[]})),"en",broken);
+  assert.ok(!decisions.some(item=>item.rule==="multiplier-counts-equivalent-rooted-alkyl-branches"&&item.id.includes("branch-17-ring-alkyl")),
+    "missing methyl-to-ring bond cannot justify dimethyl");
+  const unequalGraph=imported("CC(=O)Nc1c(O)cccc1C");
+  const unequal=reconcileSystematicName(unequalGraph,"N-(2-hydroxy-6-methylphenyl)acetamide");
+  assert.equal(unequal?.status,"FULL");
+  const unequalInventory=buildPedagogicalNameInventory(unequal,unequalGraph);
+  const unequalModel=buildValidatedPriorityReasoning({derivation:unequal,graph:unequalGraph,language:"en"});
+  const unequalDecisions=presentedComponentDecisions(unequal,unequalInventory,unequalModel.steps.map(step=>({...step,decisionIds:[]})),"en",unequalGraph);
+  assert.ok(!unequalDecisions.some(item=>item.rule==="multiplier-counts-equivalent-rooted-alkyl-branches"),
+    "different functional groups do not receive an alkyl multiplier explanation");
 });
 
 test("N locants in amines identify the substituted nitrogen during numbering",()=>{
