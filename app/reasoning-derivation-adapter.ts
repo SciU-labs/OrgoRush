@@ -549,21 +549,12 @@ type ValidatedReasoningInput = {
   profile?: "blue-book-2013" | "iupac-1979-legacy";
 };
 
-/** The normative sequence establishes the type, characteristic group and parent.
- * The choice of which established fact to teach first is a presentation policy. */
-export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
-  const model = buildValidatedPriorityReasoningStages(input);
-  if (input.profile !== "blue-book-2013") {
-    const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
-    if (input.profile !== "iupac-1979-legacy" || !model.steps.length) return {...model,initialLimitation};
-    const note = input.language === "en" ? "A 1979-specific normative justification for the initial stage is not available."
-      : "No se dispone de una justificación normativa específica de 1979 para la etapa inicial.";
-    return {...model,initialLimitation,steps:model.steps.map((step,index)=>index ? step : {...step,
-      advancedExplanation:[step.advancedExplanation,note].filter(Boolean).join(" ")})};
-  }
+/** Select from chemical evidence before constructing presentation steps. */
+export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
+  {decision?: PedagogicalDecision; selected?: NameComponent; special?: boolean; initialLimitation?: string} {
+  if (input.profile !== "blue-book-2013") return {initialLimitation: input.profile === "iupac-1979-legacy"
+    ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable"};
   const {derivation, graph} = input;
-  if (model.steps[0]?.decisionIds?.includes("steroid.common-identity"))
-    return {...model,initialLimitation:"retained-common-name-initial-rule-unavailable"};
   const parent = derivation.components.find(c => c.id === "parent") ?? derivation.components.find(c => c.role === "parent");
   const suffix = derivation.components.find(c => c.role === "suffix");
   const element = (id:number) => graph.atoms.find(a => a.id === id)?.element ?? "C";
@@ -576,17 +567,12 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
     .sort((a,b) => a.text.localeCompare(b.text, "en"));
   const special = Boolean(derivation.evidence?.steroidPedagogy) || derivation.parentSystem === "purine";
   if (!special && derivation.principalGroup === "heterocycle")
-    return {...model, initialLimitation:"heterocycle-nomenclature-evidence-unavailable"};
+    return {initialLimitation:"heterocycle-nomenclature-evidence-unavailable"};
   const selected = special ? parent : derivation.principalGroup !== "none" && derivation.principalGroup !== "heterocycle"
     ? suffix : nitro[0] ?? halogen[0] ?? parent;
   if (!selected || !selected.atomIds.length || selected.atomIds.some(id => !graph.atoms.some(a => a.id === id))
     || selected.bondIds.some(([a,b]) => !graph.bonds.some(([x,y]) => a === x && b === y || a === y && b === x)))
-    return {...model, initialLimitation:"initial-structural-evidence-unavailable"};
-  // Specific parent adapters can expose a richer parent target than the literal component.
-  const index = model.steps.findIndex(step => step.componentIds.includes(selected.id)
-    || special && step.target && selected.atomIds.every(id => step.target!.atomIds.includes(id)));
-  if (index < 0 || !model.steps[index].target?.atomIds.length)
-    return {...model, initialLimitation:"initial-visual-target-unavailable"};
+    return {initialLimitation:"initial-structural-evidence-unavailable"};
   const isNitro = !special && selected === nitro[0];
   const isHalogen = !special && selected === halogen[0];
   const isFunction = !special && selected === suffix;
@@ -613,11 +599,45 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
     family:"reconciled-initial-stage",rule,evidenceSource:"FULL reconciled component and molecular graph; pedagogical presentation policy",
     atomIds:[...new Set([...selected.atomIds,...selected.bondIds.flat()])],bondIds:selected.bondIds,locants:selected.numbering.map(([,n])=>n),result:selected.text,
     nameFragments:[],dependsOn:[],verification:"verified",explanation};
+  return {decision,selected,special};
+}
+
+/** The normative sequence establishes the type, characteristic group and parent.
+ * The choice of which established fact to teach first is a presentation policy. */
+export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
+  const selection = selectValidatedInitialDecision(input);
+  const initial = selection.decision && selection.selected && !selection.special ? makeStep({number:"01",
+    title:selection.decision.kind === "functional-priority" ? (input.language === "en" ? "Principal functional group" : "Grupo funcional principal")
+      : selection.decision.kind === "substituent-recognition" ? (input.language === "en" ? "Function expressed as a prefix" : "Función expresada como prefijo")
+        : (input.language === "en" ? "Parent structure" : "Estructura principal"),
+    explanation:selection.decision.explanation[input.language],components:[selection.selected],
+    derivation:input.derivation,graph:input.graph,language:input.language}) : undefined;
+  const model = buildValidatedPriorityReasoningStages(input);
+  if (input.profile !== "blue-book-2013") {
+    const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
+    if (input.profile !== "iupac-1979-legacy" || !model.steps.length) return {...model,initialLimitation};
+    const note = input.language === "en" ? "A 1979-specific normative justification for the initial stage is not available."
+      : "No se dispone de una justificación normativa específica de 1979 para la etapa inicial.";
+    return {...model,initialLimitation,steps:model.steps.map((step,index)=>index ? step : {...step,
+      advancedExplanation:[step.advancedExplanation,note].filter(Boolean).join(" ")})};
+  }
+  const {decision,selected,special} = selection;
+  if (!decision || !selected) return {...model,initialLimitation:selection.initialLimitation};
+  if (model.steps[0]?.decisionIds?.includes("steroid.common-identity"))
+    return {...model,initialLimitation:"retained-common-name-initial-rule-unavailable"};
+  const index = model.steps.findIndex(step => step.componentIds.includes(selected.id)
+    || special && step.target && selected.atomIds.every(id => step.target!.atomIds.includes(id)));
+  if (index < 0 || !model.steps[index].target?.atomIds.length)
+    return {...model,initialLimitation:"initial-visual-target-unavailable"};
   const steps = [...model.steps];
-  const [first] = steps.splice(index,1);
+  const [previous] = steps.splice(index,1);
+  // Specialized adapters retain their richer family-specific construction until
+  // their plans can consume the common decision directly.
+  const first = initial ?? previous;
   const selectedTarget = unionTarget(first.number,[first.target!,{stepNumber:first.number,atomIds:decision.atomIds,
     bondIds:decision.bondIds,locants:selected.numbering}]);
-  steps.unshift({...first,target:selectedTarget,advancedExplanation:[first.advancedExplanation,explanation[input.language]].filter(Boolean).join(" "),
+  steps.unshift({...first,target:selectedTarget,explanation:initial ? `${previous.explanation} ${first.explanation}` : first.explanation,
+    advancedExplanation:[previous.advancedExplanation,initial ? undefined : decision.explanation[input.language]].filter(Boolean).join(" "),
     decisionIds:[...first.decisionIds ?? [],decision.id]});
   // Fragment keys contain the step number, so migrate them together with targets.
   for (const [i,step] of steps.entries()) {

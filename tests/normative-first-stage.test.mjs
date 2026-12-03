@@ -4,6 +4,7 @@ import {moleculeFromSmiles} from '../app/openchemlib-adapter.ts';
 import {reconcileSystematicName} from '../app/validated-name-derivation.ts';
 import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
 import {reasoningFragmentId} from '../app/reasoning-visual-targets.ts';
+import {selectLocalInitialDecision} from '../app/pedagogical-decision-model.ts';
 import {generalizationCases} from './fixtures/generalized-derivation.mjs';
 import {purineCases} from './fixtures/purine-derivation.mjs';
 import {buildProgesteroneMoleculeFromName, PROGESTERONE_NAMES} from '../app/progesterone-stereo-grammar.ts';
@@ -98,4 +99,20 @@ test('a missing mapped functional bond does not produce a verified initial decis
   const model=buildValidatedPriorityReasoning({graph:changed,derivation,language:'en',profile});
   assert.equal(model.initialDecision,undefined);
   assert.equal(model.initialLimitation,'initial-structural-evidence-unavailable');
+});
+
+test('local acyclic evidence selects profile-specific alcohol and alkane rules without FULL reconciliation',()=>{
+  for(const smiles of ['C','CC','CO','CCO','CC(O)C','CCCCO']) {
+    const g=graph(smiles), carbons=g.atoms.filter(a=>(a.element??'C')==='C').map(a=>a.id);
+    const oxygen=g.atoms.find(a=>a.element==='O');
+    const carbon=oxygen && g.bonds.find(([a,b])=>a===oxygen.id||b===oxygen.id)?.find(id=>id!==oxygen.id);
+    const analysis={family:'acyclic',mainChain:carbons,primaryFunctionalGroup:oxygen?'alcohol':undefined,
+      functionalGroups:oxygen?[{kind:'alcohol',atomIds:[carbon,oxygen.id],carbonId:carbon,heteroAtomId:oxygen.id}]:[]};
+    for(const profile of ['blue-book-2013','iupac-1979-legacy']) {
+      const d=selectLocalInitialDecision({graph:g,analysis,profile});assert.ok(d,smiles);
+      assert.match(d.rule,profile==='iupac-1979-legacy' ? oxygen?/C-201\.1/:/A-1\.1/ : /P-/);
+      assert.deepEqual(new Set(d.atomIds),new Set(oxygen?[carbon,oxygen.id]:carbons));
+      assert.match(d.evidenceSource,/not independently reconciled/);
+    }
+  }
 });
