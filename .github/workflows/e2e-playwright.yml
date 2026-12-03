@@ -28,6 +28,11 @@ jobs:
         run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
       - name: Ejecutar E2E determinista
         run: npm run test:derivation:e2e
+      - name: Ejecutar E2E determinista de purinas
+        env:
+          ORGORUSH_E2E_LIVE: '0'
+          ORGORUSH_E2E_PHASE7: '1'
+        run: npm run test:derivation:e2e
       - name: Ejecutar E2E de sustituyentes funcionalizados
         run: node --test --test-concurrency=1 tests/e2e/functionalized-substituents.e2e.mjs
       - name: Ejecutar regresiones pedagógicas existentes
@@ -43,6 +48,9 @@ jobs:
             outputs/derivation-e2e/original/deterministic/*.png
             outputs/derivation-e2e/original/deterministic/*.json
             outputs/derivation-e2e/original/deterministic/*.txt
+            outputs/derivation-e2e/purine/deterministic/*.png
+            outputs/derivation-e2e/purine/deterministic/*.json
+            outputs/derivation-e2e/purine/deterministic/*.txt
             outputs/functionalized-e2e/deterministic/*.png
             outputs/functionalized-e2e/deterministic/*.json
             outputs/pedagogical-clarity/*.json
