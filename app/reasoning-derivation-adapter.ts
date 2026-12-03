@@ -517,7 +517,7 @@ function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]
 
 function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecision[]; plan: readonly PedagogicalStepPlan[];
   derivation: ValidatedNameDerivation; graph: GeneratedMolecule; language: AppLanguage; activeName?: string;
-  extras?: readonly NameComponent[] }): PriorityReasoningModel {
+  profile?: "blue-book-2013" | "iupac-1979-legacy"; extras?: readonly NameComponent[] }): PriorityReasoningModel {
   const name = input.activeName ?? input.derivation.name;
   const inventory = buildPedagogicalNameInventory(name === input.derivation.name ? input.derivation
     : reconcileSystematicName(input.graph,name) ?? input.derivation, input.graph, name);
@@ -529,6 +529,14 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     decisions.push(stem);
     parentStep.detailDecisionIds.push(stem.id);
   }
+  const selection = selectValidatedInitialDecision(input);
+  const initialDecision = selection.special && selection.decision && !decisions.some(d=>d.kind==="retained-identity")
+    && plan[0]?.decisionIds.some(id=>decisions.some(d=>d.id===id && (d.kind==="parent-selection" || d.kind==="parent-recognition")))
+    ? selection.decision : undefined;
+  if (initialDecision) {
+    decisions.push(initialDecision);
+    plan[0].detailDecisionIds.push(initialDecision.id);
+  }
   const steps = renderCommonPedagogy({...input,decisions,plan});
   const coverage = auditPedagogicalCoverage({ name, chemicalStatus: "FULL", decisions, plan,
     profile: input.decisions.some(d => d.kind === "retained-identity") ? "common-steroid-name"
@@ -536,7 +544,7 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     nameSource: "reconciled-active-name", inventory,
     steps: steps.map(step => ({ title: step.title, explanation: step.explanation, componentIds: step.componentIds,
       decisionIds: step.decisionIds ?? [] })), componentIds: input.derivation.components.map(component => component.id) });
-  return { name, steps, coverage };
+  return { name, steps, coverage, ...(initialDecision ? {initialDecision} : {}) };
 }
 
 /** Projects FULL component evidence into the same numbered priority-list UI as
@@ -606,13 +614,8 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
  * The choice of which established fact to teach first is a presentation policy. */
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
   const selection = selectValidatedInitialDecision(input);
-  const initial = selection.decision && selection.selected && !selection.special ? makeStep({number:"01",
-    title:selection.decision.kind === "functional-priority" ? (input.language === "en" ? "Principal functional group" : "Grupo funcional principal")
-      : selection.decision.kind === "substituent-recognition" ? (input.language === "en" ? "Function expressed as a prefix" : "Función expresada como prefijo")
-        : (input.language === "en" ? "Parent structure" : "Estructura principal"),
-    explanation:selection.decision.explanation[input.language],components:[selection.selected],
-    derivation:input.derivation,graph:input.graph,language:input.language}) : undefined;
   const model = buildValidatedPriorityReasoningStages(input);
+  if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
     if (input.profile !== "iupac-1979-legacy" || !model.steps.length) return {...model,initialLimitation};
@@ -633,11 +636,9 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   const [previous] = steps.splice(index,1);
   // Specialized adapters retain their richer family-specific construction until
   // their plans can consume the common decision directly.
-  const first = initial ?? previous;
-  const selectedTarget = unionTarget(first.number,[first.target!,{stepNumber:first.number,atomIds:decision.atomIds,
-    bondIds:decision.bondIds,locants:selected.numbering}]);
-  steps.unshift({...first,target:selectedTarget,explanation:initial ? `${previous.explanation} ${first.explanation}` : first.explanation,
-    advancedExplanation:[previous.advancedExplanation,initial ? undefined : decision.explanation[input.language]].filter(Boolean).join(" "),
+  const first = previous;
+  steps.unshift({...first,
+    advancedExplanation:[previous.advancedExplanation,decision.explanation[input.language]].filter(Boolean).join(" "),
     decisionIds:[...first.decisionIds ?? [],decision.id]});
   // Fragment keys contain the step number, so migrate them together with targets.
   for (const [i,step] of steps.entries()) {
@@ -787,7 +788,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
     ];
     const functionalStep = plans.find(step => step.id === "steroid-functions");
     if (functionalStep) functionalStep.detailDecisionIds = attachmentDetails.map(d => d.id);
-    const model = renderCommonPedagogyModel({ decisions, plan: plans, derivation, graph, language, activeName: input.activeName,
+    const model = renderCommonPedagogyModel({ decisions, plan: plans, derivation, graph, language, activeName: input.activeName, profile:input.profile,
       extras: [testosteroneCore, betaBondControl].filter((item):item is NameComponent=>Boolean(item)) });
     if (model.steps.length) return model;
   }

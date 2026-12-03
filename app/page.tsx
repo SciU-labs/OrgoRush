@@ -9915,13 +9915,25 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       fragments: reasoningNameFragments[step.number], fragmentTargets: reasoningVisualReferences.fragments,
       componentIds: [], componentKind: undefined, source: "local" as const }));
   const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : "parent";
-  if (localInitialDecision && localSteps[0] && localizedReasoningSteps[0]?.nameRole === localRole) {
-    const original=localSteps[0];
+  if (localInitialDecision) {
+    const index=localizedReasoningSteps.findIndex(step=>step.nameRole===localRole);
+    const original=index>=0 ? localSteps[index] : undefined;
+    const number=original?.number ?? "00";
+    const title=original?.title ?? (localRole==="function" ? (language==="en"?"Principal functional group":"Grupo funcional principal")
+      : (language==="en"?"Parent structure":"Estructura principal"));
     const [rendered]=renderPedagogicalDecisionPlan([localInitialDecision],[{id:"initial.local",decisionIds:[localInitialDecision.id],componentIds:[],
-      title:{en:original.title,es:original.title}}],language);
-    if (rendered) localSteps[0]={...original,explanation:`${original.explanation} ${rendered.explanation}`,
-      decisionIds:rendered.decisionIds,target:{stepNumber:original.number,atomIds:localInitialDecision.atomIds,
-        bondIds:localInitialDecision.bondIds,locants:[]}};
+      title:{en:title,es:title}}],language);
+    if (rendered) {
+      const target=original?.target;
+      const step:PriorityReasoningStep={...original,number,title,explanation:original?.explanation ?? rendered.explanation,
+        advancedExplanation:original?.advancedExplanation,
+        source:"local",componentIds:original?.componentIds ?? [],fragmentTargets:original?.fragmentTargets ?? {},
+        decisionIds:[...original?.decisionIds ?? [],...rendered.decisionIds],
+        target:target ?? {stepNumber:number,atomIds:localInitialDecision.atomIds,
+          bondIds:localInitialDecision.bondIds,locants:[]}};
+      if(index>=0)localSteps.splice(index,1);
+      localSteps.unshift(step);
+    }
   }
   const displayedReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning?.steps ?? structuralPriorityReasoning?.steps ?? localSteps;
   const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(localizedReasoningSteps)}|${JSON.stringify(reasoningVisualReferences)}|${JSON.stringify(validatedDerivation)}`;

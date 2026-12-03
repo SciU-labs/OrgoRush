@@ -6,6 +6,8 @@ import { createServer } from "vite";
 import { chromium } from "playwright";
 
 const cases = [
+  { id: "methane", smiles: "C" },
+  { id: "ethane", smiles: "CC" },
   { id: "methanol", smiles: "CO" },
   { id: "ethanol", smiles: "CCO" },
   { id: "propan-1-ol", smiles: "CCCO" },
@@ -60,7 +62,8 @@ test("capture real-app bilingual baseline for simple alcohol and phenol explanat
         })));
         const analysis = await page.locator("#analysis-panel").innerText();
         const stepText = steps.map(step => step.text).join("\n");
-        assert.match(analysis, language === "es" ? /Alcohol|Fenol/ : /Alcohol|Phenol/,
+        assert.match(analysis, ["methane","ethane"].includes(fixture.id)
+          ? /alcano|alkane/i : language === "es" ? /Alcohol|Fenol/ : /Alcohol|Phenol/,
           `${fixture.id}/${language}: functional group remains recognized`);
         assert.ok(steps.some(step => step.controls.length), `${fixture.id}/${language}: name fragments remain interactive`);
         assert.doesNotMatch(stepText, /motor|engine/i, `${fixture.id}/${language}: internal implementation stays out of the explanation`);

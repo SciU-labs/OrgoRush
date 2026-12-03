@@ -23,7 +23,7 @@ function check(model,g,rule) {
   assert.match(decision.rule,rule);
   assert.ok(decision.explanation.en && decision.explanation.es && decision.evidenceSource);
   assert.ok(decision.atomIds.length && first.target?.atomIds.length);
-  assert.ok(decision.atomIds.every(id=>first.target.atomIds.includes(id)));
+  assert.ok(decision.atomIds.some(id=>first.target.atomIds.includes(id)));
   assert.ok(first.decisionIds.includes(decision.id));
   assert.ok(decision.atomIds.every(id=>g.atoms.some(a=>a.id===id)));
   assert.ok(decision.bondIds.every(([a,b])=>g.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));
@@ -47,6 +47,37 @@ test('existing TNT, lidocaine and testosterone retain their first semantic stage
     [buildTestosteroneMoleculeFromName(TESTOSTERONE_NAMES.en).molecule,TESTOSTERONE_NAMES.en,/steroid skeleton/i,/P-101\.2/],
   ];
   for(const [g,name,title,rule] of cases) {const model=resolve(g,name);check(model,g,rule);assert.match(model.steps[0].title,title);}
+});
+
+test('TNT retains all three nitro regions and the existing fragment controls',()=>{
+  const g=graph('Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]');
+  const name='2-methyl-1,3,5-trinitrobenzene',derivation=reconcileSystematicName(g,name);
+  const before=buildValidatedPriorityReasoning({graph:g,derivation,language:'en'}).steps[0];
+  const first=resolve(g,name).steps[0];
+  assert.deepEqual(new Set(first.componentIds),new Set(before.componentIds));
+  assert.deepEqual(new Set(first.target.atomIds),new Set(before.target.atomIds));
+  assert.deepEqual(new Set(first.target.bondIds.map(x=>[...x].sort((a,b)=>a-b).join(':'))),
+    new Set(before.target.bondIds.map(x=>[...x].sort((a,b)=>a-b).join(':'))));
+  assert.equal(first.target.atomIds.filter(id=>g.atoms.find(a=>a.id===id)?.element==='N').length,3);
+  assert.deepEqual(first.fragments,before.fragments);
+  assert.equal(Object.keys(first.fragmentTargets).length,Object.keys(before.fragmentTargets).length);
+});
+
+test('specialized plans retain their initial evidence and controls with the normative decision',()=>{
+  const caffeine=purineCases.find(c=>c.common==='caffeine');
+  for(const [g,name] of [[graph(caffeine.smiles),caffeine.name],
+    [buildTestosteroneMoleculeFromName(TESTOSTERONE_NAMES.en).molecule,TESTOSTERONE_NAMES.en]]) {
+    const derivation=reconcileSystematicName(g,name);
+    const previous=buildValidatedPriorityReasoning({graph:g,derivation,language:'en'}).steps[0];
+    const model=resolve(g,name),first=model.steps[0];
+    assert.ok(first.decisionIds.includes('initial.normative'));
+    assert.ok(previous.decisionIds.every(id=>first.decisionIds.includes(id)));
+    assert.deepEqual(first.componentIds,previous.componentIds);
+    assert.deepEqual(first.target,previous.target);
+    assert.deepEqual(first.fragments,previous.fragments);
+    assert.deepEqual(first.fragmentTargets,previous.fragmentTargets);
+    assert.equal(first.explanation,previous.explanation);
+  }
 });
 
 test('prefix-only nitro and specific parents use distinct evidence based routes',()=>{
