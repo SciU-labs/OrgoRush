@@ -24,9 +24,10 @@ test("purine carbonyl explanation preserves heterocyclic context",()=>{
   const graph=moleculeFromSmiles(sample.smiles).molecule,derivation=reconcileSystematicName(graph,sample.name);
   const adaptation=adaptPurineEvidence(graph,derivation);
   const oxo=adaptation.decisions.find(d=>d.id==="purine.oxo");
-  assert.match(oxo.why.en,/2, 6/);
-  assert.match(oxo.why.en,/does not establish a ketone/);
+  assert.deepEqual(oxo.locants,[2,6]);
+  assert.match(oxo.explanation.en,/Each carbonyl carbon remains in the fused ring system/);
   const altered=structuredClone(graph);
   altered.bonds=altered.bonds.filter(([a,b,order])=>!(order===2 && oxo.atomIds.includes(a)&&oxo.atomIds.includes(b)));
-  assert.equal(adaptPurineEvidence(altered,derivation).decisions.find(d=>d.id==="purine.oxo").why,undefined);
+  const stale = adaptPurineEvidence(altered,derivation);
+  assert.ok(!stale?.decisions.some(d=>["purine.oxo","purine.assembly"].includes(d.id)));
 });
