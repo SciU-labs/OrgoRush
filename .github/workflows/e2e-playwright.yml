@@ -28,6 +28,12 @@ jobs:
       - run: npm ci
       - name: Instalar Chromium headless y dependencias
         run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Verificar primera etapa normativa
+        run: node --test --test-concurrency=1 tests/normative-first-stage.test.mjs tests/normative-local-real-analysis.test.mjs
+      - name: Verificar explicaciones básicas en Chromium
+        env:
+          PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
+        run: node --test tests/e2e/pedagogical-clarity-basic-names.e2e.mjs
       - name: Ejecutar E2E determinista
         run: npm run test:derivation:e2e
       - name: Ejecutar E2E determinista de purinas
@@ -40,9 +46,7 @@ jobs:
       - name: Ejecutar regresiones pedagógicas existentes
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
-        run: node --test --test-concurrency=1 tests/e2e/pedagogical-clarity-basic-names.e2e.mjs tests/e2e/complex-nitrogen-reasoning.e2e.mjs tests/e2e/testosterone-phase5c.e2e.mjs
-      - name: Verificar primera etapa normativa
-        run: node --test --test-concurrency=1 tests/normative-first-stage.test.mjs tests/normative-local-real-analysis.test.mjs
+        run: node --test --test-concurrency=1 tests/e2e/complex-nitrogen-reasoning.e2e.mjs tests/e2e/testosterone-phase5c.e2e.mjs
       - name: Guardar evidencias de fallo
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

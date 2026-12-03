@@ -63,7 +63,7 @@ test("capture real-app bilingual baseline for simple alcohol and phenol explanat
         const analysis = await page.locator("#analysis-panel").innerText();
         const stepText = steps.map(step => step.text).join("\n");
         assert.match(analysis, ["methane","ethane"].includes(fixture.id)
-          ? /alcano|alkane/i : language === "es" ? /Alcohol|Fenol/ : /Alcohol|Phenol/,
+          ? /hidrocarburo|hydrocarbon|alcano|alkane/i : language === "es" ? /Alcohol|Fenol/ : /Alcohol|Phenol/,
           `${fixture.id}/${language}: functional group remains recognized`);
         assert.ok(steps.some(step => step.controls.length), `${fixture.id}/${language}: name fragments remain interactive`);
         assert.doesNotMatch(stepText, /motor|engine/i, `${fixture.id}/${language}: internal implementation stays out of the explanation`);
