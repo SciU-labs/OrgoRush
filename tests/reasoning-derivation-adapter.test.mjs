@@ -778,7 +778,7 @@ test('structural ring labels follow graph aromaticity rather than label text',()
     const converted=moleculeFromSmiles(smiles); assert.ok(converted.ok);
     const graph=converted.molecule, derivation=deriveStructuralComponents(graph,'');
     for(const language of ['es','en']) {
-      const model=buildStructuralPriorityReasoning({derivation,language,graph});
+      const model=buildStructuralPriorityReasoning({derivation,language});
       const rings=model.steps.filter(step=>step.componentKind==='ringSystem');
       assert.ok(rings.length,smiles);
       const text=rings.map(step=>step.title+' '+step.explanation).join(' ');

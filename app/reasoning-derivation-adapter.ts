@@ -1934,7 +1934,8 @@ function studentStructuralLabel(component: StructuralComponent, language: AppLan
     return language === "en" ? component.displayLabel ?? "Aromatic ring substituent"
       : component.displayLabelEs ?? "Sustituyente del anillo aromático";
   if (component.kind === "ringSystem") {
-    const aromatic = (graph?.rings ?? []).some(ring => ring.kind === "aromatic"
+    if (component.ringBenzene) return structuralFragmentLabel(component, language);
+    const aromatic = component.ringAromatic ?? (graph?.rings ?? []).some(ring => ring.kind === "aromatic"
       && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id)));
     return language === "en" ? aromatic ? "Aromatic ring" : "Ring system"
       : aromatic ? "Anillo aromático" : "Sistema de anillos";
@@ -2003,12 +2004,12 @@ function studentStructuralExplanation(component: StructuralComponent, language: 
           : /attached through O/i.test(raw) ? "The benzene ring connects to the rest of the structure through an ether oxygen (C–O)."
           : /direct C–C attachment/i.test(raw) ? "A direct C–C bond connects the benzene ring to the rest of the structure."
           : /C–O attachment/i.test(raw) ? "The ring connects to the rest of the structure through a C–O bond."
-          : (graph?.rings ?? []).some(ring => ring.kind === "aromatic" && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id))) ? "This is an aromatic ring." : "These atoms form a ring system."
+          : (component.ringAromatic ?? (graph?.rings ?? []).some(ring => ring.kind === "aromatic" && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id)))) ? "This is an aromatic ring." : "These atoms form a ring system."
         : external ? `El anillo presenta enlaces externos ${external}; los pares de elementos muestran las distintas conexiones.`
           : /unido por O/i.test(raw) ? "El anillo bencénico se conecta con el resto de la estructura mediante un oxígeno éter (C–O)."
           : /unión directa C–C/i.test(raw) ? "Un enlace C–C directo conecta el anillo bencénico con el resto de la estructura."
           : /unión C–O/i.test(raw) ? "El anillo se conecta con el resto de la estructura mediante un enlace C–O."
-          : (graph?.rings ?? []).some(ring => ring.kind === "aromatic" && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id))) ? "Este es un anillo aromático." : "Estos átomos forman un sistema de anillos.";
+          : (component.ringAromatic ?? (graph?.rings ?? []).some(ring => ring.kind === "aromatic" && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id)))) ? "Este es un anillo aromático." : "Estos átomos forman un sistema de anillos.";
       break;
     }
     case "candidate carbon skeleton": explanation = en

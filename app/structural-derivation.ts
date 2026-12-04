@@ -8,6 +8,8 @@ import { deriveLocalAromaticNomenclature, type LocalAromaticNomenclature, type L
 import type { ParentSelectionEvidence } from "./reasoning-parent-selection.ts";
 
 export type StructuralComponent = {
+  ringAromatic?: boolean;
+  ringBenzene?: boolean;
   id: string;
   kind: "carboxylicAcid" | "ester" | "amide" | "carbonyl" | "hydroxyl" | "ringSystem" | "stereo" | "N-bound methyl"
     | "phenoxy fragment" | "substituted phenoxy fragment" | "methoxy fragment"
@@ -349,6 +351,8 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
       const etherO = attachments.find(edge => edge.order === 1 && edge.ringElement === "C" && edge.outerElement === "O"
         && neighbors(edge.outerAtom).some(next => next.id !== edge.ringAtom && next.order === 1 && (atom(next.id).element ?? "C") === "C"));
       const benzene = aromatic && allCarbon && region.size === 6;
+      component.ringAromatic = aromatic;
+      component.ringBenzene = benzene;
       component.displayLabel = benzene
         ? externalBondTypes.length ? `Benzene ring · external bonds ${externalBondTypes.join(", ")}` : "Benzene ring · six carbon atoms"
         : simpleCycle ? `${aromatic ? "Aromatic" : "Nonaromatic"} ${region.size}-membered ring` : `Connected ring system · ${cycleCount} independent cycles`;
