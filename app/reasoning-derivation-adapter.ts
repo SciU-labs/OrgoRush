@@ -16,7 +16,7 @@ import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions } from 
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
 import { deriveSteroidPedagogicalDecisions } from "./steroid-pedagogy-engine.ts";
-import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, type PedagogicalCoverageDiagnostic, type PedagogicalDecision, type PedagogicalStepPlan } from "./pedagogical-decision-model.ts";
+import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalCoverageDiagnostic, type PedagogicalDecision, type PedagogicalStepPlan } from "./pedagogical-decision-model.ts";
 import { adaptDecalinEvidence, adaptNaphthaleneEvidence } from "./fused-ring-pedagogy-adapters.ts";
 import { adaptPurineEvidence } from "./purine-pedagogy-adapter.ts";
 import { nestedAromaticAttachmentDecisions, numberedAttachmentDecisions } from "./numbered-attachment-decisions.ts";
@@ -588,11 +588,11 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
     : isFunction ? "P-15; P-59.1.1–P-59.1.2; P-41; P-43"
     : isNitro || isHalogen ? "P-59.1.9; Table 5.1" : "P-59.1.3; P-44";
   const explanation = special ? {
-    en:"The verified specific parent provides the starting point for this explanation. The normative procedure also considers the nomenclature type and any principal characteristic group; teaching the parent first is a presentation choice.",
-    es:"El padre específico verificado proporciona el punto de partida de esta explicación. El procedimiento normativo también considera el tipo de nomenclatura y el eventual grupo característico principal; presentar primero el padre es una decisión pedagógica.",
+    en:"The specific parent identifies the structure used for this name.",
+    es:"El padre específico identifica la estructura utilizada para este nombre.",
   } : isFunction ? {
-    en:"The reconciled characteristic group is expressed in this name as the principal function. The applicable nomenclature type and the seniority of characteristic groups precede parent selection in P-59.1.",
-    es:"El grupo característico conciliado se expresa en este nombre como función principal. En P-59.1, el tipo de nomenclatura aplicable y la prioridad de los grupos característicos preceden a la selección parental.",
+    en:"The characteristic group is expressed as the principal function.",
+    es:"El grupo característico se expresa como función principal.",
   } : isNitro ? {
     en:"The mapped N bonded to two O atoms identifies a nitro group. In substitutive nomenclature nitro is cited as a prefix; this name has no principal characteristic suffix.",
     es:"El N asignado unido a dos átomos de O identifica un grupo nitro. En nomenclatura sustitutiva, nitro se cita como prefijo; este nombre no tiene sufijo característico principal.",
@@ -600,8 +600,8 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
     en:"The mapped halogen is bonded to the parent. In substitutive nomenclature it is cited as a prefix; this name has no principal characteristic suffix.",
     es:"El halógeno asignado está unido al padre. En nomenclatura sustitutiva se cita como prefijo; este nombre no tiene sufijo característico principal.",
   } : {
-    en:"The reconciled parent supplies the starting point for this explanation when no principal characteristic suffix is established. Its selection uses the applicable parent criteria.",
-    es:"El padre conciliado proporciona el punto de partida de esta explicación cuando no se ha establecido un sufijo característico principal. Su selección utiliza los criterios parentales aplicables.",
+    en:"The parent structure is identified when no principal characteristic suffix is established.",
+    es:"Se identifica la estructura principal cuando no se ha establecido un sufijo característico principal.",
   };
   const decision: PedagogicalDecision = {id:"initial.normative",kind:isFunction?"functional-priority":isNitro||isHalogen?"substituent-recognition":"parent-selection",
     family:"reconciled-initial-stage",rule,evidenceSource:"FULL reconciled component and molecular graph; pedagogical presentation policy",
@@ -614,47 +614,26 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
  * The choice of which established fact to teach first is a presentation policy. */
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
   const selection = selectValidatedInitialDecision(input);
-  const model = buildValidatedPriorityReasoningStages(input);
+  const model = buildValidatedPriorityReasoningStages(input, selection);
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
-    if (input.profile !== "iupac-1979-legacy" || !model.steps.length) return {...model,initialLimitation};
-    const note = input.language === "en" ? "A 1979-specific normative justification for the initial stage is not available."
-      : "No se dispone de una justificación normativa específica de 1979 para la etapa inicial.";
-    return {...model,initialLimitation,steps:model.steps.map((step,index)=>index ? step : {...step,
-      advancedExplanation:[step.advancedExplanation,note].filter(Boolean).join(" ")})};
+    return {...model,initialLimitation,steps:model.steps};
   }
-  const {decision,selected,special} = selection;
-  if (!decision || !selected) return {...model,initialLimitation:selection.initialLimitation};
+  const {decision,selected} = selection;
+  if (!decision || !selected) return {...model,initialLimitation:selection.initialLimitation,
+    steps:model.steps};
   if (model.steps[0]?.decisionIds?.includes("steroid.common-identity"))
     return {...model,initialLimitation:"retained-common-name-initial-rule-unavailable"};
-  const index = model.steps.findIndex(step => step.componentIds.includes(selected.id)
-    || special && step.target && selected.atomIds.every(id => step.target!.atomIds.includes(id)));
-  if (index < 0 || !model.steps[index].target?.atomIds.length)
+  const first = model.steps[0];
+  if (!first?.componentIds.includes(selected.id) || !first.target?.atomIds.length)
     return {...model,initialLimitation:"initial-visual-target-unavailable"};
-  const steps = [...model.steps];
-  const [previous] = steps.splice(index,1);
-  // Specialized adapters retain their richer family-specific construction until
-  // their plans can consume the common decision directly.
-  const first = previous;
-  steps.unshift({...first,
-    advancedExplanation:[previous.advancedExplanation,decision.explanation[input.language]].filter(Boolean).join(" "),
-    decisionIds:[...first.decisionIds ?? [],decision.id]});
-  // Fragment keys contain the step number, so migrate them together with targets.
-  for (const [i,step] of steps.entries()) {
-    const number = step.number.length > 1 ? String(i+1).padStart(step.number.length,"0") : String(i+1);
-    const fragmentTargets: Record<string,ReasoningVisualTarget> = {};
-    for (const [key,target] of Object.entries(step.fragmentTargets)) {
-      let newKey = key;
-      try { const parts = JSON.parse(key); if (Array.isArray(parts)) {parts[0]=number; newKey=JSON.stringify(parts);} } catch { /* nonstandard keys stay unchanged */ }
-      fragmentTargets[newKey] = {...target,stepNumber:number,fragmentId:newKey};
-    }
-    steps[i] = {...step,number,fragmentTargets,...step.target?{target:{...step.target,stepNumber:number}}:{}};
-  }
-  return {...model,steps,initialDecision:decision};
+  first.decisionIds = [...first.decisionIds ?? [],decision.id];
+  first.advancedExplanation = initialDecisionRationale(decision,input.language,first.advancedExplanation);
+  return {...model,initialDecision:decision};
 }
 
-function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): PriorityReasoningModel {
+function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, initial: ReturnType<typeof selectValidatedInitialDecision>): PriorityReasoningModel {
   const { derivation, graph, language } = input, byId = new Map(derivation.components.map(component => [component.id, component]));
   const parent = byId.get("parent") ?? derivation.components.find(component => component.role === "parent");
   const carbohydrate = derivation.parentSystem === "carbohydrate";
@@ -827,8 +806,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
           :"El doble enlace une C4 y C5. Su localizador es 4, el extremo de menor número, por lo que la insaturación se expresa como -4-en- en androst-4-en-. En esta estructura C5 es trigonal y no lleva descriptor tetraédrico 5α/5β.",
         components:[byId.get("testosterone-unsaturation-4")].filter((item):item is NameComponent=>Boolean(item)),derivation,language,graph}),
       makeStep({number:"4",title:language==="en"?"Identify the functional groups and their priority":"Identificar los grupos funcionales y su prioridad",
-        explanation:language==="en"?"C3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -3-one and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix."
-          :"C3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -3-ona y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona.",
+        explanation:language==="en"?"C3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -one with locant 3 and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix."
+          :"C3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -ona con el localizador 3 y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona.",
         components:[byId.get("testosterone-carbonyl-3"),byId.get("testosterone-hydroxy-17")].filter((item):item is NameComponent=>Boolean(item)),derivation,language,graph}),
       makeStep({number:"5",title:language==="en"?"Check the stereochemistry":"Comprobar la estereoquímica",
         explanation:language==="en"?"In the conventional steroid projection, β is the face assigned to groups above the reference plane and α to the opposite face. The graph’s C17 tetrahedral configuration matches the independently audited testosterone reference, as do the other five specified tetrahedral centres; that reference places C17–OH on the β face. This is not inferred from a rotated 2D drawing or equated with R/S."
@@ -967,6 +946,14 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
   const descendants = derivation.components.filter(component => !stereoComponents.includes(component) && (component.role === "prefix"
     || component.role === "substituent" && component.parentId && component.parentId !== "parent"));
   const stages: Omit<Parameters<typeof makeStep>[0], "number" | "derivation" | "language" | "graph">[] = [];
+  let initialStageAdded = false;
+  const addStage = (stage: typeof stages[number]) => {
+    if (!initialStageAdded && initial.decision && initial.selected && !initial.special
+      && stage.components.some(component => component.id === initial.selected!.id)) {
+      stages.unshift(stage);
+      initialStageAdded = true;
+    } else stages.push(stage);
+  };
   if (suffix) {
     const elements = new Map(graph.atoms.map(atom => [atom.id, atom.element ?? "C"]));
     const characteristicBonds = graph.bonds.filter(([a,b])=>suffix.atomIds.includes(a)&&suffix.atomIds.includes(b));
@@ -1011,7 +998,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
           : "El nombre del éster cita el grupo procedente del alcohol antes del alcanoato derivado del ácido."
       : language==="en"?`The principal functional group is ${groupNames.en[derivation.principalGroup]} and it is expressed by its characteristic suffix.`
         : `La función principal es ${groupNames.es[derivation.principalGroup]} y se expresa mediante su sufijo característico.`;
-    stages.push({ title: language === "en" ? "Principal functional group" : "Grupo funcional principal",
+    addStage({ title: language === "en" ? "Principal functional group" : "Grupo funcional principal",
       explanation: functionalExplanation+priorityDetail+amineClassDetail,
       components: [suffix, ...derivation.components.filter(c=>c.role==="suffix" && c.parentId===suffix.id)] });
   }
@@ -1020,7 +1007,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
       && component.atomIds.some(id => graph.atoms.find(atom => atom.id === id)?.element === "N"
         && component.atomIds.filter(other => graph.atoms.find(atom => atom.id === other)?.element === "O"
           && graph.bonds.some(([a,b]) => a === id && b === other || a === other && b === id)).length === 2));
-    if (nitro.length) stages.push({title:language === "en" ? "Function expressed as a prefix" : "Función expresada como prefijo",
+    if (nitro.length) addStage({title:language === "en" ? "Function expressed as a prefix" : "Función expresada como prefijo",
       explanation:language === "en" ? "The nitro functional group is cited as a prefix; this name has no principal characteristic group expressed by a suffix."
         : "El grupo funcional nitro se cita como prefijo; este nombre no tiene un grupo característico principal expresado mediante sufijo.",
       components:nitro});
@@ -1094,7 +1081,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
     const fusedRingControls=derivation.evidence?.construction==="fused-tricyclic-arene"
       ?derivation.components.filter(component=>component.id.startsWith("fused-ring:")||component.id==="fusion-bonds"||component.id==="fusion-atoms")
       :[];
-    stages.push({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,
+    addStage({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,
       components: [parent, ...fusedRingControls, ...(carbohydrate && byId.get("sugar-ring") ? [byId.get("sugar-ring")!] : [])] });
   }
   const heteroatomSubstituents=roots.filter(component=>component.locant==="N"||component.attachmentScope==="amide-nitrogen");
@@ -1194,10 +1181,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
     return [desc];
   }):[];
   const finalNumberExplanation=nestedNumberDetails.length?[detailedNumberExplanation,...nestedNumberDetails].join(" "):detailedNumberExplanation;
-  if (numberComponents.length) stages.push({ title: language === "en" ? "Numbering" : "Numeración",
+  if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",
     explanation:finalNumberExplanation, components: numberComponents });
   const unsaturations=derivation.components.filter(component=>component.role==="unsaturation");
-  if(unsaturations.length)stages.push({title:language==="en"?"Unsaturation":"Insaturaciones",
+  if(unsaturations.length)addStage({title:language==="en"?"Unsaturation":"Insaturaciones",
     explanation:unsaturations.map(c=>language==="es"?c.explanationEs??c.explanation:c.explanation).join(" "),components:unsaturations});
   const assigned = new Set([parent?.id, suffix?.id, ...numberComponents.map(component => component.id),
     ...roots.map(component => component.id), ...descendants.map(component => component.id),
@@ -1238,7 +1225,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
           ?`At parent C${locant??"?"}, the ${core?.atomIds.length??""}-carbon ${localizedCitationName(chain,language)} substituent bears ${parts.join(" and ")}.${nitrogenDetail}`
           :`En C${locant??"?"} de la estructura principal, el sustituyente ${localizedCitationName(chain,language)} de ${core?.atomIds.length??""} carbonos lleva ${parts.join(" y ")}.${nitrogenDetail}`;
       });
-      stages.push({title:language==="en"?"Substituents and locants":"Sustituyentes y localizadores",
+      addStage({title:language==="en"?"Substituents and locants":"Sustituyentes y localizadores",
         explanation:explanations.join(" "),components:substituents});
     } else {
     // Root explanations summarize nested details for substituted alkanamides;
@@ -1334,7 +1321,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
         }
       }
     }
-    paragraphs.forEach((paragraph,index)=>stages.push({
+    paragraphs.forEach((paragraph,index)=>addStage({
       title:index===0?(language==="en"?"Substituents and locants":"Sustituyentes y localizadores")
         :paragraph.components.some(component=>groupedOccurrences.has(component.id))
           ?(language==="en"?"Separate substituents":"Sustituyentes independientes")
@@ -1396,10 +1383,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
   const displayedAlphabeticalOrder=language==="es"&&localizedAlphabeticalOrder?{...localizedAlphabeticalOrder,
     fragment:localizedCitations.join(" → ")}:alphabeticalOrder;
   if (alphabeticalOrder && [...peerCounts.values()].some(count => count > 1))
-    stages.push({ title: language === "en" ? "Alphabetical order" : "Orden alfabético",
+    addStage({ title: language === "en" ? "Alphabetical order" : "Orden alfabético",
       explanation: alphabeticSummary??alphabeticalOrder.paragraphs.join(" "), components: directPeers, alphabeticalOrder:displayedAlphabeticalOrder });
   if (stereoComponents.length || getPotentialTetrahedralStereoCenterIds(graph).length)
-    stages.push({ title: language === "en" ? "Stereochemistry" : "Estereoquímica",
+    addStage({ title: language === "en" ? "Stereochemistry" : "Estereoquímica",
       explanation: language === "en" ? "CIP priorities and only specified configurations are shown."
         : "Se muestran las prioridades CIP y únicamente las configuraciones especificadas.", components: stereoComponents });
   const literalActiveName = (derivation.evidence?.language ?? parent?.language) === language
@@ -1411,7 +1398,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): 
       : language==="en" && esterAlcohol.start<parent.start
         ? " The alcohol-derived group is cited before the acid-derived parent."
         : "" : "";
-  if (parent && literalActiveName) stages.push({title:language==="en"?"Constructing the name":"Construcción del nombre",
+  if (parent && literalActiveName) addStage({title:language==="en"?"Constructing the name":"Construcción del nombre",
     explanation:language==="en" ? `Combine the locants and prefixes with the parent${suffix?" and its characteristic suffix":"; no principal suffix is used"} to obtain ${derivation.name}.`
       +esterOrder : `Se combinan los localizadores y prefijos con la estructura principal${suffix?" y su sufijo característico":"; no se utiliza sufijo principal"} para obtener ${derivation.name}.`+esterOrder,
     components:[]});

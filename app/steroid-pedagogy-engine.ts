@@ -127,15 +127,15 @@ export function deriveSteroidPedagogicalDecisions(evidence: SteroidPedagogicalEv
     evidence: { atomIds: ketones.flatMap(item => item.atomIds), bondIds: ketones.flatMap(item => item.bondIds), locants: ketones.map(item => item.locant) },
     rule: "steroid-ketone-suffix", result: ketones.length > 1 ? "dione" : "one",
     explanation: { en: ketones.length === 1 && hydroxylAt(17, evidence.functions) && ketones[0]!.locant === 3
-      ? "C3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -3-one and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix."
+      ? "C3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -one with locant 3 and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix."
       : ketones.length > 1
-      ? `Ketones occur at C${ketones.map(item => item.locant).join(" and C")}; the multiplicative suffix di- records two ketone groups as -${ketones.map(item => item.locant).join(",")}-dione.`
-      : `The ketone at C${ketones[0]!.locant} supplies the suffix -${ketones[0]!.locant}-one.`,
+      ? `Ketones occur at C${ketones.map(item => item.locant).join(" and C")}; the multiplicative element di- records two ketone groups in the suffix -dione, with locants ${ketones.map(item => item.locant).join(",")}.`
+      : `The ketone at C${ketones[0]!.locant} supplies the suffix -one with locant ${ketones[0]!.locant}.`,
       es: ketones.length === 1 && hydroxylAt(17, evidence.functions) && ketones[0]!.locant === 3
-        ? "C3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -3-ona y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona."
+        ? "C3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -ona con el localizador 3 y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona."
         : ketones.length > 1
-        ? `Hay cetonas en C${ketones.map(item => item.locant).join(" y C")}; el prefijo multiplicativo di- expresa las dos funciones como -${ketones.map(item => item.locant).join(",")}-diona.`
-        : `La cetona de C${ketones[0]!.locant} aporta el sufijo -${ketones[0]!.locant}-ona.` },
+        ? `Hay cetonas en C${ketones.map(item => item.locant).join(" y C")}; el elemento multiplicativo di- expresa las dos funciones en el sufijo -diona, con los localizadores ${ketones.map(item => item.locant).join(",")}.`
+        : `La cetona de C${ketones[0]!.locant} aporta el sufijo -ona con el localizador ${ketones[0]!.locant}.` },
     nameFragments: [evidence.name], dependsOn: ["steroid.numbering"] }));
   if (hydroxyls.length) decisions.push(add({ id: "steroid.hydroxyls", kind: ketones.length ? "subordinate-functional-group" : "principal-functional-group",
     evidence: { atomIds: hydroxyls.flatMap(item => item.atomIds), bondIds: hydroxyls.flatMap(item => item.bondIds), locants: hydroxyls.map(item => item.locant) },

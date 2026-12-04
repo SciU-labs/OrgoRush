@@ -23,7 +23,17 @@ function check(model,g,rule) {
   assert.match(decision.rule,rule);
   assert.ok(decision.explanation.en && decision.explanation.es && decision.evidenceSource);
   assert.ok(decision.atomIds.length && first.target?.atomIds.length);
-  assert.ok(decision.atomIds.some(id=>first.target.atomIds.includes(id)));
+  // Some prefix controls intentionally omit the parent attachment atom. Every
+  // omitted atom must be an endpoint of an evidenced boundary bond.
+  assert.ok(decision.atomIds.every(id=>first.target.atomIds.includes(id) || decision.bondIds.some(([a,b])=>
+    a===id && first.target.atomIds.includes(b) || b===id && first.target.atomIds.includes(a))));
+  for (const [a,b] of decision.bondIds) {
+    assert.ok(first.target.atomIds.includes(a) || first.target.atomIds.includes(b));
+    if (first.target.atomIds.includes(a) && first.target.atomIds.includes(b))
+      assert.ok(first.target.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x));
+  }
+  assert.match(first.advancedExplanation, /IUPAC/);
+  assert.ok(first.advancedExplanation.includes(decision.rule));
   assert.ok(first.decisionIds.includes(decision.id));
   assert.ok(decision.atomIds.every(id=>g.atoms.some(a=>a.id===id)));
   assert.ok(decision.bondIds.every(([a,b])=>g.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));
@@ -145,5 +155,30 @@ test('local acyclic evidence selects profile-specific alcohol and alkane rules w
       assert.deepEqual(new Set(d.atomIds),new Set(oxygen?[carbon,oxygen.id]:carbons));
       assert.match(d.evidenceSource,/not independently reconciled/);
     }
+  }
+});
+
+
+test('normative reference preserves existing chemical rationale in both languages',()=>{
+  const g=graph('CCN(CC)CC(=O)Nc1c(C)cccc1C');
+  const name='2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide';
+  const derivation=reconcileSystematicName(g,name);
+  for(const language of ['es','en']) {
+    const previous=buildValidatedPriorityReasoning({graph:g,derivation,language}).steps[0];
+    const current=resolve(g,name,language).steps[0];
+    assert.match(previous.advancedExplanation,language==='es'?/carbonilo.*nitrógeno/i:/carbonyl.*nitrogen/i);
+    assert.ok(current.advancedExplanation.includes(previous.advancedExplanation));
+    assert.ok(current.advancedExplanation.includes(current.decisionIds.includes('initial.normative') ? 'P-59.1' : 'not present'));
+  }
+});
+
+
+test('steroid explanations distinguish the ketone suffix from its locant',()=>{
+  const g=buildTestosteroneMoleculeFromName(TESTOSTERONE_NAMES.en).molecule;
+  for(const language of ['es','en']) {
+    const model=resolve(g,TESTOSTERONE_NAMES.en,language);
+    const text=model.steps.map(step=>step.explanation).join(' ');
+    assert.doesNotMatch(text,/(?:suffix|sufijo) -3-(?:one|ona)/i);
+    assert.match(text,language==='es'?/sufijo -ona con el localizador 3/:/suffix -one with locant 3/);
   }
 });
