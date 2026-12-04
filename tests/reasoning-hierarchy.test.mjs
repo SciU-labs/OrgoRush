@@ -6,6 +6,10 @@ import { createServer } from "vite";
 
 import { buildHydrocarbonFromIupacName } from "../app/name-to-molecule.ts";
 import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
+import { deriveReasoningNameFragments } from "../app/reasoning-name-fragments.ts";
+import { buildReasoningVisualReferences, reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
+import { buildReasoningNameLinkParts } from "../app/reasoning-name-links.ts";
+import { translateSpanishIupacToOpsin } from "../app/iupac-name-normalization.ts";
 
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 let server;
@@ -255,23 +259,62 @@ test("explains how a complex substituent is absorbed and reorganized", () => {
   assert.doesNotMatch(chainStep.explanation, /motor|nombre base resultante/i);
 });
 
-test("alcohol suffix clarification retains the locant multipliers in diols and triols", () => {
-  for (const [smiles, suffix, locants, count] of [
-    ["OCCO", /1,2-diol/i, /1,2/, 2],
-    ["OCC(O)CO", /1,2,3-triol/i, /1,2,3/, 3],
-  ]) {
+test("diols and triols distinguish suffix, multiplicity, locants and their complete interactive fragment", () => {
+  const cases = [
+    { smiles: "OCCO", suffix: "diol", multiplier: "di", locants: [1, 2], count: 2 },
+    { smiles: "OCC(O)CO", suffix: "triol", multiplier: "tri", locants: [1, 2, 3], count: 3 },
+  ];
+  const edgeKey = ([a, b]) => [a, b].sort((x, y) => x - y).join(":");
+  for (const { smiles, suffix, multiplier, locants, count } of cases) {
     const imported = moleculeFromSmiles(smiles);
     assert.equal(imported.ok, true, imported.ok ? undefined : imported.error);
-    const analysis = analyzeMolecule(imported.molecule);
-    assert.equal(analysis.functionalGroups.filter(({ kind }) => kind === "alcohol").length, count);
-    const spanish = buildIupacReasoningSteps(imported.molecule, analysis);
-    const english = buildEnglishReasoningSteps(spanish, imported.molecule, analysis);
-    const spanishFunction = spanish.find((step) => step.number === "01");
-    const englishFunction = english.find((step) => step.number === "01");
-    assert.match(spanishFunction.explanation, suffix);
-    assert.match(englishFunction.explanation, suffix);
-    assert.match(spanishFunction.explanation, locants);
-    assert.match(englishFunction.explanation, locants);
+    const molecule = imported.molecule;
+    const analysis = analyzeMolecule(molecule);
+    const groups = analysis.functionalGroups.filter(({ kind }) => kind === "alcohol");
+    assert.equal(groups.length, count);
+    assert.deepEqual(groups.map(group => analysis.numberedAtoms.get(group.carbonId)).sort((a,b) => a-b), locants);
+    const spanish = buildIupacReasoningSteps(molecule, analysis);
+    const english = buildEnglishReasoningSteps(spanish, molecule, analysis);
+    for (const [language, steps, displayedName] of [
+      ["es", spanish, analysis.name],
+      ["en", english, translateSpanishIupacToOpsin(analysis.name)],
+    ]) {
+      const first = steps.find(step => step.number === "01");
+      const numbering = steps.find(step => step.number === "03");
+      assert.ok(first.explanation.includes(language === "es" ? "sufijo «" + suffix + "»" : "suffix “" + suffix + "”"));
+      assert.doesNotMatch(first.explanation, /(?:sufijo|suffix) [«“]\d[^»”]*-(?:diol|triol)/i);
+      assert.deepEqual(numbering.numberingComparison.selectedLocants, locants);
+      for (const locant of locants) assert.match(numbering.explanation, new RegExp("C" + locant + "\\b"));
+      const fragments = deriveReasoningNameFragments({ analysis, displayedName, language, steps, canHighlight: true });
+      const fragment = fragments["01"];
+      const fullFragment = locants.join(",") + "-" + suffix;
+      assert.equal(fragment.text, fullFragment);
+      const writtenSuffix = fragment.text.split("-").at(-1);
+      const parts = /^(di|tri)(ol)$/.exec(writtenSuffix);
+      assert.ok(parts);
+      assert.equal(parts[1], multiplier);
+      assert.equal(parts[2], "ol");
+      assert.equal({di: 2, tri: 3}[parts[1]], groups.length);
+      assert.equal(displayedName.slice(fragment.start, fragment.start + fullFragment.length), fullFragment);
+      assert.equal(fragment.contributions.filter(item => item.group === "alcohol" && item.role === "suffix").length, count);
+      const links = buildReasoningNameLinkParts(displayedName, fragments, steps);
+      assert.equal(links.map(part => part.text).join(""), displayedName);
+      let offset = 0;
+      for (const part of links) {
+        const partStart = offset;
+        offset += part.text.length;
+        if (partStart < fragment.start + fullFragment.length && offset > fragment.start)
+          assert.ok(part.stepNumber === "01" || part.relatedStepNumbers?.includes("01"),
+            "each part of the complete fragment links to its functional step");
+      }
+      const references = buildReasoningVisualReferences({ molecule, analysis, steps, fragments, displayedName, enabled: true });
+      const target = references.fragments[reasoningFragmentId("01", fragment)];
+      assert.ok(target, displayedName + ": the complete fragment is interactive");
+      const expectedAtoms = new Set(groups.flatMap(group => group.atomIds));
+      assert.deepEqual(new Set(target.atomIds), expectedAtoms);
+      const expectedEdges = molecule.bonds.filter(([a,b]) => groups.some(group => group.atomIds.includes(a) && group.atomIds.includes(b)));
+      assert.deepEqual(new Set(target.bondIds.map(edgeKey)), new Set(expectedEdges.map(edgeKey)));
+    }
   }
 });
 
