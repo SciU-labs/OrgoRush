@@ -157,3 +157,28 @@ test('local acyclic evidence selects profile-specific alcohol and alkane rules w
     }
   }
 });
+
+
+test('normative reference preserves existing chemical rationale in both languages',()=>{
+  const g=graph('CCN(CC)CC(=O)Nc1c(C)cccc1C');
+  const name='2-(diethylamino)-N-(2,6-dimethylphenyl)acetamide';
+  const derivation=reconcileSystematicName(g,name);
+  for(const language of ['es','en']) {
+    const previous=buildValidatedPriorityReasoning({graph:g,derivation,language}).steps[0];
+    const current=resolve(g,name,language).steps[0];
+    assert.match(previous.advancedExplanation,language==='es'?/carbonilo.*nitrógeno/i:/carbonyl.*nitrogen/i);
+    assert.ok(current.advancedExplanation.includes(previous.advancedExplanation));
+    assert.ok(current.advancedExplanation.includes(current.decisionIds.includes('initial.normative') ? 'P-59.1' : 'not present'));
+  }
+});
+
+
+test('steroid explanations distinguish the ketone suffix from its locant',()=>{
+  const g=buildTestosteroneMoleculeFromName(TESTOSTERONE_NAMES.en).molecule;
+  for(const language of ['es','en']) {
+    const model=resolve(g,TESTOSTERONE_NAMES.en,language);
+    const text=model.steps.map(step=>step.explanation).join(' ');
+    assert.doesNotMatch(text,/(?:suffix|sufijo) -3-(?:one|ona)/i);
+    assert.match(text,language==='es'?/sufijo -ona con el localizador 3/:/suffix -one with locant 3/);
+  }
+});

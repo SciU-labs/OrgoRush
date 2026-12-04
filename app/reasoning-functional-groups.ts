@@ -153,7 +153,9 @@ export function functionalNameEvidence(
     if (parentSuffix && suffix && parentSuffix[2] === suffix[2]
       && (!suffix[1] || !locants || suffix[1] === locants)) {
       result.push({ text: suffix[0], start: bodyStart + suffix.index, kind: "function",
-        label: language === "en" ? "Principal functional group suffix" : "Sufijo del grupo funcional principal",
+        label: suffix[1]
+          ? language === "en" ? "Principal functional group locant and suffix" : "Localizador y sufijo del grupo funcional principal"
+          : language === "en" ? "Principal functional group suffix" : "Sufijo del grupo funcional principal",
         contributions: origins });
     } else if (!parentSuffix && /^[a-záéíóúüñ]+$/i.test(parent)) {
       const start = name.indexOf(parent);
@@ -255,7 +257,8 @@ export function functionalContributionReasoning(
         && analysis.functionalGroups.filter((group) => group.kind === "alcohol").length === 1;
       const contributionText = role === "function" && singleAlcohol
         ? "-ol"
-        : item.text;
+        : role === "function" ? matchFunctionalParentSuffix(item.text, analysis.primaryFunctionalGroup, language)?.[2] ?? item.text
+          : item.text;
       phrases.push(language === "en"
         ? `In this structure, ${structural} ${retained ? "is expressed in the retained parent name" : `contributes ${role === "function" ? "the suffix" : "the prefix"}`} “${contributionText}”.`
         : `En esta estructura, ${structural} ${retained ? "se expresa en el nombre retenido del padre" : `aporta ${role === "function" ? "el sufijo" : "el prefijo"}`} «${contributionText}».`);

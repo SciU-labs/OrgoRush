@@ -9926,7 +9926,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     if (rendered) {
       const target=original?.target;
       const step:PriorityReasoningStep={...original,number,title,explanation:original?.explanation ?? rendered.explanation,
-        advancedExplanation:initialDecisionRationale(localInitialDecision,language),
+        advancedExplanation:initialDecisionRationale(localInitialDecision,language,original?.advancedExplanation),
         source:"local",componentIds:original?.componentIds ?? [],fragmentTargets:original?.fragmentTargets ?? {},
         decisionIds:[...original?.decisionIds ?? [],...rendered.decisionIds],
         target:target ?? {stepNumber:number,atomIds:localInitialDecision.atomIds,

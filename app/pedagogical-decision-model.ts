@@ -73,13 +73,15 @@ export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; pro
 }
 
 /** Render a complementary rationale only for a verified initial decision. */
-export function initialDecisionRationale(decision: PedagogicalDecision, language: "en" | "es"): string {
+export function initialDecisionRationale(decision: PedagogicalDecision, language: "en" | "es", existing?: string): string {
   const detail = decision.kind === "functional-priority"
     ? (language === "en" ? "This recommendation describes how compounds with this characteristic group are named." : "Esta recomendación describe cómo se nombran los compuestos que contienen este grupo característico.")
     : decision.kind === "substituent-recognition"
       ? (language === "en" ? "Table 5.1 lists groups that are expressed exclusively as prefixes." : "La tabla 5.1 enumera los grupos que se expresan exclusivamente como prefijos.")
       : (language === "en" ? "The applicable rules establish the basis for naming the parent structure." : "Las reglas aplicables establecen la base para nombrar la estructura principal.");
-  return `IUPAC ${decision.rule}. ${detail}`;
+  const reference = `IUPAC ${decision.rule}.`;
+  if (existing?.includes(decision.rule)) return existing.trim();
+  return existing?.trim() ? `${existing.trim()} ${reference}` : `${reference} ${detail}`;
 }
 
 export type RenderedPedagogicalStep = {

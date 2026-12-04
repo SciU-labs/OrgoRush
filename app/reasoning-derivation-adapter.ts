@@ -618,18 +618,18 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
-    return {...model,initialLimitation,steps:model.steps.map((step,index)=>index ? step : {...step,advancedExplanation:undefined})};
+    return {...model,initialLimitation,steps:model.steps};
   }
   const {decision,selected} = selection;
   if (!decision || !selected) return {...model,initialLimitation:selection.initialLimitation,
-    steps:model.steps.map((step,index)=>index ? step : {...step,advancedExplanation:undefined})};
+    steps:model.steps};
   if (model.steps[0]?.decisionIds?.includes("steroid.common-identity"))
     return {...model,initialLimitation:"retained-common-name-initial-rule-unavailable"};
   const first = model.steps[0];
   if (!first?.componentIds.includes(selected.id) || !first.target?.atomIds.length)
     return {...model,initialLimitation:"initial-visual-target-unavailable"};
   first.decisionIds = [...first.decisionIds ?? [],decision.id];
-  first.advancedExplanation = initialDecisionRationale(decision,input.language);
+  first.advancedExplanation = initialDecisionRationale(decision,input.language,first.advancedExplanation);
   return {...model,initialDecision:decision};
 }
 
@@ -806,8 +806,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
           :"El doble enlace une C4 y C5. Su localizador es 4, el extremo de menor número, por lo que la insaturación se expresa como -4-en- en androst-4-en-. En esta estructura C5 es trigonal y no lleva descriptor tetraédrico 5α/5β.",
         components:[byId.get("testosterone-unsaturation-4")].filter((item):item is NameComponent=>Boolean(item)),derivation,language,graph}),
       makeStep({number:"4",title:language==="en"?"Identify the functional groups and their priority":"Identificar los grupos funcionales y su prioridad",
-        explanation:language==="en"?"C3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -3-one and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix."
-          :"C3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -3-ona y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona.",
+        explanation:language==="en"?"C3 bears a ketone (C=O), and C17 bears a hydroxyl (–OH). For this combination of steroid functions, the ketone takes the suffix -one with locant 3 and the alcohol is named with the prefix 17-hydroxy-. The C4=C5 unsaturation is indicated separately by -4-en-; it does not displace the ketone suffix."
+          :"C3 lleva una cetona (C=O) y C17 un hidroxilo (–OH). En esta combinación de funciones esteroideas, la cetona aporta el sufijo -ona con el localizador 3 y el alcohol se nombra con el prefijo 17-hidroxi-. La insaturación C4=C5 se indica aparte con -4-en-; no desplaza el sufijo de cetona.",
         components:[byId.get("testosterone-carbonyl-3"),byId.get("testosterone-hydroxy-17")].filter((item):item is NameComponent=>Boolean(item)),derivation,language,graph}),
       makeStep({number:"5",title:language==="en"?"Check the stereochemistry":"Comprobar la estereoquímica",
         explanation:language==="en"?"In the conventional steroid projection, β is the face assigned to groups above the reference plane and α to the opposite face. The graph’s C17 tetrahedral configuration matches the independently audited testosterone reference, as do the other five specified tetrahedral centres; that reference places C17–OH on the β face. This is not inferred from a rotated 2D drawing or equated with R/S."
