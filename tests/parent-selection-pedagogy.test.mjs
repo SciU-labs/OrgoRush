@@ -1,7 +1,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { moleculeFromSmiles } from '../app/openchemlib-adapter.ts';
-import { parentStructureSelectionEvidence, parentSelectionPedagogy } from '../app/reasoning-parent-selection.ts';
+import { parentStructureSelectionEvidence, parentSelectionPedagogy, meaningfulParentAlternatives } from '../app/reasoning-parent-selection.ts';
 import { loadExerciseChemistry } from './helpers/exercise-chemistry.mjs';
 
 let chemistry;
@@ -36,7 +36,7 @@ test('traced chain comparisons expose only evaluated alternatives with P-44.3.2'
     const result=evaluate(smiles);check(result,'P-44.3.2');
     assert.ok(result.presentation.candidates.slice(1).every(c=>c.decisiveCriterion==='skeletal atom count'));
     assert.ok(result.presentation.candidates.slice(1).every(c=>c.atomIds.length<result.analysis.mainChain.length));
-    assert.match(result.presentation.decision.explanation.es,/otras comparaciones no mostradas/i);
+    assert.match(result.presentation.decision.explanation.es,/átomos esqueléticos/i);
     assert.equal(evaluate(smiles,'en','iupac-1979-legacy').presentation,undefined);
   }
 });
@@ -75,4 +75,23 @@ test('single and retained parents do not acquire invented comparisons',()=>{
     const result=evaluate(smiles);
     assert.equal(result.presentation,undefined);
   }
+});
+
+
+test('presentation excludes extendable partial chains and retains the evidence',()=>{
+  for (const smiles of ['CCO','CCCO','CCCCO']) {
+    const result=evaluate(smiles);
+    if(result.presentation) assert.deepEqual(meaningfulParentAlternatives(result.presentation,result.molecule),[]);
+    assert.ok(result.evidence.candidates.length);
+  }
+  const branched=evaluate('CC(C)CC(O)C');
+  check(branched,'P-44.3.2');
+  const before=structuredClone(branched.evidence);
+  const shown=meaningfulParentAlternatives(branched.presentation,branched.molecule);
+  assert.deepEqual(branched.evidence,before);
+  for(const candidate of shown) for(const endpoint of [candidate.atomIds[0],candidate.atomIds.at(-1)])
+    assert.ok(!branched.molecule.bonds.some(([a,b])=>{const other=a===endpoint?b:b===endpoint?a:undefined;
+      return other!==undefined&&!candidate.atomIds.includes(other)&&(branched.molecule.atoms.find(atom=>atom.id===other)?.element??'C')==='C';}));
+  const ring=evaluate('OCC1CC(O)C(O)CC1');
+  assert.ok(meaningfulParentAlternatives(ring.presentation,ring.molecule).some(c=>c.regionKind==='acyclic-chain'));
 });

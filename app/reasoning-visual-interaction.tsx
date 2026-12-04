@@ -19,11 +19,11 @@ export function useReasoningVisualInteraction(contextKey: string, molecule: obje
   };
 }
 
-export function ReasoningStepNumber({ number, title, language, target, active, onActivate }: {
-  number: string; title: string; language: "es" | "en"; target?: ReasoningVisualTarget;
+export function ReasoningStepNumber({ number, visibleNumber, title, language, target, active, onActivate }: {
+  number: string; visibleNumber?: number; title: string; language: "es" | "en"; target?: ReasoningVisualTarget;
   active: boolean; onActivate: (target: ReasoningVisualTarget) => void;
 }) {
-  const displayNumber = String(Number(number));
+  const displayNumber = String(visibleNumber ?? Number(number));
   return target
     ? <button type="button" className="reasoning-step-number" aria-pressed={active}
         aria-label={language === "en" ? `Step ${displayNumber}: ${title}. Highlight in the molecule for two seconds`

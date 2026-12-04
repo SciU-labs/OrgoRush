@@ -1893,7 +1893,7 @@ function structuralFragmentLabel(component: StructuralComponent, language: AppLa
     : component.displayLabelEs ?? structuralLabel(component, language);
 }
 
-function studentStructuralLabel(component: StructuralComponent, language: AppLanguage) {
+function studentStructuralLabel(component: StructuralComponent, language: AppLanguage, graph?: GeneratedMolecule) {
   const en = language === "en";
   const labels: Partial<Record<StructuralComponent["kind"], string>> = en ? {
     carboxylicAcid: "Carboxyl group", ester: "Ester group", amide: "Amide group", carbonyl: "Carbonyl group",
@@ -1934,11 +1934,10 @@ function studentStructuralLabel(component: StructuralComponent, language: AppLan
     return language === "en" ? component.displayLabel ?? "Aromatic ring substituent"
       : component.displayLabelEs ?? "Sustituyente del anillo aromático";
   if (component.kind === "ringSystem") {
-    const raw = structuralFragmentLabel(component, language);
-    if (/Benzene ring|Anillo bencénico/i.test(raw)) return raw;
-    return language === "en"
-      ? /Aromatic/i.test(raw) ? "Aromatic ring" : "Ring system"
-      : /Aromatic|aromático/i.test(raw) ? "Anillo aromático" : "Sistema de anillos";
+    const aromatic = (graph?.rings ?? []).some(ring => ring.kind === "aromatic"
+      && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id)));
+    return language === "en" ? aromatic ? "Aromatic ring" : "Ring system"
+      : aromatic ? "Anillo aromático" : "Sistema de anillos";
   }
   if (component.kind === "amine fragment") {
     const raw = structuralFragmentLabel(component, language);
@@ -1962,8 +1961,8 @@ function studentStructuralExplanation(component: StructuralComponent, language: 
   const en = language === "en";
   const child = component.parentComponentId
     ? derivation.components.find(candidate => candidate.id === component.parentComponentId) : undefined;
-  const childName = studentStructuralLabel(component, language);
-  const containerName = child ? studentStructuralLabel(child, language) : undefined;
+  const childName = studentStructuralLabel(component, language, graph);
+  const containerName = child ? studentStructuralLabel(child, language, graph) : undefined;
   if (component.kind === "phenoxy fragment" && component.nomenclature) return en
     ? "The aromatic ring joins the carbon chain through an ether oxygen, forming a phenoxy group. The attachment carbon is ring C1."
     : "El anillo aromático se une a la cadena de carbonos mediante un oxígeno éter y forma un grupo fenoxi. El carbono de unión es C1 del anillo.";
@@ -2004,12 +2003,12 @@ function studentStructuralExplanation(component: StructuralComponent, language: 
           : /attached through O/i.test(raw) ? "The benzene ring connects to the rest of the structure through an ether oxygen (C–O)."
           : /direct C–C attachment/i.test(raw) ? "A direct C–C bond connects the benzene ring to the rest of the structure."
           : /C–O attachment/i.test(raw) ? "The ring connects to the rest of the structure through a C–O bond."
-          : /Aromatic/i.test(raw) ? "This is an aromatic ring." : "These atoms form a ring system."
+          : (graph?.rings ?? []).some(ring => ring.kind === "aromatic" && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id))) ? "This is an aromatic ring." : "These atoms form a ring system."
         : external ? `El anillo presenta enlaces externos ${external}; los pares de elementos muestran las distintas conexiones.`
           : /unido por O/i.test(raw) ? "El anillo bencénico se conecta con el resto de la estructura mediante un oxígeno éter (C–O)."
           : /unión directa C–C/i.test(raw) ? "Un enlace C–C directo conecta el anillo bencénico con el resto de la estructura."
           : /unión C–O/i.test(raw) ? "El anillo se conecta con el resto de la estructura mediante un enlace C–O."
-          : /Aromático/i.test(raw) ? "Este es un anillo aromático." : "Estos átomos forman un sistema de anillos.";
+          : (graph?.rings ?? []).some(ring => ring.kind === "aromatic" && ring.atomIds.length === component.atomIds.length && ring.atomIds.every(id => component.atomIds.includes(id))) ? "Este es un anillo aromático." : "Estos átomos forman un sistema de anillos.";
       break;
     }
     case "candidate carbon skeleton": explanation = en
@@ -2084,14 +2083,14 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     "configurational reference": 5, "anomeric centre": 5, stereo: 5,
   };
   const studentComponents = derivation.components.filter(component => component.kind !== "fragment connection"
-    && studentStructuralLabel(component, language) !== undefined);
+    && studentStructuralLabel(component, language, input.graph) !== undefined);
   const kinds = [...new Set(studentComponents.map(component => component.kind))]
     .sort((a, b) => ranks[a] - ranks[b] || a.localeCompare(b));
   const steps = kinds.map((kind, index): PriorityReasoningStep => {
     const number = String(index + 1).padStart(2, "0"), group = studentComponents.filter(component => component.kind === kind);
     const labelFor = (component: StructuralComponent) => {
-      const base = studentStructuralLabel(component, language) ?? structuralFragmentLabel(component, language);
-      const peers = group.filter(item => studentStructuralLabel(item, language) === base);
+      const base = studentStructuralLabel(component, language, input.graph) ?? structuralFragmentLabel(component, language);
+      const peers = group.filter(item => studentStructuralLabel(item, language, input.graph) === base);
       if (peers.length < 2) return base;
       return `${base} · ${peers.indexOf(component) + 1}`;
     };
@@ -2138,7 +2137,7 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
       const semanticId = fragments.find(fragment => reasoningFragmentId(number, fragment) === fragmentId)?.semanticId;
       return visibleFragments.some(fragment => fragment.semanticId === semanticId);
     }));
-    return { number, title: studentStructuralLabel(visibleGroup[0], language) ?? structuralLabel(visibleGroup[0], language), explanation,
+    return { number, title: studentStructuralLabel(visibleGroup[0], language, input.graph) ?? structuralLabel(visibleGroup[0], language), explanation,
       target: unionTarget(number, targets),
       fragments: visibleFragments[0] ? { ...visibleFragments[0], additionalFragments: visibleFragments.slice(1) } : undefined,
       fragmentTargets: visibleTargets, componentIds: visibleGroup.map(component => component.id), componentKind: kind, source: "structural" };
