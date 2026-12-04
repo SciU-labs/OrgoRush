@@ -9982,10 +9982,11 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     return index < 0 ? number : String(index + 1);
   };
   const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(localizedReasoningSteps)}|${JSON.stringify(reasoningVisualReferences)}|${JSON.stringify(validatedDerivation)}`;
+  const reasoningInteractionEnabled = reasoningVisualsEnabled
+    || Boolean((validatedDerivation || reasoningUnsupported && structuralDerivation.status === "PARTIAL")
+      && reasoningHelpVisible && showIupacName && !practiceOpen && !isolatedBuild);
   const { target: reasoningVisualTarget, activate: activateReasoningVisual, clear: clearReasoningVisual } =
-    useReasoningVisualInteraction(reasoningVisualContextKey, molecule, reasoningVisualsEnabled
-      || ((validatedDerivation || reasoningUnsupported && structuralDerivation.status === "PARTIAL")
-        && reasoningHelpVisible && showIupacName && !practiceOpen && !isolatedBuild));
+    useReasoningVisualInteraction(reasoningVisualContextKey, molecule, reasoningInteractionEnabled);
   const openReasoningHelpFromUserAction = () => {
     const shouldAdvanceTour = !showReasoningHelp && guidedTourState.open && guidedTourState.step === 3;
     setShowReasoningHelp(true);
@@ -16694,7 +16695,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
             </div>
 
             <div className="reasoning-collapse" aria-hidden={!reasoningHelpVisible}>
-              <div id="iupac-reasoning-content" data-derivation-support={validatedDerivation ? "FULL" : structuralPriorityReasoning || functionalizedLocalReasoning ? "PARTIAL" : undefined}
+              <div id="iupac-reasoning-content" data-reasoning-visual-ready={reasoningInteractionEnabled}
+                data-reasoning-context-ready={!compoundContextKey || Boolean(currentCompoundContext && !compoundContextLoading)}
+                data-derivation-support={validatedDerivation ? "FULL" : structuralPriorityReasoning || functionalizedLocalReasoning ? "PARTIAL" : undefined}
                 data-pedagogical-coverage={fullPriorityReasoning?.coverage ? JSON.stringify({ ...fullPriorityReasoning.coverage,
                   activeConvention: activeNomenclatureConvention,
                   nameSource: activeNomenclatureConvention !== "current" ? "local-legacy-profile"

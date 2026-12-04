@@ -20,8 +20,19 @@ async function open(smiles){
   await page.locator('#smiles-interop-panel button[type="submit"]').click();
   await page.locator('[aria-controls="smiles-interop-panel"]').click();
   const panel=page.locator('#iupac-reasoning-content');await panel.waitFor({state:'visible',timeout:30000});
-  const help=panel.locator('.reasoning-visibility-button');if(await help.count()&&await help.getAttribute('aria-expanded')!=='true')await help.click();
-  await panel.locator('li[id^="iupac-reasoning-step-"]').first().waitFor();return {page,panel};
+  const help=page.locator('.reasoning-visibility-button');
+  if(await help.getAttribute('aria-expanded')!=='true')await help.click();
+  assert.equal(await help.getAttribute('aria-expanded'),'true',smiles+': nomenclature help is open');
+  await panel.locator('li[id^="iupac-reasoning-step-"]').first().waitFor();
+  // The lookup is debounced, so networkidle alone may occur before it starts.
+  // Wait for the current molecule's context and for actual visual interaction.
+  await page.waitForFunction(() => {
+    const node=document.querySelector('#iupac-reasoning-content');
+    return node?.getAttribute('data-reasoning-context-ready')==='true'
+      && node.getAttribute('data-reasoning-visual-ready')==='true';
+  });
+  await page.waitForLoadState('networkidle');
+  return {page,panel};
 }
 
 test('parent comparisons avoid trivial paths and keep informative alternatives in Why',async()=>{
@@ -36,8 +47,16 @@ test('parent comparisons avoid trivial paths and keep informative alternatives i
       if(rule==='P-44.1.1') {
         const alternative=why.locator('[data-parent-alternative]').first();await alternative.waitFor({state:'visible'});
         assert.match(await alternative.innerText(),/cadena candidata.*admisibilidad no verificada/i);
+        assert.ok(await alternative.isEnabled(),smiles+': alternative control is enabled');
+        assert.equal(await alternative.getAttribute('aria-pressed'),'false',smiles+': alternative starts inactive');
+        assert.equal(await panel.getAttribute('data-reasoning-visual-ready'),'true',smiles+': visual interaction is ready');
+        assert.equal(await panel.getAttribute('data-reasoning-context-ready'),'true',smiles+': molecular context is ready');
+        const graphAtoms=await page.locator('.molecule-stage [data-atom-id]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.atomId)));
+        const parentStep=(await why.locator('xpath=ancestor::li[1]').getAttribute('id')).split('-').at(-1);
         const selected=await captureStepRegion(page,alternative);
         assert.ok(selected.atoms.length,'the compared chain highlights structural evidence');
+        assert.equal(selected.step,parentStep,smiles+': highlight belongs to the parent stage');
+        assert.ok(selected.atoms.every(id=>graphAtoms.includes(id)),smiles+': highlighted atoms belong to the current graph');
       }
     } finally {await page.close()}
   }
