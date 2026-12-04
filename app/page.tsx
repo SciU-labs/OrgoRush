@@ -224,7 +224,7 @@ import { legacyFragmentAtomOrder, legacyGraphsIdentical, legacyPrefixTerm } from
 import { deriveLegacyParentNamePresentation, deriveReasoningNameFragments, deriveUnsaturationNameContributions, deriveCyclicKetoneMultiplicityEvidence, type ReasoningNameFragment, type UnsaturationNameContribution } from "./reasoning-name-fragments";
 import { functionalContributionReasoning, retainedFunctionalParentReasoning } from "./reasoning-functional-groups";
 import { aromaticFunctionalChainReasoning } from "./reasoning-aromatic-substituents";
-import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, type ParentSelectionEvidence } from "./reasoning-parent-selection";
+import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, parentSelectionPedagogy, type ParentSelectionEvidence } from "./reasoning-parent-selection";
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
 import { buildReasoningNameLinkParts } from "./reasoning-name-links";
 import { describeAlphabeticalOrder, type AlphabeticalOrderPresentation } from "./reasoning-alphabetical-order";
@@ -9935,7 +9935,22 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       localSteps.unshift(step);
     }
   }
-  const displayedReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning?.steps ?? structuralPriorityReasoning?.steps ?? localSteps;
+  const baseReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning?.steps ?? structuralPriorityReasoning?.steps ?? localSteps;
+  const parentComparison = parentSelectionPedagogy({evidence:structuralParentSelection, molecule,
+    parentAtomIds:activeAnalysis.mainChain, profile:structuralProfile});
+  const fullParent = validatedDerivation?.components.find(component => component.id === "parent");
+  const compatibleFullParent = !fullPriorityReasoning || Boolean(fullParent && fullParent.atomIds.length === activeAnalysis.mainChain.length
+    && fullParent.atomIds.every(id => activeAnalysis.mainChain.includes(id)));
+  const localParentNumber = localizedReasoningSteps.find(step => step.nameRole === "parent")?.number;
+  const displayedReasoningSteps = baseReasoningSteps.map(step => {
+    const isParent = fullPriorityReasoning ? step.componentIds.includes("parent") : step.number === localParentNumber;
+    if (!isParent || !compatibleFullParent || !parentComparison) return step;
+    const decision = parentComparison.decision;
+    const detail = decision.why?.[language];
+    return {...step, parentComparison, decisionIds:[...step.decisionIds ?? [], decision.id],
+      explanation:[step.explanation,decision.explanation[language]].filter(Boolean).join(" "),
+      advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
+  });
   const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(localizedReasoningSteps)}|${JSON.stringify(reasoningVisualReferences)}|${JSON.stringify(validatedDerivation)}`;
   const { target: reasoningVisualTarget, activate: activateReasoningVisual, clear: clearReasoningVisual } =
     useReasoningVisualInteraction(reasoningVisualContextKey, molecule, reasoningVisualsEnabled
@@ -16697,6 +16712,27 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                                 onActivateTarget={activateReasoningCanvasReference} />}
                               <PedagogicalRationale step={step} language={language} steroid={Boolean(validatedDerivation?.evidence?.steroidPedagogy)} />
                             </>}
+                        {step.parentComparison && <div data-parent-comparison>
+                          {step.parentComparison.candidates.map((candidate,index) => {
+                            const fragmentId = candidate.id;
+                            const selected = candidate.atomIds.length === activeAnalysis.mainChain.length
+                              && candidate.atomIds.every(id => activeAnalysis.mainChain.includes(id));
+                            const label = language === "en" ? (selected ? "Selected parent" : candidate.nomenclaturalAdmissibility === "candidate-unverified" ? "Compared region (admissibility unverified)" : "Compared chain")
+                              : (selected ? "Padre seleccionado" : candidate.nomenclaturalAdmissibility === "candidate-unverified" ? "Región comparada (admisibilidad no verificada)" : "Cadena comparada");
+                            return <button type="button" key={fragmentId} data-parent-candidate={fragmentId}
+                              aria-pressed={reasoningVisualTarget?.fragmentId === fragmentId}
+                              onClick={() => activateReasoningCanvasReference({stepNumber:step.number,fragmentId,
+                                atomIds:candidate.atomIds,bondIds:candidate.bondIds,locants:[]})}>
+                              {label} {index+1} ({candidate.atomIds.length} {language === "en" ? "atoms" : "átomos"})
+                            </button>;
+                          })}
+                          {step.parentComparison.supportingRegions.map((region,index) => <button type="button" key={region.id}
+                            data-parent-evidence={region.id} aria-pressed={reasoningVisualTarget?.fragmentId === region.id}
+                            onClick={() => activateReasoningCanvasReference({stepNumber:step.number,fragmentId:region.id,
+                              atomIds:region.atomIds,bondIds:region.bondIds,locants:[]})}>
+                            {language === "en" ? "Principal group" : "Grupo principal"} {index+1}
+                          </button>)}
+                        </div>}
                         {step.source === "FULL" && branchCountingGuides.filter(guide => step.componentIds.includes(guide.componentId)
                           || Boolean(guide.equivalenceGroup && step.componentIds.includes(guide.equivalenceGroup))).map((guide, index) => {
                           const fragmentId = `branch-count:${guide.componentId}`;
