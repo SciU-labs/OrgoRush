@@ -37,7 +37,8 @@ export type PriorityReasoningStep = {
   decisionIds?: string[];
 };
 
-export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic };
+export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
+  initialDecision?: PedagogicalDecision; initialLimitation?: string };
 
 export function shouldShowStructuralPriorityReasoning(input: {
   hasValidatedDerivation: boolean; reasoningUnsupported: boolean; structuralStatus: StructuralDerivation["status"];
@@ -516,7 +517,7 @@ function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]
 
 function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecision[]; plan: readonly PedagogicalStepPlan[];
   derivation: ValidatedNameDerivation; graph: GeneratedMolecule; language: AppLanguage; activeName?: string;
-  extras?: readonly NameComponent[] }): PriorityReasoningModel {
+  profile?: "blue-book-2013" | "iupac-1979-legacy"; extras?: readonly NameComponent[] }): PriorityReasoningModel {
   const name = input.activeName ?? input.derivation.name;
   const inventory = buildPedagogicalNameInventory(name === input.derivation.name ? input.derivation
     : reconcileSystematicName(input.graph,name) ?? input.derivation, input.graph, name);
@@ -528,6 +529,14 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     decisions.push(stem);
     parentStep.detailDecisionIds.push(stem.id);
   }
+  const selection = selectValidatedInitialDecision(input);
+  const initialDecision = selection.special && selection.decision && !decisions.some(d=>d.kind==="retained-identity")
+    && plan[0]?.decisionIds.some(id=>decisions.some(d=>d.id===id && (d.kind==="parent-selection" || d.kind==="parent-recognition")))
+    ? selection.decision : undefined;
+  if (initialDecision) {
+    decisions.push(initialDecision);
+    plan[0].detailDecisionIds.push(initialDecision.id);
+  }
   const steps = renderCommonPedagogy({...input,decisions,plan});
   const coverage = auditPedagogicalCoverage({ name, chemicalStatus: "FULL", decisions, plan,
     profile: input.decisions.some(d => d.kind === "retained-identity") ? "common-steroid-name"
@@ -535,17 +544,117 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     nameSource: "reconciled-active-name", inventory,
     steps: steps.map(step => ({ title: step.title, explanation: step.explanation, componentIds: step.componentIds,
       decisionIds: step.decisionIds ?? [] })), componentIds: input.derivation.components.map(component => component.id) });
-  return { name, steps, coverage };
+  return { name, steps, coverage, ...(initialDecision ? {initialDecision} : {}) };
 }
 
 /** Projects FULL component evidence into the same numbered priority-list UI as
  * the original reasoning flow. Its ordering is semantic, never component order. */
-export function buildValidatedPriorityReasoning(input: {
+type ValidatedReasoningInput = {
   derivation: ValidatedNameDerivation; graph: GeneratedMolecule; language: AppLanguage;
   alphabeticalOrder?: AlphabeticalOrderPresentation;
   activeName?: string;
   structuralEvidence?: StructuralDerivation;
-}): PriorityReasoningModel {
+  profile?: "blue-book-2013" | "iupac-1979-legacy";
+};
+
+/** Select from chemical evidence before constructing presentation steps. */
+export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
+  {decision?: PedagogicalDecision; selected?: NameComponent; special?: boolean; initialLimitation?: string} {
+  if (input.profile !== "blue-book-2013") return {initialLimitation: input.profile === "iupac-1979-legacy"
+    ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable"};
+  const {derivation, graph} = input;
+  const parent = derivation.components.find(c => c.id === "parent") ?? derivation.components.find(c => c.role === "parent");
+  const suffix = derivation.components.find(c => c.role === "suffix");
+  const element = (id:number) => graph.atoms.find(a => a.id === id)?.element ?? "C";
+  const nitro = derivation.components.filter(c => c.role === "prefix" && /nitro$/i.test(c.text)
+    && c.atomIds.some(n => element(n) === "N" && c.atomIds.filter(o => element(o) === "O"
+      && graph.bonds.some(([a,b]) => a === n && b === o || a === o && b === n)).length === 2));
+  const halogen = derivation.components.filter(c => c.role === "prefix" && /(?:fluoro|chloro|bromo|iodo)$/i.test(c.text)
+    && c.atomIds.some(id => ["F","Cl","Br","I"].includes(element(id))
+      && graph.bonds.some(([a,b]) => a === id && derivation.parentAtomIds.includes(b) || b === id && derivation.parentAtomIds.includes(a))))
+    .sort((a,b) => a.text.localeCompare(b.text, "en"));
+  const special = Boolean(derivation.evidence?.steroidPedagogy) || derivation.parentSystem === "purine";
+  if (!special && derivation.principalGroup === "heterocycle")
+    return {initialLimitation:"heterocycle-nomenclature-evidence-unavailable"};
+  const selected = special ? parent : derivation.principalGroup !== "none" && derivation.principalGroup !== "heterocycle"
+    ? suffix : nitro[0] ?? halogen[0] ?? parent;
+  if (!selected || !selected.atomIds.length || selected.atomIds.some(id => !graph.atoms.some(a => a.id === id))
+    || selected.bondIds.some(([a,b]) => !graph.bonds.some(([x,y]) => a === x && b === y || a === y && b === x)))
+    return {initialLimitation:"initial-structural-evidence-unavailable"};
+  const isNitro = !special && selected === nitro[0];
+  const isHalogen = !special && selected === halogen[0];
+  const isFunction = !special && selected === suffix;
+  const rule = special && derivation.evidence?.steroidPedagogy ? "P-59.1.3; P-101.2"
+    : isFunction ? "P-15; P-59.1.1–P-59.1.2; P-41; P-43"
+    : isNitro || isHalogen ? "P-59.1.9; Table 5.1" : "P-59.1.3; P-44";
+  const explanation = special ? {
+    en:"The verified specific parent provides the starting point for this explanation. The normative procedure also considers the nomenclature type and any principal characteristic group; teaching the parent first is a presentation choice.",
+    es:"El padre específico verificado proporciona el punto de partida de esta explicación. El procedimiento normativo también considera el tipo de nomenclatura y el eventual grupo característico principal; presentar primero el padre es una decisión pedagógica.",
+  } : isFunction ? {
+    en:"The reconciled characteristic group is expressed in this name as the principal function. The applicable nomenclature type and the seniority of characteristic groups precede parent selection in P-59.1.",
+    es:"El grupo característico conciliado se expresa en este nombre como función principal. En P-59.1, el tipo de nomenclatura aplicable y la prioridad de los grupos característicos preceden a la selección parental.",
+  } : isNitro ? {
+    en:"The mapped N bonded to two O atoms identifies a nitro group. In substitutive nomenclature nitro is cited as a prefix; this name has no principal characteristic suffix.",
+    es:"El N asignado unido a dos átomos de O identifica un grupo nitro. En nomenclatura sustitutiva, nitro se cita como prefijo; este nombre no tiene sufijo característico principal.",
+  } : isHalogen ? {
+    en:"The mapped halogen is bonded to the parent. In substitutive nomenclature it is cited as a prefix; this name has no principal characteristic suffix.",
+    es:"El halógeno asignado está unido al padre. En nomenclatura sustitutiva se cita como prefijo; este nombre no tiene sufijo característico principal.",
+  } : {
+    en:"The reconciled parent supplies the starting point for this explanation when no principal characteristic suffix is established. Its selection uses the applicable parent criteria.",
+    es:"El padre conciliado proporciona el punto de partida de esta explicación cuando no se ha establecido un sufijo característico principal. Su selección utiliza los criterios parentales aplicables.",
+  };
+  const decision: PedagogicalDecision = {id:"initial.normative",kind:isFunction?"functional-priority":isNitro||isHalogen?"substituent-recognition":"parent-selection",
+    family:"reconciled-initial-stage",rule,evidenceSource:"FULL reconciled component and molecular graph; pedagogical presentation policy",
+    atomIds:[...new Set([...selected.atomIds,...selected.bondIds.flat()])],bondIds:selected.bondIds,locants:selected.numbering.map(([,n])=>n),result:selected.text,
+    nameFragments:[],dependsOn:[],verification:"verified",explanation};
+  return {decision,selected,special};
+}
+
+/** The normative sequence establishes the type, characteristic group and parent.
+ * The choice of which established fact to teach first is a presentation policy. */
+export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
+  const selection = selectValidatedInitialDecision(input);
+  const model = buildValidatedPriorityReasoningStages(input);
+  if (model.initialDecision) return model;
+  if (input.profile !== "blue-book-2013") {
+    const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
+    if (input.profile !== "iupac-1979-legacy" || !model.steps.length) return {...model,initialLimitation};
+    const note = input.language === "en" ? "A 1979-specific normative justification for the initial stage is not available."
+      : "No se dispone de una justificación normativa específica de 1979 para la etapa inicial.";
+    return {...model,initialLimitation,steps:model.steps.map((step,index)=>index ? step : {...step,
+      advancedExplanation:[step.advancedExplanation,note].filter(Boolean).join(" ")})};
+  }
+  const {decision,selected,special} = selection;
+  if (!decision || !selected) return {...model,initialLimitation:selection.initialLimitation};
+  if (model.steps[0]?.decisionIds?.includes("steroid.common-identity"))
+    return {...model,initialLimitation:"retained-common-name-initial-rule-unavailable"};
+  const index = model.steps.findIndex(step => step.componentIds.includes(selected.id)
+    || special && step.target && selected.atomIds.every(id => step.target!.atomIds.includes(id)));
+  if (index < 0 || !model.steps[index].target?.atomIds.length)
+    return {...model,initialLimitation:"initial-visual-target-unavailable"};
+  const steps = [...model.steps];
+  const [previous] = steps.splice(index,1);
+  // Specialized adapters retain their richer family-specific construction until
+  // their plans can consume the common decision directly.
+  const first = previous;
+  steps.unshift({...first,
+    advancedExplanation:[previous.advancedExplanation,decision.explanation[input.language]].filter(Boolean).join(" "),
+    decisionIds:[...first.decisionIds ?? [],decision.id]});
+  // Fragment keys contain the step number, so migrate them together with targets.
+  for (const [i,step] of steps.entries()) {
+    const number = step.number.length > 1 ? String(i+1).padStart(step.number.length,"0") : String(i+1);
+    const fragmentTargets: Record<string,ReasoningVisualTarget> = {};
+    for (const [key,target] of Object.entries(step.fragmentTargets)) {
+      let newKey = key;
+      try { const parts = JSON.parse(key); if (Array.isArray(parts)) {parts[0]=number; newKey=JSON.stringify(parts);} } catch { /* nonstandard keys stay unchanged */ }
+      fragmentTargets[newKey] = {...target,stepNumber:number,fragmentId:newKey};
+    }
+    steps[i] = {...step,number,fragmentTargets,...step.target?{target:{...step.target,stepNumber:number}}:{}};
+  }
+  return {...model,steps,initialDecision:decision};
+}
+
+function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput): PriorityReasoningModel {
   const { derivation, graph, language } = input, byId = new Map(derivation.components.map(component => [component.id, component]));
   const parent = byId.get("parent") ?? derivation.components.find(component => component.role === "parent");
   const carbohydrate = derivation.parentSystem === "carbohydrate";
@@ -679,7 +788,7 @@ export function buildValidatedPriorityReasoning(input: {
     ];
     const functionalStep = plans.find(step => step.id === "steroid-functions");
     if (functionalStep) functionalStep.detailDecisionIds = attachmentDetails.map(d => d.id);
-    const model = renderCommonPedagogyModel({ decisions, plan: plans, derivation, graph, language, activeName: input.activeName,
+    const model = renderCommonPedagogyModel({ decisions, plan: plans, derivation, graph, language, activeName: input.activeName, profile:input.profile,
       extras: [testosteroneCore, betaBondControl].filter((item):item is NameComponent=>Boolean(item)) });
     if (model.steps.length) return model;
   }

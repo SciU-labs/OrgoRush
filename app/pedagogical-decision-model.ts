@@ -1,4 +1,5 @@
 import type { NameComponentBinding, PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
+import type { GeneratedMolecule } from "./name-to-molecule.ts";
 
 /** Presentation-neutral decisions derived from already validated chemical evidence.
  * This layer is deliberately unable to establish molecular equivalence or FULL. */
@@ -32,6 +33,44 @@ export type PedagogicalStepPlan = {
   detailDecisionIds?: string[];
   componentIds: string[];
 };
+
+/** Local evidence verifies only this structural fact, never the complete name. */
+export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; profile: "blue-book-2013" | "iupac-1979-legacy";
+  analysis: {family: string; mainChain: readonly number[]; primaryFunctionalGroup?: string;
+    functionalGroups: readonly {kind:string; atomIds:readonly number[]; carbonId:number; heteroAtomId:number}[]}}): PedagogicalDecision | null {
+  const {graph,analysis,profile}=input;
+  if (graph.atoms.some(a=>a.charge)) return null;
+  const element=(id:number)=>graph.atoms.find(a=>a.id===id)?.element ?? "C";
+  const carbons=graph.atoms.filter(a=>(a.element ?? "C")==="C").map(a=>a.id);
+  if (!carbons.length) return null;
+  const carbonBonds=graph.bonds.filter(([a,b])=>carbons.includes(a)&&carbons.includes(b));
+  const groups=analysis.functionalGroups;
+  const alcohol=groups.length===1 && groups[0].kind==="alcohol" && analysis.primaryFunctionalGroup==="alcohol" ? groups[0] : undefined;
+  const aromatic=analysis.family==="aromatic" && Boolean(alcohol)
+    && (graph.rings??[]).some(r=>r.kind==="aromatic" && r.atomIds.includes(alcohol!.carbonId));
+  if (!aromatic && (analysis.family!=="acyclic" || (graph.rings?.length??0)>0
+    || graph.bonds.some(([, ,order])=>(order??1)!==1) || carbonBonds.length!==carbons.length-1)) return null;
+  const reached=new Set([carbons[0]]), pending=[carbons[0]];
+  while(pending.length){const id=pending.pop()!;for(const [a,b] of carbonBonds){const next=a===id?b:b===id?a:undefined;
+    if(next!==undefined&&!reached.has(next)){reached.add(next);pending.push(next);}}}
+  if(reached.size!==carbons.length) return null;
+  if (!alcohol && (groups.length || analysis.primaryFunctionalGroup || graph.atoms.length!==carbons.length
+    || carbons.length!==analysis.mainChain.length || carbons.some(id=>!analysis.mainChain.includes(id))
+    || carbons.some(id=>carbonBonds.filter(([a,b])=>a===id||b===id).length>2))) return null;
+  if (alcohol && (graph.atoms.length!==carbons.length+1 || element(alcohol.heteroAtomId)!=="O"
+    || !analysis.mainChain.includes(alcohol.carbonId) || !graph.bonds.some(([a,b])=>a===alcohol.carbonId&&b===alcohol.heteroAtomId||b===alcohol.carbonId&&a===alcohol.heteroAtomId)
+    || graph.bonds.filter(([a,b])=>a===alcohol.heteroAtomId||b===alcohol.heteroAtomId).length!==1)) return null;
+  const atomIds=alcohol?[alcohol.carbonId,alcohol.heteroAtomId]:carbons;
+  const bondIds: [number,number][]=alcohol?[[alcohol.carbonId,alcohol.heteroAtomId]]:carbonBonds.map(([a,b])=>[a,b]);
+  return {id:"initial.local",kind:alcohol?"functional-priority":"parent-selection",family:"local-acyclic-evidence",
+    rule:profile==="iupac-1979-legacy"?(alcohol?(aromatic?"C-202.1–C-202.2":"C-201.1"):"A-1.1"):(alcohol?(aromatic?"P-34.1.1.3; P-63.1.1.1":"P-15.1.7.2.1; P-59.1.2"):"P-15.1.7.1.1; P-59.1.3"),
+    evidenceSource:"local carbon connectivity and functional-group analysis; complete name not independently reconciled",
+    atomIds,bondIds,locants:[],result:alcohol?"alcohol":"acyclic hydrocarbon",nameFragments:[],dependsOn:[],verification:"verified",
+    explanation:alcohol?{en:"The graph contains one hydroxyl group attached to the carbon skeleton; the local analysis identifies it as the principal alcohol function.",
+      es:"El grafo contiene un grupo hidroxilo unido al esqueleto carbonado; el análisis local lo identifica como función alcohol principal."}
+      :{en:"The carbon atoms form a single unbranched saturated chain, which supplies the hydrocarbon parent.",
+        es:"Los átomos de carbono forman una sola cadena saturada sin ramificar, que proporciona el padre hidrocarbonado."}};
+}
 
 export type RenderedPedagogicalStep = {
   title: string;

@@ -50,6 +50,7 @@ import { localizeCompositionalExternalName } from "./compositional-external-loca
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
+import { selectLocalInitialDecision, renderPedagogicalDecisionPlan } from "./pedagogical-decision-model";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -9897,9 +9898,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     steps: localizedReasoningSteps, fragments: reasoningNameFragments, displayedName: displayedIupacName, enabled: reasoningVisualsEnabled });
   const reasoningVisualTargets = reasoningVisualReferences.steps;
   const fullPriorityReasoning = useMemo(() => validatedDerivation ? buildValidatedPriorityReasoning({
-    derivation: validatedDerivation, graph: molecule, language, activeName: activeChemicalName, structuralEvidence,
+    derivation: validatedDerivation, graph: molecule, language, activeName: activeChemicalName, structuralEvidence, profile: structuralProfile,
     alphabeticalOrder: localizedReasoningSteps.find(step => step.alphabeticalOrder)?.alphabeticalOrder,
-  }) : null, [validatedDerivation, molecule, language, localizedReasoningSteps, activeChemicalName, structuralEvidence]);
+  }) : null, [validatedDerivation, molecule, language, localizedReasoningSteps, activeChemicalName, structuralEvidence, structuralProfile]);
   const structuralPriorityReasoning = useMemo(() => shouldShowStructuralPriorityReasoning({
     hasValidatedDerivation: !!validatedDerivation,
     reasoningUnsupported: reasoningUnsupported || unreconciledPyridineAcid,
@@ -9908,10 +9909,33 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     ? buildStructuralPriorityReasoning({ derivation: structuralEvidence, language,
       parentSelection: structuralParentSelection, graph: molecule }) : null,
   [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, language, structuralParentSelection]);
-  const displayedReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning?.steps ?? structuralPriorityReasoning?.steps
-    ?? localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
+  const localInitialDecision = !fullPriorityReasoning && !structuralPriorityReasoning
+    ? selectLocalInitialDecision({graph:molecule,analysis:activeAnalysis,profile:structuralProfile}) : null;
+  const localSteps: PriorityReasoningStep[] = localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
       fragments: reasoningNameFragments[step.number], fragmentTargets: reasoningVisualReferences.fragments,
       componentIds: [], componentKind: undefined, source: "local" as const }));
+  const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : "parent";
+  if (localInitialDecision) {
+    const index=localizedReasoningSteps.findIndex(step=>step.nameRole===localRole);
+    const original=index>=0 ? localSteps[index] : undefined;
+    const number=original?.number ?? "00";
+    const title=original?.title ?? (localRole==="function" ? (language==="en"?"Principal functional group":"Grupo funcional principal")
+      : (language==="en"?"Parent structure":"Estructura principal"));
+    const [rendered]=renderPedagogicalDecisionPlan([localInitialDecision],[{id:"initial.local",decisionIds:[localInitialDecision.id],componentIds:[],
+      title:{en:title,es:title}}],language);
+    if (rendered) {
+      const target=original?.target;
+      const step:PriorityReasoningStep={...original,number,title,explanation:original?.explanation ?? rendered.explanation,
+        advancedExplanation:original?.advancedExplanation,
+        source:"local",componentIds:original?.componentIds ?? [],fragmentTargets:original?.fragmentTargets ?? {},
+        decisionIds:[...original?.decisionIds ?? [],...rendered.decisionIds],
+        target:target ?? {stepNumber:number,atomIds:localInitialDecision.atomIds,
+          bondIds:localInitialDecision.bondIds,locants:[]}};
+      if(index>=0)localSteps.splice(index,1);
+      localSteps.unshift(step);
+    }
+  }
+  const displayedReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning?.steps ?? structuralPriorityReasoning?.steps ?? localSteps;
   const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(localizedReasoningSteps)}|${JSON.stringify(reasoningVisualReferences)}|${JSON.stringify(validatedDerivation)}`;
   const { target: reasoningVisualTarget, activate: activateReasoningVisual, clear: clearReasoningVisual } =
     useReasoningVisualInteraction(reasoningVisualContextKey, molecule, reasoningVisualsEnabled
