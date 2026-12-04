@@ -23,7 +23,17 @@ function check(model,g,rule) {
   assert.match(decision.rule,rule);
   assert.ok(decision.explanation.en && decision.explanation.es && decision.evidenceSource);
   assert.ok(decision.atomIds.length && first.target?.atomIds.length);
-  assert.ok(decision.atomIds.some(id=>first.target.atomIds.includes(id)));
+  // Some prefix controls intentionally omit the parent attachment atom. Every
+  // omitted atom must be an endpoint of an evidenced boundary bond.
+  assert.ok(decision.atomIds.every(id=>first.target.atomIds.includes(id) || decision.bondIds.some(([a,b])=>
+    a===id && first.target.atomIds.includes(b) || b===id && first.target.atomIds.includes(a))));
+  for (const [a,b] of decision.bondIds) {
+    assert.ok(first.target.atomIds.includes(a) || first.target.atomIds.includes(b));
+    if (first.target.atomIds.includes(a) && first.target.atomIds.includes(b))
+      assert.ok(first.target.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x));
+  }
+  assert.match(first.advancedExplanation, /IUPAC/);
+  assert.ok(first.advancedExplanation.includes(decision.rule));
   assert.ok(first.decisionIds.includes(decision.id));
   assert.ok(decision.atomIds.every(id=>g.atoms.some(a=>a.id===id)));
   assert.ok(decision.bondIds.every(([a,b])=>g.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));

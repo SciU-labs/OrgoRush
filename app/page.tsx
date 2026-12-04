@@ -50,7 +50,7 @@ import { localizeCompositionalExternalName } from "./compositional-external-loca
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
-import { selectLocalInitialDecision, renderPedagogicalDecisionPlan } from "./pedagogical-decision-model";
+import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale } from "./pedagogical-decision-model";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -9926,7 +9926,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     if (rendered) {
       const target=original?.target;
       const step:PriorityReasoningStep={...original,number,title,explanation:original?.explanation ?? rendered.explanation,
-        advancedExplanation:original?.advancedExplanation,
+        advancedExplanation:initialDecisionRationale(localInitialDecision,language),
         source:"local",componentIds:original?.componentIds ?? [],fragmentTargets:original?.fragmentTargets ?? {},
         decisionIds:[...original?.decisionIds ?? [],...rendered.decisionIds],
         target:target ?? {stepNumber:number,atomIds:localInitialDecision.atomIds,

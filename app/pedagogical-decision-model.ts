@@ -72,6 +72,16 @@ export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; pro
         es:"Los átomos de carbono forman una sola cadena saturada sin ramificar, que proporciona el padre hidrocarbonado."}};
 }
 
+/** Render a complementary rationale only for a verified initial decision. */
+export function initialDecisionRationale(decision: PedagogicalDecision, language: "en" | "es"): string {
+  const detail = decision.kind === "functional-priority"
+    ? (language === "en" ? "This recommendation describes how compounds with this characteristic group are named." : "Esta recomendación describe cómo se nombran los compuestos que contienen este grupo característico.")
+    : decision.kind === "substituent-recognition"
+      ? (language === "en" ? "Table 5.1 lists groups that are expressed exclusively as prefixes." : "La tabla 5.1 enumera los grupos que se expresan exclusivamente como prefijos.")
+      : (language === "en" ? "The applicable rules establish the basis for naming the parent structure." : "Las reglas aplicables establecen la base para nombrar la estructura principal.");
+  return `IUPAC ${decision.rule}. ${detail}`;
+}
+
 export type RenderedPedagogicalStep = {
   title: string;
   explanation: string;
@@ -191,7 +201,7 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
     const explanation = selected.map(item => item.explanation[language]).filter(Boolean).join(" ");
     if (!explanation) return [];
     const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
-    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...details.map(item => item.explanation[language])].filter(Boolean).join(" ");
+    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...details.map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language])].filter(Boolean).join(" ");
     return [{ title: step.title[language], explanation, ...(advancedExplanation ? { advancedExplanation } : {}),
       componentIds: step.componentIds, decisionIds: [...selected, ...details].map(item => item.id) }];
   });
