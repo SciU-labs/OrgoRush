@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {before,after,test} from 'node:test';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
+import {moleculeFromSmiles} from '../../app/openchemlib-adapter.ts';
 let server,browser,base;
 before(async()=>{
   server=await createServer({configFile:'vite.pages.config.ts',server:{host:'127.0.0.1',port:0}});
@@ -35,23 +36,68 @@ test('parent comparisons avoid trivial paths and keep informative alternatives i
       if(rule==='P-44.1.1') {
         const alternative=why.locator('[data-parent-alternative]').first();await alternative.waitFor({state:'visible'});
         assert.match(await alternative.innerText(),/cadena candidata.*admisibilidad no verificada/i);
-        await alternative.click();await page.locator('.reasoning-visual-overlay [data-reasoning-atom]').first().waitFor({state:'attached'});
+        const selected=await captureStepRegion(page,alternative);
+        assert.ok(selected.atoms.length,'the compared chain highlights structural evidence');
       }
     } finally {await page.close()}
   }
 },{timeout:180000});
 
-test('benzene and saturated rings have consecutive visible steps and distinct chemistry',async()=>{
-  for(const [smiles,aromatic] of [['c1ccccc1',true],['C1CCCCC1',false],['C1CCCC1',false]]) {
-    const {page,panel}=await open(smiles);
-    try {
-      const steps=panel.locator('li[id^="iupac-reasoning-step-"]');
-      const visible=await steps.evaluateAll(nodes=>nodes.map(n=>n.querySelector('.reasoning-step-number')?.textContent?.trim()??n.querySelector(':scope > span')?.textContent?.trim()));
-      assert.deepEqual(visible,visible.map((_,i)=>String(i+1)));
-      const text=await panel.innerText();
-      if(aromatic)assert.match(text,/aromát|bencen/i);else assert.doesNotMatch(text,/anillo aromático|aromatic ring/i);
-      const number=steps.first().locator('.reasoning-step-number');
-      if(await number.count()){await number.click();await page.locator('.reasoning-visual-overlay [data-reasoning-atom]').first().waitFor({state:'attached'});}
-    }finally{await page.close()}
-  }
-},{timeout:180000});
+// Register the observation before the click: a selection lasts only two seconds.
+async function captureStepRegion(page, button) {
+  const [handle] = await Promise.all([
+    page.waitForFunction(() => {
+      const overlay = document.querySelector('.reasoning-visual-overlay');
+      if (!overlay) return null;
+      const atoms = [...overlay.querySelectorAll('[data-reasoning-atom]')].map(node => Number(node.dataset.reasoningAtom));
+      if (!atoms.length) return null;
+      return { step: overlay.dataset.reasoningStep, atoms: atoms.sort((a,b)=>a-b),
+        bonds: [...overlay.querySelectorAll('[data-reasoning-bond]')].map(node => node.dataset.reasoningBond) };
+    }),
+    button.click(),
+  ]);
+  try { return await handle.jsonValue(); } finally { await handle.dispose(); }
+}
+const edgeKey = (a,b) => [Number(a),Number(b)].sort((x,y)=>x-y).join(':');
+for (const [name,smiles,aromatic] of [
+  ['benceno','c1ccccc1',true], ['ciclohexano','C1CCCCC1',false], ['ciclopentano','C1CCCC1',false],
+]) test(name+' has consecutive visible steps, correct aromaticity and a graph-backed step control',async()=>{
+  const parsed=moleculeFromSmiles(smiles);assert.ok(parsed.ok,name);
+  const expectedAtoms=parsed.molecule.atoms.map(atom=>atom.id).sort((a,b)=>a-b);
+  const expectedBonds=parsed.molecule.bonds.map(([a,b])=>edgeKey(a,b)).sort();
+  const {page,panel}=await open(smiles);
+  try {
+    // The import, editor and reasoning panel must all refer to the same graph
+    // before activating a transient control. Await pending lookups as well.
+    await page.waitForLoadState('networkidle');
+    const stage=page.locator('.molecule-stage');
+    await stage.waitFor({state:'visible'});
+    await page.waitForFunction(expected=>{
+      const stage=document.querySelector('.molecule-stage');
+      if(!stage || stage.dataset.graphCycleRank!=='1')return false;
+      const ids=[...new Set([...stage.querySelectorAll('[data-atom-id]')].map(n=>Number(n.dataset.atomId)))].sort((a,b)=>a-b);
+      return JSON.stringify(ids)===JSON.stringify(expected);
+    },expectedAtoms);
+    const graph=await stage.evaluate(node=>({
+      atoms:[...new Set([...node.querySelectorAll('[data-atom-id]')].map(n=>Number(n.dataset.atomId)))].sort((a,b)=>a-b),
+      bonds:[...node.querySelectorAll('[data-bond-a][data-bond-b]')].map(n=>[Number(n.dataset.bondA),Number(n.dataset.bondB)].sort((a,b)=>a-b).join(':')).sort(),
+    }));
+    assert.deepEqual(graph.atoms,expectedAtoms,name+': imported atoms');
+    assert.deepEqual(graph.bonds,expectedBonds,name+': imported bonds');
+    const steps=panel.locator('li[id^="iupac-reasoning-step-"]');
+    const visible=await steps.evaluateAll(nodes=>nodes.map(n=>n.querySelector('.reasoning-step-number')?.textContent?.trim()??n.querySelector(':scope > span')?.textContent?.trim()));
+    assert.deepEqual(visible,visible.map((_,i)=>String(i+1)),name+': visible step numbers');
+    const text=await panel.innerText();
+    if(aromatic)assert.match(text,/aromát|bencen/i,name);else assert.doesNotMatch(text,/anillo aromático|aromatic ring/i,name);
+    const first=steps.first(), stepId=(await first.getAttribute('id')).split('-').at(-1);
+    const number=first.locator('.reasoning-step-number');
+    assert.equal(await number.count(),1,name+': first step has a visual control');
+    assert.ok(await number.isVisible(),name+': control is visible');
+    assert.ok(await number.isEnabled(),name+': control is enabled');
+    assert.equal(await number.getAttribute('aria-pressed'),'false',name+': control starts inactive');
+    const result=await captureStepRegion(page,number);
+    assert.equal(result.step,stepId,name+': overlay targets the selected step');
+    assert.deepEqual(result.atoms,expectedAtoms,name+': selected ring atoms');
+    assert.deepEqual(result.bonds.map(value=>edgeKey(...value.split(':'))).sort(),expectedBonds,name+': selected ring bonds');
+  } finally { await page.close(); }
+},{timeout:120000});

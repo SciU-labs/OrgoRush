@@ -31,7 +31,11 @@ jobs:
       - name: Verificar primera etapa normativa
         run: node --test --test-concurrency=1 tests/normative-first-stage.test.mjs tests/normative-local-real-analysis.test.mjs
       - name: Verificar presentación parental en Chromium
-        run: node --test tests/e2e/parent-presentation.e2e.mjs
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "Presentación parental: ejecución ${attempt}/5"
+            node --test tests/e2e/parent-presentation.e2e.mjs
+          done
       - name: Verificar explicaciones básicas en Chromium
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
