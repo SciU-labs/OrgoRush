@@ -1,4 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
+import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 
 type ParentSelectionAnalysis = {
   family: string;
@@ -842,4 +843,53 @@ export function parentStructureSelectionReasoning(
   }
 
   return;
+}
+
+
+/** Project only comparisons that the existing evidence actually records. */
+export function parentSelectionPedagogy(input: {
+  evidence: ParentSelectionEvidence | undefined; molecule: ParentSelectionMolecule;
+  parentAtomIds: readonly number[]; profile: "blue-book-2013" | "iupac-1979-legacy";
+}): { decision: PedagogicalDecision; candidates: ParentSelectionCandidateEvidence[]; supportingRegions: ParentSelectionCandidateEvidence[] } | undefined {
+  const {evidence, molecule, parentAtomIds, profile} = input;
+  if (!evidence || profile !== "blue-book-2013") return;
+  const sameAtoms = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every(id => b.includes(id));
+  let candidates: ParentSelectionCandidateEvidence[], selected: ParentSelectionCandidateEvidence | undefined;
+  let rule: string, es: string, en: string, whyEs: string, whyEn: string;
+  const mixed = evidence.principalGroupComparison;
+  if (mixed && mixed.chainCount !== mixed.ringCount) {
+    candidates = evidence.candidates.filter(c => c.regionKind && c.principalGroupCountStatus === "known"
+      && (c.status === "selected-by-rule" || c.status === "evaluated-alternative" || c.currentAnalysisParent));
+    selected = candidates.find(c => c.currentAnalysisParent && sameAtoms(c.atomIds, parentAtomIds));
+    const winnerIsChain = mixed.winner === "chain";
+    if (!selected || (selected.regionKind === "acyclic-chain") !== winnerIsChain
+      || !candidates.some(c => c.status === "evaluated-alternative")) return;
+    rule = "P-44.1.1";
+    const a = mixed.chainCount, b = mixed.ringCount;
+    es = `La comparación estructural cuenta hasta ${a} grupos principales en cadenas y ${b} en anillos; la mayor cantidad favorece ${winnerIsChain ? "la cadena" : "el anillo"}. La admisibilidad de las otras regiones no está verificada.`;
+    en = `The structural comparison counts up to ${a} principal groups on chains and ${b} on rings; the greater count favors the ${winnerIsChain ? "chain" : "ring"}. Admissibility of the other regions is unverified.`;
+    whyEs = "Se compara primero cuántos grupos característicos principales puede expresar cada estructura mediante sufijo.";
+    whyEn = "First compare how many principal characteristic groups each structure can express as suffixes.";
+  } else {
+    if (mixed || !evidence.evaluatedCandidateCount) return;
+    selected = evidence.candidates.find(c => c.status === "selected-by-engine" && sameAtoms(c.atomIds,parentAtomIds));
+    if (!selected) return;
+    const alternatives = evidence.candidates.filter(c => c.status === "evaluated-alternative"
+      && c.decisiveCriterion === "skeletal atom count" && c.ruleReference === "P-44.3.2"
+      && c.atomIds.length < selected!.atomIds.length);
+    if (!alternatives.length) return;
+    candidates = [selected,...alternatives];
+    rule = "P-44.3.2";
+    es = `La cadena seleccionada tiene ${selected.atomIds.length} átomos; las alternativas mostradas tienen menos. Pueden existir otras comparaciones no mostradas.`;
+    en = `The selected chain has ${selected.atomIds.length} atoms; the alternatives shown have fewer. Other comparisons may not be shown.`;
+    whyEs = "En estas cadenas carbonadas se comparó primero la cantidad de grupos principales; al empatar, se comparó el número de átomos esqueléticos.";
+    whyEn = "For these carbon chains, principal-group counts were compared first; when tied, skeletal atom counts were compared.";
+  }
+  const supportingRegions = mixed ? evidence.candidates.filter(c => c.evidenceKind === "principal-groups") : [];
+  if ([...candidates,...supportingRegions].some(c => !c.atomIds.length || c.atomIds.some(id => !molecule.atoms.some(a => a.id === id))
+    || c.bondIds.some(([a,b]) => !molecule.bonds.some(([x,y]) => a === x && b === y || a === y && b === x)))) return;
+  const decision: PedagogicalDecision = {id:"parent.normative-comparison",kind:"parent-selection",family:"parent-selection",
+    rule,evidenceSource:"existing parent selection evidence",atomIds:[...selected.atomIds],bondIds:selected.bondIds.map(([a,b])=>[a,b]),
+    locants:[],result:"parent",nameFragments:[],dependsOn:[],verification:"verified",explanation:{es,en},why:{es:whyEs,en:whyEn}};
+  return {decision,candidates,supportingRegions};
 }

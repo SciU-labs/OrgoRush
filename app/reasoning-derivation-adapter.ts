@@ -8,7 +8,7 @@ import { resolveAcyloxyRegions } from "./reasoning-acyloxy-regions.ts";
 import type { ReasoningNameFragment } from "./reasoning-name-fragments.ts";
 import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
 import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
-import { reconciledParentSelectionEvidence, type ParentSelectionEvidence } from "./reasoning-parent-selection.ts";
+import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type parentSelectionPedagogy } from "./reasoning-parent-selection.ts";
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import { completeNameAssemblyDecision, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
@@ -32,6 +32,7 @@ export type PriorityReasoningStep = {
   componentIds: string[];
   componentKind?: StructuralComponent["kind"];
   parentSelectionEvidence?: ParentSelectionEvidence;
+  parentComparison?: NonNullable<ReturnType<typeof parentSelectionPedagogy>>;
   source: "FULL" | "structural" | "local";
   advancedExplanation?: string;
   decisionIds?: string[];
