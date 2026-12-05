@@ -10056,7 +10056,15 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const index = displayedReasoningSteps.findIndex(step => step.number === number);
     return index < 0 ? number : String(index + 1);
   };
-  const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(localizedReasoningSteps)}|${JSON.stringify(reasoningVisualReferences)}|${JSON.stringify(validatedDerivation)}`;
+  // The active name, graph and convention identify the chemical context.
+  // Step/target serialization also changes during ordinary pedagogical UI
+  // updates (for example, clearing a hovered step on fragment activation),
+  // which must not invalidate the target being activated. Still invalidate
+  // when structural evidence is upgraded or its supported construction changes.
+  const reasoningVisualEvidenceContext = validatedDerivation
+    ? `FULL|${validatedDerivation.evidence?.construction ?? "verified"}`
+    : `STRUCTURAL|${structuralDerivation.status}|${structuralEvidence.name.text}`;
+  const reasoningVisualContextKey = `${reasoningReferenceKey}|${reasoningVisualEvidenceContext}`;
   const reasoningInteractionEnabled = reasoningVisualsEnabled
     || Boolean((validatedDerivation || reasoningUnsupported && structuralDerivation.status === "PARTIAL")
       && reasoningHelpVisible && showIupacName && !practiceOpen && !isolatedBuild);
