@@ -164,31 +164,27 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
           // parent numbering step can legitimately cite the same group again.
           const step=panel.locator("li").filter({has:byMeaning(page)}).filter({hasNot:page.locator('strong:text-is("Alphabetical order"),strong:text-is("Orden alfabético")')}).first();
           const control=byMeaning(step);assert.equal(await control.count(),1,semantic+" available="+JSON.stringify(await panel.locator("[data-name-fragment]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-name-fragment")))));
-          // Observe the same render that activates the two-second highlight.
-          // Clicking in the DOM leaves the canvas in the viewport for capture.
-          const actual=await control.evaluate((button,semantic)=>new Promise((resolve,reject)=>{
-            const stage=document.querySelector(".molecule-stage");
+          // Locator.click re-resolves after React replaces controls during a
+          // representation change. Wait for the overlay for this exact step,
+          // then read its graph evidence from the live molecular stage.
+          await control.click();
+          await page.waitForFunction(semantic=>{
             const panel=document.querySelector("#iupac-reasoning-content");
+            const stage=document.querySelector(".molecule-stage");
             const selector='[data-name-fragment="'+CSS.escape(semantic)+'"][aria-pressed="true"]';
-            const read=()=>{
-              const el=stage.querySelector(".reasoning-visual-overlay");
-              // Resolve against the live tree: React may replace a selected
-              // explanation control while committing the overlay update.
-              if(!el || !panel.querySelector(selector))return;
-              observer.disconnect();clearTimeout(timer);
-              resolve({
-                atoms:[...el.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
-                bonds:[...el.querySelectorAll("[data-reasoning-bond]")].map(n=>n.dataset.reasoningBond.split(":").map(Number).sort((a,b)=>a-b).join(":")).sort(),
-              });
-            };
-            const observer=new MutationObserver(read);
-            observer.observe(document.body,{childList:true,subtree:true,attributes:true});
-            const timer=setTimeout(()=>{observer.disconnect();reject(Error("No active overlay for "+semantic
-              +"; live controls="+panel.querySelectorAll('[data-name-fragment="'+CSS.escape(semantic)+'"]').length
-              +"; selected="+panel.querySelectorAll(selector).length
-              +"; overlay="+Boolean(stage.querySelector(".reasoning-visual-overlay"))));},4000);
-            button.click();read();
-          }),semantic);
+            const selected=panel?.querySelector(selector),overlay=stage?.querySelector(".reasoning-visual-overlay");
+            const stepNumber=selected?.closest("li")?.querySelector(".reasoning-step-number")?.textContent?.trim();
+            return Boolean(selected&&overlay&&stepNumber&&overlay.getAttribute("data-reasoning-step")===stepNumber);
+          },semantic,{timeout:4000}).catch(async error=>{
+            throw Error("No active overlay for "+semantic+"; live controls="
+              +await control.count()
+              +"; selected="+await control.getAttribute("aria-pressed")
+              +"; overlay="+await stage.locator(".reasoning-visual-overlay").count(),{cause:error});
+          });
+          const actual=await stage.locator(".reasoning-visual-overlay").evaluate(el=>({
+            atoms:[...el.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
+            bonds:[...el.querySelectorAll("[data-reasoning-bond]")].map(n=>n.dataset.reasoningBond.split(":").map(Number).sort((a,b)=>a-b).join(":")).sort(),
+          }));
           assert.deepEqual(actual.atoms,[...atoms].sort((a,b)=>a-b),semantic);
           const bonds=graph.bonds.filter(([a,b])=>atoms.includes(a)&&atoms.includes(b)).concat(extra);
           assert.deepEqual(actual.bonds,[...new Set(bonds.map(([a,b])=>bondKey(a,b)))].sort(),semantic);
@@ -201,8 +197,13 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
             // frame exceeded the normal lifetime of the selection.
             let frame;
             for(let attempt=0;attempt<3 && !frame;attempt++){
-              await control.evaluate(button=>button.click());
-              await page.waitForFunction(()=>document.querySelector(".reasoning-visual-overlay"),null,{timeout:2000});
+              await control.click();
+              await page.waitForFunction(semantic=>{
+                const selected=document.querySelector('#iupac-reasoning-content [data-name-fragment="'+CSS.escape(semantic)+'"][aria-pressed="true"]');
+                const overlay=document.querySelector(".molecule-stage .reasoning-visual-overlay");
+                const stepNumber=selected?.closest("li")?.querySelector(".reasoning-step-number")?.textContent?.trim();
+                return Boolean(selected&&overlay&&stepNumber&&overlay.getAttribute("data-reasoning-step")===stepNumber);
+              },semantic,{timeout:2000});
               const {data}=await cdp.send("Page.captureScreenshot",{format:"png",clip,captureBeyondViewport:true});
               if(await control.getAttribute("aria-pressed")==="true")frame=Buffer.from(data,"base64");
             }

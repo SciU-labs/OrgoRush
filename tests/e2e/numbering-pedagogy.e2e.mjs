@@ -22,3 +22,25 @@ test('principal functional locant uses a normative rationale and its existing vi
  assert.ok((await snapshot.jsonValue()).length);await snapshot.dispose();
  }finally{await page.close()}
 },{timeout:120000});
+
+test('local tied suffix numbering consumes the real multiple-bond comparison',async()=>{
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});
+ try{
+  await page.addInitScript(()=>localStorage.setItem('hydrocarbonLab.guidedTour.v1','skipped'));
+  await page.route('**/*',route=>{const u=new URL(route.request().url());return u.origin===new URL(base).origin&&!u.pathname.startsWith('/api/')
+    ?route.continue():route.fulfill({status:200,json:{},headers:{'access-control-allow-origin':'*'}})});
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.locator('[aria-controls="smiles-interop-panel"]').click();
+  await page.locator('#smiles-text-input').fill('C=CC(O)CC(O)CC');
+  await page.locator('#smiles-interop-panel button[type="submit"]').click();
+  const toggle=page.locator('.reasoning-visibility-button');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+  const panel=page.locator('#iupac-reasoning-content');
+  await page.waitForFunction(()=>{const el=document.querySelector('#iupac-reasoning-content');return el?.getAttribute('data-reasoning-context-ready')==='true'});
+  const step=panel.locator('li').filter({hasText:/P-14\.4\(e\)\(ii\)/});
+  assert.equal(await step.count(),1,'the common comparison decision exposes the verified multiple-bond rule');
+  assert.match(await step.innerText(),/Los enlaces múltiples rompen el empate|La comparación de los enlaces múltiples/);
+  const control=step.locator('.reasoning-step-number');assert.equal(await control.count(),1);
+  await control.click();
+  await page.waitForFunction(()=>Boolean(document.querySelector('.reasoning-visual-overlay [data-reasoning-atom]')));
+ }finally{await page.close()}
+},{timeout:120000});

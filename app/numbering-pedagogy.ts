@@ -12,6 +12,8 @@ export type NumberingComparisonEvidence = {
   locantAtoms: readonly (readonly [number, number])[];
   /** For multiple-bond comparisons, each pair maps the named bond locant to its graph bond. */
   locantBonds?: readonly (readonly [number, number, number])[];
+  /** For prefix comparisons, maps each named locant to its real parent-to-substituent bond. */
+  attachmentBonds?: readonly (readonly [number, number, number])[];
   numberingMap: readonly (readonly [number, number])[];
   scopeAtomIds: readonly number[];
 };
@@ -46,13 +48,22 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
     }))return;
   }
   if(e.criterion==='substituent-groups'&&e.locantAtoms.some(([id])=>!e.scopeAtomIds.includes(id)))return;
+  if(e.criterion==='substituent-groups'){
+    if(e.attachmentBonds?.length!==selected.length||e.attachmentBonds.some(([parent,external,locant])=>{
+      const actual=graph.bonds.some(([a,b])=>a===parent&&b===external||a===external&&b===parent);
+      return !actual||!e.scopeAtomIds.includes(parent)||e.scopeAtomIds.includes(external)||!selected.includes(locant)
+        ||!e.numberingMap.some(([id,n])=>id===parent&&n===locant);
+    }))return;
+  }
   const tied=actual===0;
   const criterionName=e.criterion==='principal-function'?'principal function':e.criterion==='multiple-bonds'?'multiple bonds':'substituent groups';
   const rule=e.criterion==='principal-function'?'P-14.4(c); P-14.3.5'
     :e.criterion==='multiple-bonds'?'P-14.4(e)(ii); P-14.3.5':'P-14.4(f)–(g); P-14.3.5';
   return {id:`numbering.${e.criterion}`,kind:'numbering-orientation',family:'numbering',rule,
-    evidenceSource:'recorded parent-orientation comparison',atomIds:[...new Set([...e.locantAtoms.map(([id])=>id),...(e.locantBonds??[]).flatMap(([a,b])=>[a,b])])],
-    bondIds:(e.locantBonds??[]).map(([a,b])=>[a,b]),
+    evidenceSource:'recorded parent-orientation comparison',atomIds:[...new Set([...e.locantAtoms.map(([id])=>id),
+      ...(e.locantBonds??[]).flatMap(([a,b])=>[a,b]),...(e.attachmentBonds??[]).flatMap(([a,b])=>[a,b])])],
+    bondIds:[...(e.locantBonds??[]).map(([a,b])=>[a,b] as [number,number]),
+      ...(e.attachmentBonds??[]).map(([a,b])=>[a,b] as [number,number])],
     locants:selected,numberingScope:e.scope,result:tied?'criterion-tie':'criterion-decisive',
     explanation:tied?{es:`${criterionName} recibe los mismos localizadores en ambas orientaciones; este criterio empata y no demuestra equivalencia estructural.`,en:`${criterionName} has the same locants in both directions; this criterion is tied and does not demonstrate structural equivalence.`}
       :{es:`La comparación de ${criterionName} da el conjunto de localizadores ${selected.join(', ')} frente a ${alternative.join(', ')}; decide el primer punto de diferencia.`,en:`The ${criterionName} comparison gives locant set ${selected.join(', ')} versus ${alternative.join(', ')}; the first point of difference decides.`},

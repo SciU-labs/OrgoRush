@@ -23,6 +23,44 @@ for(const smiles of ['CCCO','CC(C)CCO','CC=CCO','CC(O)C']) test('real numbering 
   const wrong=evidence.locantAtoms.map(([id,n])=>[id,n+1]);
   assert.equal(numberingDecision({graph,evidence:{...evidence,locantAtoms:wrong},profile:'blue-book-2013'}),undefined);
 });
+test('real analysis carries a tied diol criterion into the decisive multiple-bond comparison',()=>{
+ const smiles='C=CC(O)CC(O)CC',graph=moleculeFromSmiles(smiles).molecule;
+ const analysis=chemistry.engine.analyzeMolecule(graph,[],'blue-book-2013');
+ const source=chemistry.engine.buildIupacReasoningSteps(graph,analysis).find(s=>s.numberingComparison);
+ assert.equal(source.numberingComparison.comparison,0,'the principal-group criterion is tied');
+ const selected=[...analysis.doubleBondLocants,...analysis.tripleBondLocants].sort((a,b)=>a-b);
+ const alternative=selected.map(n=>analysis.mainChain.length-n).sort((a,b)=>a-b);
+ const locantAtoms=selected.map(locant=>[...analysis.numberedAtoms].find(([,n])=>n===locant)).filter(Boolean);
+ const locantBonds=selected.map(locant=>{
+   const a=[...analysis.numberedAtoms].find(([,n])=>n===locant)?.[0];
+   const b=[...analysis.numberedAtoms].find(([,n])=>n===locant+1)?.[0];
+   const bond=graph.bonds.find(([x,y,order])=>(x===a&&y===b||x===b&&y===a)&&(order??1)>1);
+   return bond&&[bond[0],bond[1],locant];
+ }).filter(Boolean);
+ const evidence={scope:'parent',criterion:'multiple-bonds',selectedLocants:selected,alternativeLocants:alternative,
+   comparison:-1,locantAtoms,locantBonds,scopeAtomIds:analysis.mainChain,
+   numberingMap:analysis.mainChain.map(id=>[id,analysis.numberedAtoms.get(id)])};
+ const decision=numberingDecision({graph,evidence,profile:'blue-book-2013'});
+ assert.ok(decision);assert.equal(decision.result,'criterion-decisive');assert.deepEqual(decision.locants,selected);
+ assert.equal(numberingDecision({graph,evidence,profile:'iupac-1979-legacy'}),undefined);
+});
+test('substituent comparison requires the actual mapped attachment bond',()=>{
+ const graph=moleculeFromSmiles('CC(C)CC').molecule,analysis=chemistry.engine.analyzeMolecule(graph,[],'blue-book-2013');
+ const selected=analysis.substituents.map(item=>item.locant).sort((a,b)=>a-b);
+ const alternative=selected.map(n=>analysis.mainChain.length+1-n).sort((a,b)=>a-b);
+ const numberingMap=analysis.mainChain.map(id=>[id,analysis.numberedAtoms.get(id)]);
+ const locantAtoms=selected.map(locant=>numberingMap.find(([,n])=>n===locant));
+ const attachmentBonds=analysis.substituents.map(item=>{
+   const parent=numberingMap.find(([,n])=>n===item.locant)?.[0],members=new Set(item.atomIds);
+   const bond=graph.bonds.find(([a,b])=>a===parent&&members.has(b)||b===parent&&members.has(a));
+   return bond&&[bond[0],bond[1],item.locant];
+ }).filter(Boolean);
+ const evidence={scope:'parent',criterion:'substituent-groups',selectedLocants:selected,alternativeLocants:alternative,
+   comparison:-1,locantAtoms,attachmentBonds,scopeAtomIds:analysis.mainChain,numberingMap};
+ const decision=numberingDecision({graph,evidence,profile:'blue-book-2013'});assert.ok(decision);
+ assert.equal(decision.result,'criterion-decisive');assert.equal(decision.bondIds.length,1);
+ assert.equal(numberingDecision({graph,evidence:{...evidence,attachmentBonds:[]},profile:'blue-book-2013'}),undefined,'no comparison without mapped attachment edge');
+});
 import {reconcileSystematicName} from '../app/validated-name-derivation.ts';
 import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
 import {mappedLocantDecision,mappedParentLocants} from '../app/numbering-pedagogy.ts';
