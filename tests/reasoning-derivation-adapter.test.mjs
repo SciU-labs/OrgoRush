@@ -771,3 +771,19 @@ test("TNT nitro name controls keep valid graph targets without claiming phenyl",
     }
   }
 });
+
+
+test('structural ring labels follow graph aromaticity rather than label text',()=>{
+  for (const [smiles,aromatic] of [['c1ccccc1',true],['C1CCCCC1',false],['C1CCCC1',false],['c1ccncc1',true]]) {
+    const converted=moleculeFromSmiles(smiles); assert.ok(converted.ok);
+    const graph=converted.molecule, derivation=deriveStructuralComponents(graph,'');
+    for(const language of ['es','en']) {
+      const model=buildStructuralPriorityReasoning({derivation,language});
+      const rings=model.steps.filter(step=>step.componentKind==='ringSystem');
+      assert.ok(rings.length,smiles);
+      const text=rings.map(step=>step.title+' '+step.explanation).join(' ');
+      if(aromatic) assert.match(text,/aromatic|aromático/i,smiles);
+      else assert.doesNotMatch(text,/aromatic|aromático/i,smiles);
+    }
+  }
+});

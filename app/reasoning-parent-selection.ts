@@ -866,8 +866,8 @@ export function parentSelectionPedagogy(input: {
       || !candidates.some(c => c.status === "evaluated-alternative")) return;
     rule = "P-44.1.1";
     const a = mixed.chainCount, b = mixed.ringCount;
-    es = `La comparación estructural cuenta hasta ${a} grupos principales en cadenas y ${b} en anillos; la mayor cantidad favorece ${winnerIsChain ? "la cadena" : "el anillo"}. La admisibilidad de las otras regiones no está verificada.`;
-    en = `The structural comparison counts up to ${a} principal groups on chains and ${b} on rings; the greater count favors the ${winnerIsChain ? "chain" : "ring"}. Admissibility of the other regions is unverified.`;
+    es = `La comparación estructural cuenta hasta ${a} ${a === 1 ? "grupo principal" : "grupos principales"} en cadenas y ${b} en anillos; la mayor cantidad favorece ${winnerIsChain ? "la cadena" : "el anillo"}. La admisibilidad de las otras regiones no está verificada.`;
+    en = `The structural comparison counts up to ${a} principal ${a === 1 ? "group" : "groups"} on chains and ${b} on rings; the greater count favors the ${winnerIsChain ? "chain" : "ring"}. Admissibility of the other regions is unverified.`;
     whyEs = "Se compara primero cuántos grupos característicos principales puede expresar cada estructura mediante sufijo.";
     whyEn = "First compare how many principal characteristic groups each structure can express as suffixes.";
   } else {
@@ -880,8 +880,8 @@ export function parentSelectionPedagogy(input: {
     if (!alternatives.length) return;
     candidates = [selected,...alternatives];
     rule = "P-44.3.2";
-    es = `La cadena seleccionada tiene ${selected.atomIds.length} átomos; las alternativas mostradas tienen menos. Pueden existir otras comparaciones no mostradas.`;
-    en = `The selected chain has ${selected.atomIds.length} atoms; the alternatives shown have fewer. Other comparisons may not be shown.`;
+    es = `La cadena seleccionada tiene ${selected.atomIds.length} átomos esqueléticos; se prioriza su longitud.`;
+    en = `The selected chain has ${selected.atomIds.length} skeletal atoms; its length is preferred.`;
     whyEs = "En estas cadenas carbonadas se comparó primero la cantidad de grupos principales; al empatar, se comparó el número de átomos esqueléticos.";
     whyEn = "For these carbon chains, principal-group counts were compared first; when tied, skeletal atom counts were compared.";
   }
@@ -892,4 +892,20 @@ export function parentSelectionPedagogy(input: {
     rule,evidenceSource:"existing parent selection evidence",atomIds:[...selected.atomIds],bondIds:selected.bondIds.map(([a,b])=>[a,b]),
     locants:[],result:"parent",nameFragments:[],dependsOn:[],verification:"verified",explanation:{es,en},why:{es:whyEs,en:whyEn}};
   return {decision,candidates,supportingRegions};
+}
+
+
+/** Keep partial paths in the evidence; do not present them as alternatives. */
+export function meaningfulParentAlternatives(comparison: ReturnType<typeof parentSelectionPedagogy>, molecule: ParentSelectionMolecule) {
+  if (!comparison) return [];
+  return comparison.candidates.filter(candidate => {
+    if (candidate.status !== "evaluated-alternative") return false;
+    if (comparison.decision.rule === "P-44.1.1") return Boolean(candidate.regionKind && candidate.principalGroupCountStatus === "known");
+    if (comparison.decision.rule !== "P-44.3.2" || candidate.atomIds.length < 2) return false;
+    const ids = candidate.atomIds, inside = new Set(ids);
+    return [ids[0],ids[ids.length-1]].every(id => !molecule.bonds.some(([a,b]) => {
+      const other = a === id ? b : b === id ? a : undefined;
+      return other !== undefined && !inside.has(other) && (molecule.atoms.find(atom => atom.id === other)?.element ?? "C") === "C";
+    }));
+  });
 }
