@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [codex/a3-1-normative-pedagogy, codex/a3-2-parent-presentation]
+    branches: [codex/a3-1-normative-pedagogy, codex/a3-2-parent-presentation, codex/a3-3-numbering]
 
 permissions:
   contents: read
@@ -36,6 +36,8 @@ jobs:
             echo "Presentación parental: ejecución ${attempt}/5"
             node --test tests/e2e/parent-presentation.e2e.mjs
           done
+      - name: Verificar numeración normativa en Chromium
+        run: node --test tests/e2e/numbering-pedagogy.e2e.mjs
       - name: Verificar explicaciones básicas en Chromium
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity

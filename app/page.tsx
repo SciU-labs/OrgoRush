@@ -51,6 +51,7 @@ import { classifyValidatedStructureColors, structuralBondKey } from "./structura
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale } from "./pedagogical-decision-model";
+import { numberingDecision } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -9977,6 +9978,24 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       explanation:alreadyExplained ? step.explanation : [step.explanation,decision.explanation[language]].filter(Boolean).join(" "),
       advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
   });
+  if (!fullPriorityReasoning && !structuralPriorityReasoning) {
+    const source = localizedReasoningSteps.find(step => step.nameRole === "numbering" && step.numberingComparison);
+    const comparison = source?.numberingComparison;
+    const step = displayedReasoningSteps.find(item => item.number === source?.number);
+    if (source && comparison && step) {
+      const locantAtoms = activeAnalysis.mainChain.flatMap(id => {
+        const locant = activeAnalysis.numberedAtoms.get(id);
+        return locant !== undefined && comparison.selectedLocants.includes(locant) ? [[id,locant] as const] : [];
+      });
+      const decision = numberingDecision({graph:molecule,profile:structuralProfile,evidence:{scope:"parent",
+        criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,alternativeLocants:comparison.reverseLocants,
+        comparison:comparison.comparison,locantAtoms}});
+      if (decision && step.target && decision.atomIds.every(id => step.target!.atomIds.includes(id))) {
+        step.decisionIds = [...step.decisionIds ?? [],decision.id];
+        step.advancedExplanation = [step.advancedExplanation,`IUPAC ${decision.rule}. ${decision.why?.[language] ?? ""}`].filter(Boolean).join(" ");
+      }
+    }
+  }
   const visibleReasoningNumber = (number: string) => {
     const index = displayedReasoningSteps.findIndex(step => step.number === number);
     return index < 0 ? number : String(index + 1);
