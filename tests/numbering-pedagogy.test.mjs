@@ -13,10 +13,30 @@ for(const smiles of ['CCCO','CC(C)CCO','CC=CCO','CC(O)C']) test('real numbering 
   const comparison=steps.find(s=>s.numberingComparison)?.numberingComparison;assert.ok(comparison);
   const locantAtoms=analysis.mainChain.flatMap(id=>{const n=analysis.numberedAtoms.get(id);return comparison.selectedLocants.includes(n)?[[id,n]]:[]});
   const evidence={scope:'parent',criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,
-    alternativeLocants:comparison.reverseLocants,comparison:comparison.comparison,locantAtoms};
+    alternativeLocants:comparison.reverseLocants,comparison:comparison.comparison,locantAtoms,scopeAtomIds:analysis.mainChain,
+    numberingMap:analysis.mainChain.map(id=>[id,analysis.numberedAtoms.get(id)])};
   const decision=numberingDecision({graph,evidence,profile:'blue-book-2013'});assert.ok(decision);
   assert.match(decision.rule,/P-14\.3\.5/);assert.ok(decision.why.es&&decision.why.en);
   assert.deepEqual(decision.atomIds,locantAtoms.map(([id])=>id));
   assert.equal(numberingDecision({graph,evidence,profile:'iupac-1979-legacy'}),undefined);
   assert.equal(numberingDecision({graph,evidence:{...evidence,locantAtoms:[[-1,1]]},profile:'blue-book-2013'}),undefined);
+  const wrong=evidence.locantAtoms.map(([id,n])=>[id,n+1]);
+  assert.equal(numberingDecision({graph,evidence:{...evidence,locantAtoms:wrong},profile:'blue-book-2013'}),undefined);
+});
+import {reconcileSystematicName} from '../app/validated-name-derivation.ts';
+import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
+import {purineCases} from './fixtures/purine-derivation.mjs';
+import {buildTestosteroneMoleculeFromName,TESTOSTERONE_NAMES} from '../app/testosterone-stereo-grammar.ts';
+
+test('verified specialized numbering consumes the common fixed-numbering decision',()=>{
+ const caffeine=purineCases.find(c=>c.common==='caffeine');
+ const cases=[[moleculeFromSmiles(caffeine.smiles).molecule,caffeine.name],
+   [buildTestosteroneMoleculeFromName(TESTOSTERONE_NAMES.en).molecule,TESTOSTERONE_NAMES.en]];
+ for(const [graph,name] of cases){const derivation=reconcileSystematicName(graph,name);assert.ok(derivation);
+   const result=buildValidatedPriorityReasoning({graph,derivation,language:'en',profile:'blue-book-2013'});
+   assert.ok(result.steps.some(s=>s.decisionIds?.some(id=>id.startsWith('numbering.fixed.'))),name);
+   assert.ok(result.steps.some(s=>s.advancedExplanation?.includes('P-14.4(a)')),name);
+   const legacy=buildValidatedPriorityReasoning({graph,derivation,language:'en',profile:'iupac-1979-legacy'});
+   assert.ok(!legacy.steps.some(s=>s.decisionIds?.some(id=>id.startsWith('numbering.fixed.'))),name);
+ }
 });

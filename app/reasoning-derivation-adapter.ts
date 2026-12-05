@@ -1,4 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
+import { fixedNumberingDecision } from "./numbering-pedagogy.ts";
 import { buildValidatedVisualNumbering } from "./visual-numbering.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { analyzeStructuralEquivalence, type StructuralComponent, type StructuralDerivation } from "./structural-derivation.ts";
@@ -529,6 +530,18 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
   if (stem && parentStep) {
     decisions.push(stem);
     parentStep.detailDecisionIds.push(stem.id);
+  }
+  const fixedParent = input.derivation.components.find(component=>component.id === "parent");
+  for (const item of input.decisions.filter(decision=>decision.kind === "conventional-numbering")) {
+    const steroidMap = input.derivation.evidence?.steroidPedagogy?.locants;
+    const numberingMap = steroidMap ? Object.entries(steroidMap).map(([n,id])=>[id,Number(n)] as const) : fixedParent?.numbering;
+    const fixed = numberingMap && fixedNumberingDecision({source:item,graph:input.graph,profile:input.profile,numberingMap});
+    const owner = plan.find(step=>step.decisionIds.includes(item.id));
+    if (fixed && owner) {
+      fixed.explanation = fixed.why!;
+      decisions.push(fixed);
+      owner.detailDecisionIds.push(fixed.id);
+    }
   }
   const selection = selectValidatedInitialDecision(input);
   const initialDecision = selection.special && selection.decision && !decisions.some(d=>d.kind==="retained-identity")

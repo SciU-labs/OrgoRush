@@ -9989,7 +9989,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       });
       const decision = numberingDecision({graph:molecule,profile:structuralProfile,evidence:{scope:"parent",
         criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,alternativeLocants:comparison.reverseLocants,
-        comparison:comparison.comparison,locantAtoms}});
+        comparison:comparison.comparison,locantAtoms,scopeAtomIds:activeAnalysis.mainChain,
+        numberingMap:activeAnalysis.mainChain.flatMap(id => { const n=activeAnalysis.numberedAtoms.get(id); return n===undefined ? [] : [[id,n] as const]; })}});
       if (decision && step.target && decision.atomIds.every(id => step.target!.atomIds.includes(id))) {
         step.decisionIds = [...step.decisionIds ?? [],decision.id];
         step.advancedExplanation = [step.advancedExplanation,`IUPAC ${decision.rule}. ${decision.why?.[language] ?? ""}`].filter(Boolean).join(" ");
