@@ -1,5 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
-import { fixedNumberingDecision } from "./numbering-pedagogy.ts";
+import { fixedNumberingDecision, mappedLocantDecision, mappedParentLocants } from "./numbering-pedagogy.ts";
 import { buildValidatedVisualNumbering } from "./visual-numbering.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { analyzeStructuralEquivalence, type StructuralComponent, type StructuralDerivation } from "./structural-derivation.ts";
@@ -1434,6 +1434,16 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   const amideFragments = buildNSubstitutedAmideFragments(steps, derivation, graph, language);
   const acidFragments = buildSubstitutedArylAcidFragments(steps, derivation, graph, language);
   const resultSteps = amideFragments ?? acidFragments ?? steps;
+  const mappedParent = parent && mappedParentLocants({parent,graph,name:derivation.name,profile:input.profile});
+  if (mappedParent) {
+    const owner = resultSteps.find(step => step.componentIds.includes(parent!.id)
+      && [step.fragments,...step.fragments?.additionalFragments ?? []].some(fragment=>fragment?.kind==='numbering'));
+    if (owner && owner.target && mappedParent.atomIds.every(id=>owner.target!.atomIds.includes(id))) {
+      owner.decisionIds = [...owner.decisionIds ?? [],mappedParent.id];
+      if (!owner.explanation.includes(mappedParent.explanation[language]))
+        owner.explanation = [owner.explanation,mappedParent.explanation[language]].filter(Boolean).join(' ');
+    }
+  }
   if (derivation.principalGroup === "amide" && suffix) {
     const atom = (id:number) => graph.atoms.find(a=>a.id===id);
     const amideCarbon = suffix.atomIds.find(id => (atom(id)?.element ?? "C") === "C" &&
@@ -1480,11 +1490,21 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       for (const {componentId, decision} of nested) {
         const step = resultSteps.find(item => item.componentIds.includes(componentId));
         if (!step) continue;
-        step.advancedExplanation = [step.advancedExplanation, decision.explanation[language]].filter(Boolean).join(" ");
-        (step.decisionIds ??= []).push(decision.id);
+        const child=semanticDerivation.components.find(component=>component.id===componentId);
+        const owner=semanticDerivation.components.find(component=>component.id===child?.parentId);
+        const map = owner ? [...owner.numbering, ...(owner.writtenLocants ?? []).map(w=>[w.atomId,w.locant] as [number,number])]
+          .filter(([id,n],index,all)=>all.findIndex(([other,value])=>other===id&&value===n)===index) : [];
+        const common = owner && mappedLocantDecision({source:decision,graph,numberingMap:map,
+          scopeAtomIds:owner.atomIds,profile:input.profile});
+        const presented=common ?? decision;
+        if(common && !step.explanation.includes(common.explanation[language]))
+          step.explanation = [step.explanation,common.explanation[language]].filter(Boolean).join(" ");
+        else step.advancedExplanation = [step.advancedExplanation, decision.explanation[language]].filter(Boolean).join(" ");
+        (step.decisionIds ??= []).push(presented.id);
         decision.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
           && c.numberingScope===decision.numberingScope && c.locants.every(n=>decision.locants.includes(n))).map(nameComponentBinding);
-        decisions.push(decision);
+        if(common) decisions.push(decision);
+        decisions.push(presented);
       }
       const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
       const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);

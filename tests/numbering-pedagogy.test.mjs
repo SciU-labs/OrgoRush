@@ -40,3 +40,16 @@ test('verified specialized numbering consumes the common fixed-numbering decisio
    assert.ok(!legacy.steps.some(s=>s.decisionIds?.some(id=>id.startsWith('numbering.fixed.'))),name);
  }
 });
+
+test('FULL parent and nested locants consume mapped decisions without inventing an orientation',()=>{
+ const cases=[['Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]','2-methyl-1,3,5-trinitrobenzene','numbering.mapped.parent'],
+ ['CC(=O)Nc1ccc(O)cc1','N-(4-hydroxyphenyl)acetamide','numbering.mapped.branch.'],
+ ['CC(C)Cc1ccc(cc1)C(C)C(=O)O','2-[4-(2-methylpropyl)phenyl]propanoic acid','numbering.mapped.branch.']];
+ for(const [smiles,name,expected] of cases){const graph=moleculeFromSmiles(smiles).molecule,derivation=reconcileSystematicName(graph,name);assert.ok(derivation,name);
+  const model=buildValidatedPriorityReasoning({graph,derivation,language:'en',profile:'blue-book-2013'});
+  const step=model.steps.find(s=>s.decisionIds?.some(id=>id.startsWith(expected)));assert.ok(step,name);
+  assert.ok(step.explanation.length);assert.ok(step.target?.atomIds.length);assert.ok(Object.keys(step.fragmentTargets).length);
+  const legacy=buildValidatedPriorityReasoning({graph,derivation,language:'en',profile:'iupac-1979-legacy'});
+  assert.ok(!legacy.steps.some(s=>s.decisionIds?.some(id=>id.startsWith(expected))),name);
+ }
+});

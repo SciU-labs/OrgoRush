@@ -1,5 +1,6 @@
 import type { PedagogicalDecision } from './pedagogical-decision-model.ts';
 import type { GeneratedMolecule } from './name-to-molecule.ts';
+import type { NameComponent } from './compositional-name-model.ts';
 
 /** A comparison is local to a numbering scope; it never establishes FULL. */
 export type NumberingComparisonEvidence = {
@@ -64,4 +65,37 @@ export function fixedNumberingDecision(input: {source: PedagogicalDecision; grap
     why:{es:'IUPAC P-14.4(a): cuando la numeración de un sistema está fijada, se utiliza esa numeración.',
       en:'IUPAC P-14.4(a): when a system has fixed numbering, that numbering is used.'},
     nameFragments:[...source.nameFragments],dependsOn:[source.id],verification:'verified'};
+}
+
+/** Reuse an attachment decision only when its locant belongs to its scope map. */
+export function mappedLocantDecision(input: {source: PedagogicalDecision; graph: GeneratedMolecule;
+  numberingMap: readonly (readonly [number, number | string])[]; scopeAtomIds: readonly number[];
+  profile?: 'blue-book-2013' | 'iupac-1979-legacy'}): PedagogicalDecision | undefined {
+  const {source,graph,numberingMap,scopeAtomIds,profile}=input;
+  if(profile!=='blue-book-2013'||source.kind!=='attachment-locants'||source.verification!=='verified'
+    || !source.locants.length || !numberingMap.length || new Set(numberingMap.map(([id])=>id)).size!==numberingMap.length
+    || numberingMap.some(([id])=>!scopeAtomIds.includes(id)||!graph.atoms.some(atom=>atom.id===id))
+    || source.locants.some(n=>!numberingMap.some(([id,value])=>String(value)===String(n)&&source.atomIds.includes(id)))
+    || source.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)))return;
+  return {...source,id:'numbering.mapped.'+source.id,rule:'P-14.3',dependsOn:[source.id],
+    evidenceSource:'verified scope map and attachment bond',nameFragments:[...source.nameFragments]};
+}
+
+/** Identify written parent locants from a reconciled map, without choosing an orientation. */
+export function mappedParentLocants(input: {parent: NameComponent; graph: GeneratedMolecule; name: string;
+  profile?: 'blue-book-2013' | 'iupac-1979-legacy'}): PedagogicalDecision | undefined {
+  const {parent,graph,name,profile}=input, map=parent.numbering, written=parent.writtenLocants ?? [];
+  if(profile!=='blue-book-2013'||!written.length||map.length!==parent.atomIds.length
+    || new Set(map.map(([id])=>id)).size!==parent.atomIds.length
+    || new Set(map.map(([,n])=>String(n))).size!==map.length
+    || map.some(([id])=>!parent.atomIds.includes(id)||!graph.atoms.some(a=>a.id===id))
+    || written.some(w=>name.slice(w.start,w.end)!==String(w.locant)
+      || !map.some(([id,n])=>id===w.atomId&&n===w.locant)))return;
+  const atoms=[...new Set(written.map(w=>w.atomId))], locants=[...new Set(written.map(w=>w.locant))];
+  return {id:'numbering.mapped.parent',kind:'attachment-locants',family:'numbering',rule:'P-14.3.1',
+    evidenceSource:'reconciled parent map and written locant spans',atomIds:atoms,bondIds:[],locants,
+    numberingScope:'parent',result:'mapped-parent-locants',
+    explanation:{es:`Los localizadores ${locants.join(', ')} identifican posiciones de la estructura principal.`,
+      en:`The locants ${locants.join(', ')} identify positions on the parent structure.`},
+    nameFragments:written.map(w=>name.slice(w.start,w.end)),dependsOn:[],verification:'verified'};
 }
