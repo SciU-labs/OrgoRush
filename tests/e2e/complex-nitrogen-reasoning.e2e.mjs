@@ -152,6 +152,11 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         const modeButton=page.locator(".view-mode-switch button").nth(buttonIndex);
         await modeButton.click(); assert.equal(await modeButton.getAttribute("aria-pressed"),"true");
         await page.locator(mode==="semi"?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
+        await page.waitForFunction(()=>{
+          const panel=document.querySelector("#iupac-reasoning-content");
+          return panel?.getAttribute("data-reasoning-visual-ready")==="true"
+            &&panel.querySelectorAll(".reasoning-name-fragment-control").length>0;
+        });
         await stage.scrollIntoViewIfNeeded();
         const clip=await stage.evaluate(el=>{
           const {x,y,width,height}=el.getBoundingClientRect();
