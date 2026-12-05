@@ -115,6 +115,10 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         const rationale=mappedLocants.locator('details[data-reasoning-rationale]');
         assert.equal(await rationale.count(),1,`${language}: FULL parent-map decision has a normative rationale`);
         await rationale.locator("summary").click();
+        await page.waitForFunction(stepNumber=>{
+          const details=document.querySelector(`details[data-reasoning-rationale="${CSS.escape(stepNumber)}"]`);
+          return details?.open===true;
+        },await rationale.getAttribute("data-reasoning-rationale"));
         assert.match(await rationale.innerText(),/P-14\.3\.1.*P-14\.3\.2/);
       }
       if(id==="lidocaine") assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),6,
