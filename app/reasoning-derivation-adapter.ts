@@ -1,5 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
-import { fixedNumberingDecision, mappedLocantDecision, mappedParentLocants } from "./numbering-pedagogy.ts";
+import { fixedNumberingDecision, mappedLocantDecision, mappedParentLocants, structuralLocantAssignmentDecision } from "./numbering-pedagogy.ts";
 import { buildValidatedVisualNumbering } from "./visual-numbering.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { analyzeStructuralEquivalence, type StructuralComponent, type StructuralDerivation } from "./structural-derivation.ts";
@@ -2113,7 +2113,7 @@ function studentStructuralExplanation(component: StructuralComponent, language: 
 /** Presents only chemical features established by structural evidence. It does
  * not turn a structural region into a verified name component or parent. */
 export function buildStructuralPriorityReasoning(input: { derivation: StructuralDerivation; language: AppLanguage;
-  parentSelection?: ParentSelectionEvidence; graph?:GeneratedMolecule }): PriorityReasoningModel {
+  parentSelection?: ParentSelectionEvidence; graph?:GeneratedMolecule; profile?:'blue-book-2013'|'iupac-1979-legacy' }): PriorityReasoningModel {
   const { derivation, language } = input;
   const ranks: Record<StructuralComponent["kind"], number> = {
     carboxylicAcid: 0, ester: 0, amide: 0, carbonyl: 0, hydroxyl: 0,
@@ -2185,6 +2185,17 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
       fragments: visibleFragments[0] ? { ...visibleFragments[0], additionalFragments: visibleFragments.slice(1) } : undefined,
       fragmentTargets: visibleTargets, componentIds: visibleGroup.map(component => component.id), componentKind: kind, source: "structural" };
   });
+  if(input.graph&&input.profile==='blue-book-2013')for(const step of steps){
+    for(const component of derivation.components.filter(item=>step.componentIds.includes(item.id))){
+      const decision=structuralLocantAssignmentDecision({source:component,graph:input.graph,profile:input.profile});
+      if(!decision||!step.target||decision.atomIds.some(id=>!step.target!.atomIds.includes(id)))continue;
+      (step.decisionIds??=[]).push(decision.id);
+      const rationale=`IUPAC ${decision.rule}. ${decision.why?.[language]??''}`.trim();
+      if(!step.explanation.includes(decision.explanation[language]))
+        step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(' ');
+      step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(' ');
+    }
+  }
   if (input.parentSelection) {
     const evidence = input.parentSelection;
     const sameRegion = (left: readonly number[], right: readonly number[]) => left.length === right.length

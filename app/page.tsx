@@ -9949,8 +9949,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     structuralStatus: structuralDerivation.status,
   })
     ? buildStructuralPriorityReasoning({ derivation: structuralEvidence, language,
-      parentSelection: structuralParentSelection, graph: molecule }) : null,
-  [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, language, structuralParentSelection]);
+      parentSelection: structuralParentSelection, graph: molecule, profile:structuralProfile }) : null,
+  [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, language, structuralParentSelection, structuralProfile]);
   const localInitialDecision = !fullPriorityReasoning && !structuralPriorityReasoning
     ? selectLocalInitialDecision({graph:molecule,analysis:activeAnalysis,profile:structuralProfile}) : null;
   const localSteps: PriorityReasoningStep[] = localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
@@ -10005,10 +10005,17 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       explanation:alreadyExplained ? step.explanation : [step.explanation,decision.explanation[language]].filter(Boolean).join(" "),
       advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
   });
-  if (!fullPriorityReasoning && !structuralPriorityReasoning) {
+  if (!structuralPriorityReasoning) {
     const source = localizedReasoningSteps.find(step => step.nameRole === "numbering"
       && (step.numberingCriterionComparisons?.length || step.numberingComparison));
-    const step = displayedReasoningSteps.find(item => item.number === source?.number);
+    const fullParent=validatedDerivation?.components.find(component=>component.id==="parent");
+    const localNumberingMap=activeAnalysis.mainChain.flatMap(id=>{const n=activeAnalysis.numberedAtoms.get(id);return n===undefined?[]:[[id,n] as const]});
+    const fullMapMatches=!fullPriorityReasoning||Boolean(fullParent&&fullParent.numbering.length===localNumberingMap.length
+      &&fullParent.numbering.every(([id,n])=>localNumberingMap.some(([localId,localLocant])=>id===localId&&String(n)===String(localLocant))));
+    const step = fullPriorityReasoning&&fullMapMatches
+      ? displayedReasoningSteps.find(item => item.componentIds.includes(fullParent!.id)
+        && item.target?.atomIds.some(id=>fullParent!.atomIds.includes(id)))
+      : !fullPriorityReasoning ? displayedReasoningSteps.find(item => item.number === source?.number) : undefined;
     if (source && step) {
       const comparisons=source.numberingCriterionComparisons?.length ? source.numberingCriterionComparisons
         : source.numberingComparison ? [{criterion:source.numberingComparison.criterion,
@@ -10036,6 +10043,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         if(!setsAlreadyExplained&&!step.explanation.includes(decision.explanation[language]))
           step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
         step.advancedExplanation=[step.advancedExplanation,`IUPAC ${decision.rule}. ${decision.why?.[language]??""}`].filter(Boolean).join(" ");
+        if(decision.result!=="criterion-tie")break;
       }
     }
   }

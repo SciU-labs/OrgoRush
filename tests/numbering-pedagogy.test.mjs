@@ -1,7 +1,9 @@
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {moleculeFromSmiles} from '../app/openchemlib-adapter.ts';
-import {numberingDecision} from '../app/numbering-pedagogy.ts';
+import {numberingDecision,structuralLocantAssignmentDecision} from '../app/numbering-pedagogy.ts';
+import {deriveStructuralComponents} from '../app/structural-derivation.ts';
+import {buildStructuralPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
 import {loadExerciseChemistry} from './helpers/exercise-chemistry.mjs';
 let chemistry;
 before(async()=>{chemistry=await loadExerciseChemistry()});
@@ -60,6 +62,20 @@ test('substituent comparison requires the actual mapped attachment bond',()=>{
  const decision=numberingDecision({graph,evidence,profile:'blue-book-2013'});assert.ok(decision);
  assert.equal(decision.result,'criterion-decisive');assert.equal(decision.bondIds.length,1);
  assert.equal(numberingDecision({graph,evidence:{...evidence,attachmentBonds:[]},profile:'blue-book-2013'}),undefined,'no comparison without mapped attachment edge');
+});
+test('PARTIAL structural ring locants consume the common assignment decision without validating the name',()=>{
+ const graph=moleculeFromSmiles('CCCCOc1c(C)cc(Br)cc1').molecule;
+ const derivation=deriveStructuralComponents(graph,'unverified external label');
+ const model=buildStructuralPriorityReasoning({derivation,graph,language:'en',profile:'blue-book-2013'});
+ const step=model.steps.find(item=>item.decisionIds?.some(id=>id.startsWith('numbering.structural.assignment.')));
+ assert.ok(step,'structural route presents mapped aromatic positions');
+ assert.ok(step.target?.atomIds.length);assert.match(step.advancedExplanation,/P-14\.3\.1/);
+ assert.equal(derivation.status,'PARTIAL','numbering pedagogy does not promote structural evidence to FULL');
+ const source=derivation.components.find(item=>item.numbering?.length);assert.ok(source);
+ assert.equal(structuralLocantAssignmentDecision({source:{...source,numbering:[[999,1]]},graph,profile:'blue-book-2013'}),undefined,
+   'unknown atom-to-locant mapping is rejected');
+ assert.equal(structuralLocantAssignmentDecision({source,graph,profile:'iupac-1979-legacy'}),undefined,
+   '2013 locant reference is not attributed to the 1979 profile');
 });
 import {reconcileSystematicName} from '../app/validated-name-derivation.ts';
 import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';

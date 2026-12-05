@@ -93,6 +93,35 @@ export function fixedNumberingDecision(input: {source: PedagogicalDecision; grap
     nameFragments:[...source.nameFragments],dependsOn:[source.id],verification:'verified'};
 }
 
+/** Assign only locants explicitly present in a structural map; this never validates a displayed name. */
+export function structuralLocantAssignmentDecision(input: {source: {id:string;atomIds:readonly number[];
+  numbering?:readonly (readonly [number,number|string])[]}; graph:GeneratedMolecule;
+  profile:'blue-book-2013'|'iupac-1979-legacy'}):PedagogicalDecision|undefined {
+  const {source,graph,profile}=input, map=source.numbering??[], graphAtoms=new Set(graph.atoms.map(atom=>atom.id));
+  if(profile!=='blue-book-2013'||!map.length||!source.atomIds.length
+    ||new Set(source.atomIds).size!==source.atomIds.length
+    ||map.some(([id])=>!source.atomIds.includes(id)||!graphAtoms.has(id))
+    ||new Set(map.map(([id])=>id)).size!==map.length
+    ||new Set(map.map(([,locant])=>String(locant))).size!==map.length
+    ||map.some(([,locant])=>!/^([1-9]\d*|N|[1-9]\d*[a-z])$/.test(String(locant))))return;
+  const ordered=[...map].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'en',{numeric:true}));
+  for(let i=1;i<ordered.length;i++){
+    const previous=ordered[i-1][1],current=ordered[i][1];
+    if(typeof previous==='number'&&typeof current==='number'&&current===previous+1
+      &&!graph.bonds.some(([a,b])=>a===ordered[i-1][0]&&b===ordered[i][0]||b===ordered[i-1][0]&&a===ordered[i][0]))return;
+  }
+  const locants=ordered.map(([,locant])=>locant),atoms=ordered.map(([id])=>id);
+  const bonds=graph.bonds.filter(([a,b])=>atoms.includes(a)&&atoms.includes(b));
+  return {id:'numbering.structural.assignment.'+source.id,kind:'attachment-locants',family:'numbering',
+    rule:'P-14.3.1',evidenceSource:'explicit structural atom-to-locant map',atomIds:atoms,bondIds:bonds.map(([a,b])=>[a,b]),
+    locants,numberingScope:'structural-region',result:'structural-locant-assignment',
+    explanation:{es:`El mapa estructural asigna los localizadores ${locants.join(', ')} a átomos de esta región.`,
+      en:`The structural map assigns locants ${locants.join(', ')} to atoms in this region.`},
+    why:{es:'IUPAC P-14.3.1: los localizadores numéricos identifican posiciones; aquí se muestran solo los que están vinculados a átomos en el mapa estructural.',
+      en:'IUPAC P-14.3.1: numerical locants identify positions; only locants mapped to atoms in the structural region are shown here.'},
+    nameFragments:[],dependsOn:[],verification:'verified'};
+}
+
 /** Reuse an attachment decision only when its locant belongs to its scope map. */
 export function mappedLocantDecision(input: {source: PedagogicalDecision; graph: GeneratedMolecule;
   numberingMap: readonly (readonly [number, number | string])[]; scopeAtomIds: readonly number[];

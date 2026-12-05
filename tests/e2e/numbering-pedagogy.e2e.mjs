@@ -37,7 +37,8 @@ test('local tied suffix numbering consumes the real multiple-bond comparison',as
   const panel=page.locator('#iupac-reasoning-content');
   await page.waitForFunction(()=>{const el=document.querySelector('#iupac-reasoning-content');return el?.getAttribute('data-reasoning-context-ready')==='true'});
   const step=panel.locator('li').filter({hasText:/P-14\.4\(e\)\(ii\)/});
-  assert.equal(await step.count(),1,'the common comparison decision exposes the verified multiple-bond rule');
+  assert.equal(await step.count(),1,'the common comparison decision exposes the verified multiple-bond rule; support='
+    +await panel.getAttribute('data-derivation-support')+'; steps='+await panel.innerText());
   assert.match(await step.innerText(),/Los enlaces múltiples rompen el empate|La comparación de los enlaces múltiples/);
   const control=step.locator('.reasoning-step-number');assert.equal(await control.count(),1);
   await control.click();
