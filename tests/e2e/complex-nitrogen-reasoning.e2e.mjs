@@ -173,6 +173,10 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
           // parent numbering step can legitimately cite the same group again.
           const step=panel.locator("li").filter({has:byMeaning(page)}).filter({hasNot:page.locator('strong:text-is("Alphabetical order"),strong:text-is("Orden alfabético")')}).first();
           const control=byMeaning(step);assert.equal(await control.count(),1,semantic+" available="+JSON.stringify(await panel.locator("[data-name-fragment]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-name-fragment")))));
+          assert.match(await control.getAttribute("aria-label")??"",/Highlight in the molecule|Resaltar en la molécula/,
+            semantic+" is backed by an available visual target");
+          assert.equal(await panel.getAttribute("data-reasoning-visual-ready"),"true","visual interaction is ready before activation");
+          assert.equal(await control.isDisabled(),false,"visual target is available before activation");
           // Locator.click re-resolves after React replaces controls during a
           // representation change. Wait for the overlay for this exact step,
           // then read its graph evidence from the live molecular stage.
@@ -182,13 +186,19 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
             const stage=document.querySelector(".molecule-stage");
             const selector='[data-name-fragment="'+CSS.escape(semantic)+'"][aria-pressed="true"]';
             const selected=panel?.querySelector(selector),overlay=stage?.querySelector(".reasoning-visual-overlay");
-            const stepNumber=selected?.closest("li")?.querySelector(".reasoning-step-number")?.textContent?.trim();
-            return Boolean(selected&&overlay&&stepNumber&&overlay.getAttribute("data-reasoning-step")===stepNumber);
+            // Overlay identity follows the stable internal step key. The
+            // visible number is a consecutive presentation ordinal and may
+            // differ (for example key "01" is displayed as "1").
+            const stepId=selected?.closest("li")?.id;
+            const stepKey=stepId?.replace(/^iupac-reasoning-step-/i,"");
+            return Boolean(selected&&overlay&&stepKey&&overlay.getAttribute("data-reasoning-step")===stepKey);
           },semantic,{timeout:4000}).catch(async error=>{
             throw Error("No active overlay for "+semantic+"; live controls="
               +await control.count()
               +"; selected="+await control.getAttribute("aria-pressed")
-              +"; overlay="+await stage.locator(".reasoning-visual-overlay").count(),{cause:error});
+              +"; overlay="+await stage.locator(".reasoning-visual-overlay").count()
+              +"; ready="+await panel.getAttribute("data-reasoning-visual-ready")
+              +"; button="+JSON.stringify(await control.evaluate(el=>({disabled:el.disabled,label:el.getAttribute("aria-label"),step:el.closest("li")?.id}))),{cause:error});
           });
           const actual=await stage.locator(".reasoning-visual-overlay").evaluate(el=>({
             atoms:[...el.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
