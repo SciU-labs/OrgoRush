@@ -10036,7 +10036,12 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
           criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,alternativeLocants:comparison.alternativeLocants,
           comparison:comparison.comparison,locantAtoms,locantBonds,attachmentBonds:comparison.attachmentBonds,
           scopeAtomIds:activeAnalysis.mainChain,numberingMap}});
-        if(!decision||!step.target||!decision.atomIds.every(id=>step.target!.atomIds.includes(id)))continue;
+        if(!decision||!step.target)continue;
+        step.target={...step.target,
+          atomIds:[...new Set([...step.target.atomIds,...decision.atomIds])],
+          bondIds:[...new Map([...step.target.bondIds,...decision.bondIds].map(([a,b])=>[`${Math.min(a,b)}:${Math.max(a,b)}`,[a,b] as [number,number]])).values()],
+          locants:[...new Map([...step.target.locants,...decision.locants.map(n=>[decision.atomIds.find(id=>numberingMap.some(([atom,locant])=>atom===id&&locant===n))!,n] as [number,number])]
+            .filter(([id])=>Number.isInteger(id)).map(([id,n])=>[`${id}:${n}`,[id,n] as [number,number|string]])).values()]};
         (step.decisionIds??=[]).push(decision.id);
         const setsAlreadyExplained=comparison.selectedLocants.every(n=>step.explanation.includes(String(n)))
           &&comparison.alternativeLocants.every(n=>step.explanation.includes(String(n)));
