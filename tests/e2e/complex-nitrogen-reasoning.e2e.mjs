@@ -107,6 +107,16 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),id==="tnt"?7:8,
           `${id}/${language}: expected pedagogical stage count`);
       }
+      if(id==="tnt"){
+        const mappedLocants=panel.locator("li").filter({hasText:language==="es"
+          ?"Los localizadores 1, 2, 3, 5 identifican posiciones de la estructura principal."
+          :"The locants 1, 2, 3, 5 identify positions on the parent structure."});
+        assert.equal(await mappedLocants.count(),1,`${language}: FULL parent-map decision generates the numbering explanation`);
+        const rationale=mappedLocants.locator('details[data-reasoning-rationale]');
+        assert.equal(await rationale.count(),1,`${language}: FULL parent-map decision has a normative rationale`);
+        await rationale.locator("summary").click();
+        assert.match(await rationale.innerText(),/P-14\.3\.1.*P-14\.3\.2/);
+      }
       if(id==="lidocaine") assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),6,
         `${id}/${language}: preserve the six established stages`);
       if(id==="lidocaine"){
@@ -156,11 +166,15 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
           const control=byMeaning(step);assert.equal(await control.count(),1,semantic+" available="+JSON.stringify(await panel.locator("[data-name-fragment]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-name-fragment")))));
           // Observe the same render that activates the two-second highlight.
           // Clicking in the DOM leaves the canvas in the viewport for capture.
-          const actual=await control.evaluate(button=>new Promise((resolve,reject)=>{
+          const actual=await control.evaluate((button,semantic)=>new Promise((resolve,reject)=>{
             const stage=document.querySelector(".molecule-stage");
+            const panel=document.querySelector("#iupac-reasoning-content");
+            const selector='[data-name-fragment="'+CSS.escape(semantic)+'"][aria-pressed="true"]';
             const read=()=>{
               const el=stage.querySelector(".reasoning-visual-overlay");
-              if(!el || button.getAttribute("aria-pressed")!=="true")return;
+              // Resolve against the live tree: React may replace a selected
+              // explanation control while committing the overlay update.
+              if(!el || !panel.querySelector(selector))return;
               observer.disconnect();clearTimeout(timer);
               resolve({
                 atoms:[...el.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
@@ -168,11 +182,13 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
               });
             };
             const observer=new MutationObserver(read);
-            observer.observe(stage,{childList:true,subtree:true,attributes:true});
-            observer.observe(button,{attributes:true});
-            const timer=setTimeout(()=>{observer.disconnect();reject(Error("No active overlay for "+button.dataset.nameFragment));},4000);
+            observer.observe(document.body,{childList:true,subtree:true,attributes:true});
+            const timer=setTimeout(()=>{observer.disconnect();reject(Error("No active overlay for "+semantic
+              +"; live controls="+panel.querySelectorAll('[data-name-fragment="'+CSS.escape(semantic)+'"]').length
+              +"; selected="+panel.querySelectorAll(selector).length
+              +"; overlay="+Boolean(stage.querySelector(".reasoning-visual-overlay"))));},4000);
             button.click();read();
-          }));
+          }),semantic);
           assert.deepEqual(actual.atoms,[...atoms].sort((a,b)=>a-b),semantic);
           const bonds=graph.bonds.filter(([a,b])=>atoms.includes(a)&&atoms.includes(b)).concat(extra);
           assert.deepEqual(actual.bonds,[...new Set(bonds.map(([a,b])=>bondKey(a,b)))].sort(),semantic);

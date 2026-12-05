@@ -25,6 +25,8 @@ for(const smiles of ['CCCO','CC(C)CCO','CC=CCO','CC(O)C']) test('real numbering 
 });
 import {reconcileSystematicName} from '../app/validated-name-derivation.ts';
 import {buildValidatedPriorityReasoning} from '../app/reasoning-derivation-adapter.ts';
+import {mappedLocantDecision,mappedParentLocants} from '../app/numbering-pedagogy.ts';
+import {nestedAromaticAttachmentDecisions} from '../app/numbered-attachment-decisions.ts';
 import {purineCases} from './fixtures/purine-derivation.mjs';
 import {buildTestosteroneMoleculeFromName,TESTOSTERONE_NAMES} from '../app/testosterone-stereo-grammar.ts';
 
@@ -49,7 +51,58 @@ test('FULL parent and nested locants consume mapped decisions without inventing 
   const model=buildValidatedPriorityReasoning({graph,derivation,language:'en',profile:'blue-book-2013'});
   const step=model.steps.find(s=>s.decisionIds?.some(id=>id.startsWith(expected)));assert.ok(step,name);
   assert.ok(step.explanation.length);assert.ok(step.target?.atomIds.length);assert.ok(Object.keys(step.fragmentTargets).length);
+  if(expected==='numbering.mapped.parent'){
+   assert.ok(model.coverage?.availableDecisions.includes('numbering.mapped.parent'),'common decision is registered in the inventory');
+   assert.ok(model.coverage?.explainedDecisions.includes('numbering.mapped.parent'),'common decision is linked to its presented step');
+   assert.ok(model.steps.some(s=>s.decisionIds?.includes('numbering.mapped.parent')),'the registered common decision is referenced by its step');
+   assert.match(step.advancedExplanation??'',/P-14\.3\.1/,'the registered rule is visible in the rationale');
+  }
   const legacy=buildValidatedPriorityReasoning({graph,derivation,language:'en',profile:'iupac-1979-legacy'});
   assert.ok(!legacy.steps.some(s=>s.decisionIds?.some(id=>id.startsWith(expected))),name);
  }
+});
+
+test('mapped decisions reject inconsistent scopes and retain their inventory bindings',()=>{
+ const graph=moleculeFromSmiles('CC(=O)Nc1ccc(O)cc1').molecule;
+ const derivation=reconcileSystematicName(graph,'N-(4-hydroxyphenyl)acetamide');assert.ok(derivation);
+ const {componentId,decision:source}=nestedAromaticAttachmentDecisions(graph,derivation)[0];
+ const child=derivation.components.find(c=>c.id===componentId),owner=derivation.components.find(c=>c.id===child.parentId);
+ const map=owner.numbering,scope=owner.atomIds;
+ const bindings=[{id:'test.locants',start:5,end:6,aspect:'locants',numberingScope:'aryl',text:'4',locants:[4],atomIds:[8],bondIds:[[8,9]]}];
+ const bound={...source,componentBindings:bindings};
+ const mapped=mappedLocantDecision({source:bound,graph,numberingMap:map,scopeAtomIds:scope,profile:'blue-book-2013'});
+ assert.ok(mapped);assert.deepEqual(mapped.componentBindings,bindings);
+ assert.equal(mappedLocantDecision({source:bound,graph,numberingMap:[[8,4],[8,1]],scopeAtomIds:scope,profile:'blue-book-2013'}),undefined,'duplicate map atom rejected');
+ assert.equal(mappedLocantDecision({source:bound,graph,numberingMap:map,scopeAtomIds:[...scope,999],profile:'blue-book-2013'}),undefined,'unknown scope atom rejected');
+ assert.equal(mappedLocantDecision({source:bound,graph,numberingMap:map,scopeAtomIds:scope,profile:'iupac-1979-legacy'}),undefined,'2013 rule not transferred to legacy profile');
+ assert.equal(mappedLocantDecision({source:{...bound,locants:[3]},graph,numberingMap:map,scopeAtomIds:scope,profile:'blue-book-2013'}),undefined,'unmapped locant rejected');
+ assert.equal(mappedLocantDecision({source:{...bound,bondIds:[[8,999]]},graph,numberingMap:map,scopeAtomIds:scope,profile:'blue-book-2013'}),undefined,'unsupported attachment edge rejected');
+ assert.equal(mappedLocantDecision({source:{...bound,verification:'unverified'},graph,numberingMap:map,scopeAtomIds:scope,profile:'blue-book-2013'}),undefined,'unverified source rejected');
+});
+
+test('mapped parent locants require complete connected maps and literal locant evidence',()=>{
+ const graph=moleculeFromSmiles('Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]').molecule;
+ const derivation=reconcileSystematicName(graph,'2-methyl-1,3,5-trinitrobenzene');assert.ok(derivation);
+ const parent=derivation.components.find(c=>c.id==='parent');
+ const good=mappedParentLocants({parent,graph,name:derivation.name,profile:'blue-book-2013'});assert.ok(good);
+ assert.deepEqual(good.locants,[1,2,3,5]);
+ assert.equal(mappedParentLocants({parent:{...parent,numbering:parent.numbering.slice(1)},graph,name:derivation.name,profile:'blue-book-2013'}),undefined,'incomplete map rejected');
+ assert.equal(mappedParentLocants({parent:{...parent,numbering:parent.numbering.map(([id,n],i)=>[id,i===0?n:parent.numbering[0][1]])},graph,name:derivation.name,profile:'blue-book-2013'}),undefined,'duplicate locant map rejected');
+ assert.equal(mappedParentLocants({parent:{...parent,writtenLocants:parent.writtenLocants.map(w=>({...w,atomId:parent.atomIds.find(id=>id!==w.atomId)}))},graph,name:derivation.name,profile:'blue-book-2013'}),undefined,'locant atom mismatch rejected');
+ assert.equal(mappedParentLocants({parent,graph,name:derivation.name,profile:'iupac-1979-legacy'}),undefined,'2013 rule not transferred to legacy profile');
+});
+
+test('comparison decisions separate an assigned locant, a criterion tie and a bond-supported decision',()=>{
+ const graph=moleculeFromSmiles('C=CCC').molecule,ids=graph.atoms.filter(a=>a.element==='C').map(a=>a.id);
+ const map=ids.map((id,index)=>[id,index+1]);
+ const bond=graph.bonds.find(([a,b,order])=>order===2);
+ const evidence={scope:'parent',criterion:'multiple-bonds',selectedLocants:[1],alternativeLocants:[2],comparison:-1,
+   locantAtoms:[[bond[0],1]],locantBonds:[[bond[0],bond[1],1]],numberingMap:map,scopeAtomIds:ids};
+ const decision=numberingDecision({graph,evidence,profile:'blue-book-2013'});assert.ok(decision);
+ assert.equal(decision.id,'numbering.multiple-bonds');assert.equal(decision.result,'criterion-decisive');
+ assert.deepEqual(decision.bondIds,[[bond[0],bond[1]]]);assert.match(decision.rule,/P-14\.4\(e\)/);
+ const tied=numberingDecision({graph,evidence:{...evidence,selectedLocants:[1],alternativeLocants:[1],comparison:0},profile:'blue-book-2013'});
+ assert.ok(tied);assert.equal(tied.result,'criterion-tie');assert.match(tied.explanation.en,/does not demonstrate structural equivalence/);
+ assert.equal(numberingDecision({graph,evidence:{...evidence,locantBonds:[[bond[0],bond[1],2]]},profile:'blue-book-2013'}),undefined,'wrong atom-to-locant evidence rejected');
+ assert.equal(numberingDecision({graph,evidence:{...evidence,locantBonds:[[bond[0],ids[3],1]]},profile:'blue-book-2013'}),undefined,'nonexistent bond rejected');
 });

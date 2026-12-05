@@ -5,11 +5,13 @@ import type { NameComponent } from './compositional-name-model.ts';
 /** A comparison is local to a numbering scope; it never establishes FULL. */
 export type NumberingComparisonEvidence = {
   scope: 'parent' | 'substituent' | 'ring' | 'heteroatom';
-  criterion: 'principal-function';
+  criterion: 'principal-function' | 'multiple-bonds' | 'substituent-groups';
   selectedLocants: readonly number[];
   alternativeLocants: readonly number[];
   comparison: -1 | 0 | 1;
   locantAtoms: readonly (readonly [number, number])[];
+  /** For multiple-bond comparisons, each pair maps the named bond locant to its graph bond. */
+  locantBonds?: readonly (readonly [number, number, number])[];
   numberingMap: readonly (readonly [number, number])[];
   scopeAtomIds: readonly number[];
 };
@@ -17,7 +19,7 @@ export type NumberingComparisonEvidence = {
 export function numberingDecision(input: { evidence: NumberingComparisonEvidence; graph: GeneratedMolecule;
   profile: 'blue-book-2013' | 'iupac-1979-legacy' }): PedagogicalDecision | undefined {
   const {evidence:e,graph,profile}=input;
-  if (profile !== 'blue-book-2013' || e.criterion !== 'principal-function' || e.scope !== 'parent'
+  if (profile !== 'blue-book-2013' || e.scope !== 'parent'
     || !e.selectedLocants.length || e.selectedLocants.length !== e.alternativeLocants.length
     || e.selectedLocants.some(n=>!Number.isInteger(n)||n<1) || e.alternativeLocants.some(n=>!Number.isInteger(n)||n<1)) return;
   if (!e.scopeAtomIds.length || new Set(e.scopeAtomIds).size !== e.scopeAtomIds.length
@@ -35,14 +37,27 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
   if (actual !== e.comparison || actual > 0 || e.locantAtoms.length !== selected.length
     || e.locantAtoms.some(([id,n])=>!graph.atoms.some(a=>a.id===id)||!selected.includes(n))
     || [...e.locantAtoms].map(([,n])=>n).sort((a,b)=>a-b).some((n,i)=>n!==selected[i])) return;
+  if(e.criterion==='multiple-bonds'){
+    if(e.scopeAtomIds.some(id=>!graph.atoms.some(a=>a.id===id))||e.locantBonds?.length!==selected.length)return;
+    if(e.locantBonds.some(([a,b,locant])=>{
+      const bond=graph.bonds.find(([x,y])=>x===a&&y===b||x===b&&y===a);
+      return !bond||(bond[2]??1)<2||!e.scopeAtomIds.includes(a)||!e.scopeAtomIds.includes(b)
+        ||!selected.includes(locant)||!e.numberingMap.some(([id,n])=>id===a&&n===locant);
+    }))return;
+  }
+  if(e.criterion==='substituent-groups'&&e.locantAtoms.some(([id])=>!e.scopeAtomIds.includes(id)))return;
   const tied=actual===0;
-  return {id:'numbering.principal-function',kind:'numbering-orientation',family:'numbering',rule:'P-14.3.5; P-14.4',
-    evidenceSource:'recorded parent-orientation comparison',atomIds:e.locantAtoms.map(([id])=>id),bondIds:[],
-    locants:selected,numberingScope:e.scope,result:tied?'principal-function-tie':'principal-function-decisive',
-    explanation:tied?{es:'La función principal recibe los mismos localizadores en ambos sentidos; este criterio no distingue las orientaciones.',en:'The principal function has the same locants in both directions; this criterion does not distinguish the directions.'}
-      :{es:'La orientación elegida da el conjunto de localizadores más bajo a la función principal.',en:'The chosen direction gives the principal function the lower set of locants.'},
-    why:{es:'Los conjuntos se comparan término a término; la función expresada mediante sufijo precede a las insaturaciones y los prefijos cuando corresponde.',
-      en:'Locant sets are compared term by term; the suffix characteristic group precedes unsaturation and prefixes when applicable.'},
+  const criterionName=e.criterion==='principal-function'?'principal function':e.criterion==='multiple-bonds'?'multiple bonds':'substituent groups';
+  const rule=e.criterion==='principal-function'?'P-14.4(c); P-14.3.5'
+    :e.criterion==='multiple-bonds'?'P-14.4(e)(ii); P-14.3.5':'P-14.4(f)–(g); P-14.3.5';
+  return {id:`numbering.${e.criterion}`,kind:'numbering-orientation',family:'numbering',rule,
+    evidenceSource:'recorded parent-orientation comparison',atomIds:[...new Set([...e.locantAtoms.map(([id])=>id),...(e.locantBonds??[]).flatMap(([a,b])=>[a,b])])],
+    bondIds:(e.locantBonds??[]).map(([a,b])=>[a,b]),
+    locants:selected,numberingScope:e.scope,result:tied?'criterion-tie':'criterion-decisive',
+    explanation:tied?{es:`${criterionName} recibe los mismos localizadores en ambas orientaciones; este criterio empata y no demuestra equivalencia estructural.`,en:`${criterionName} has the same locants in both directions; this criterion is tied and does not demonstrate structural equivalence.`}
+      :{es:`La comparación de ${criterionName} da el conjunto de localizadores ${selected.join(', ')} frente a ${alternative.join(', ')}; decide el primer punto de diferencia.`,en:`The ${criterionName} comparison gives locant set ${selected.join(', ')} versus ${alternative.join(', ')}; the first point of difference decides.`},
+    why:{es:`IUPAC ${rule}: los conjuntos de localizadores se comparan término a término en el orden de prioridad aplicable.`,
+      en:`IUPAC ${rule}: locant sets are compared term by term in the applicable order of priority.`},
     nameFragments:[],dependsOn:[],verification:'verified'};
 }
 
@@ -72,30 +87,56 @@ export function mappedLocantDecision(input: {source: PedagogicalDecision; graph:
   numberingMap: readonly (readonly [number, number | string])[]; scopeAtomIds: readonly number[];
   profile?: 'blue-book-2013' | 'iupac-1979-legacy'}): PedagogicalDecision | undefined {
   const {source,graph,numberingMap,scopeAtomIds,profile}=input;
+  const graphAtoms=new Set(graph.atoms.map(atom=>atom.id));
+  const scope=new Set(scopeAtomIds);
   if(profile!=='blue-book-2013'||source.kind!=='attachment-locants'||source.verification!=='verified'
-    || !source.locants.length || !numberingMap.length || new Set(numberingMap.map(([id])=>id)).size!==numberingMap.length
-    || numberingMap.some(([id])=>!scopeAtomIds.includes(id)||!graph.atoms.some(atom=>atom.id===id))
-    || source.locants.some(n=>!numberingMap.some(([id,value])=>String(value)===String(n)&&source.atomIds.includes(id)))
-    || source.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)))return;
+    || !source.locants.length || !scope.size || scope.size!==scopeAtomIds.length
+    || [...scope].some(id=>!graphAtoms.has(id)) || !numberingMap.length
+    || new Set(numberingMap.map(([id])=>id)).size!==numberingMap.length
+    || new Set(numberingMap.map(([,value])=>String(value))).size!==numberingMap.length
+    || numberingMap.some(([id])=>!scope.has(id)||!graphAtoms.has(id))
+    || source.atomIds.some(id=>!graphAtoms.has(id))
+    || source.locants.some(n=>numberingMap.filter(([id,value])=>String(value)===String(n)&&source.atomIds.includes(id)).length!==1)
+    || source.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)
+      || !source.atomIds.includes(a)||!source.atomIds.includes(b)))return;
+  // Every claimed attachment must cross the mapped scope boundary. This keeps
+  // an unrelated, valid graph edge from certifying a locant decision.
+  if(!source.bondIds.some(([a,b])=>scope.has(a)!==scope.has(b)))return;
   return {...source,id:'numbering.mapped.'+source.id,rule:'P-14.3',dependsOn:[source.id],
-    evidenceSource:'verified scope map and attachment bond',nameFragments:[...source.nameFragments]};
+    evidenceSource:'verified scope map and attachment bond',nameFragments:[...source.nameFragments],
+    componentBindings:source.componentBindings?.map(binding=>({...binding}))};
 }
 
 /** Identify written parent locants from a reconciled map, without choosing an orientation. */
 export function mappedParentLocants(input: {parent: NameComponent; graph: GeneratedMolecule; name: string;
   profile?: 'blue-book-2013' | 'iupac-1979-legacy'}): PedagogicalDecision | undefined {
   const {parent,graph,name,profile}=input, map=parent.numbering, written=parent.writtenLocants ?? [];
-  if(profile!=='blue-book-2013'||!written.length||map.length!==parent.atomIds.length
+  const parentAtoms=new Set(parent.atomIds), graphAtoms=new Set(graph.atoms.map(atom=>atom.id));
+  if(profile!=='blue-book-2013'||!written.length||!parentAtoms.size||parentAtoms.size!==parent.atomIds.length||map.length!==parent.atomIds.length
     || new Set(map.map(([id])=>id)).size!==parent.atomIds.length
     || new Set(map.map(([,n])=>String(n))).size!==map.length
-    || map.some(([id])=>!parent.atomIds.includes(id)||!graph.atoms.some(a=>a.id===id))
-    || written.some(w=>name.slice(w.start,w.end)!==String(w.locant)
+    || map.some(([id])=>!parentAtoms.has(id)||!graphAtoms.has(id))
+    || written.some(w=>!Number.isInteger(w.start)||!Number.isInteger(w.end)||w.start<0||w.end<=w.start
+      || !parentAtoms.has(w.atomId)||!Number.isInteger(w.locant)||name.slice(w.start,w.end)!==String(w.locant)
       || !map.some(([id,n])=>id===w.atomId&&n===w.locant)))return;
-  const atoms=[...new Set(written.map(w=>w.atomId))], locants=[...new Set(written.map(w=>w.locant))];
+  const reached=new Set<number>();
+  if(parent.atomIds.length){const pending=[parent.atomIds[0]];while(pending.length){const id=pending.pop()!;if(reached.has(id))continue;reached.add(id);
+    for(const [a,b] of graph.bonds)if(a===id&&parentAtoms.has(b)&&!reached.has(b))pending.push(b);else if(b===id&&parentAtoms.has(a)&&!reached.has(a))pending.push(a);}}
+  if(reached.size!==parentAtoms.size)return;
+  const atoms=[...new Set(written.map(w=>w.atomId).filter((id):id is number=>Number.isInteger(id)))],
+    locants=[...new Set(written.map(w=>w.locant))].sort((a,b)=>a-b);
+  const attachmentBonds:[number,number][]=graph.bonds.flatMap(bond=>{
+    const [a,b]=bond;
+    return typeof a==='number'&&typeof b==='number'&&parentAtoms.has(a)!==parentAtoms.has(b)
+      &&written.some(w=>w.atomId===(parentAtoms.has(a)?a:b))?[[a,b]]:[];
+  });
   return {id:'numbering.mapped.parent',kind:'attachment-locants',family:'numbering',rule:'P-14.3.1',
-    evidenceSource:'reconciled parent map and written locant spans',atomIds:atoms,bondIds:[],locants,
+    evidenceSource:'reconciled parent map and written locant spans',atomIds:[...new Set([...atoms,...attachmentBonds.flat()])],
+    bondIds:attachmentBonds.map(([a,b])=>[a,b]),locants,
     numberingScope:'parent',result:'mapped-parent-locants',
     explanation:{es:`Los localizadores ${locants.join(', ')} identifican posiciones de la estructura principal.`,
       en:`The locants ${locants.join(', ')} identify positions on the parent structure.`},
+    why:{es:'IUPAC P-14.3.1 y P-14.3.2: los números arábigos son localizadores y se colocan antes de la parte del nombre a la que se refieren; el mapa estructural vincula cada localizador escrito con su átomo.',
+      en:'IUPAC P-14.3.1 and P-14.3.2: Arabic numerals are locants and are placed before the name part they refer to; the structural map links each written locant to its atom.'},
     nameFragments:written.map(w=>name.slice(w.start,w.end)),dependsOn:[],verification:'verified'};
 }

@@ -1438,10 +1438,14 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   if (mappedParent) {
     const owner = resultSteps.find(step => step.componentIds.includes(parent!.id)
       && [step.fragments,...step.fragments?.additionalFragments ?? []].some(fragment=>fragment?.kind==='numbering'));
-    if (owner && owner.target && mappedParent.atomIds.every(id=>owner.target!.atomIds.includes(id))) {
+    const numberedParentAtoms=(parent!.writtenLocants ?? []).map(w=>w.atomId);
+    if (owner && owner.target && numberedParentAtoms.length>0
+      && numberedParentAtoms.every(id=>owner.target!.atomIds.includes(id))) {
       owner.decisionIds = [...owner.decisionIds ?? [],mappedParent.id];
       if (!owner.explanation.includes(mappedParent.explanation[language]))
         owner.explanation = [owner.explanation,mappedParent.explanation[language]].filter(Boolean).join(' ');
+      if(mappedParent.why?.[language]&&!owner.advancedExplanation?.includes(mappedParent.why[language]))
+        owner.advancedExplanation=[owner.advancedExplanation,mappedParent.why[language]].filter(Boolean).join(' ');
     }
   }
   if (derivation.principalGroup === "amide" && suffix) {
@@ -1479,14 +1483,19 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation);
     const hasRepeatedAlkylEvidence=semanticDerivation.components.some(component=>
       repeatedAlkylBranchEvidence(component,semanticDerivation,graph)!==null);
-    if (nested.length||hasRepeatedAlkylEvidence) {
-      if(!nested.length){
+    if (nested.length||hasRepeatedAlkylEvidence||mappedParent) {
+      if(!nested.length&&!mappedParent){
         const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
         repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph);
         return {name:derivation.name,steps:resultSteps};
       }
       const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
       const decisions=presentedComponentDecisions(semanticDerivation,inventory,resultSteps,language,graph);
+      if(mappedParent){
+        mappedParent.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
+          && c.numberingScope==="parent" && c.locants.every(n=>mappedParent.locants.includes(n))).map(nameComponentBinding);
+        decisions.push(mappedParent);
+      }
       for (const {componentId, decision} of nested) {
         const step = resultSteps.find(item => item.componentIds.includes(componentId));
         if (!step) continue;
@@ -1494,6 +1503,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         const owner=semanticDerivation.components.find(component=>component.id===child?.parentId);
         const map = owner ? [...owner.numbering, ...(owner.writtenLocants ?? []).map(w=>[w.atomId,w.locant] as [number,number])]
           .filter(([id,n],index,all)=>all.findIndex(([other,value])=>other===id&&value===n)===index) : [];
+        decision.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
+          && c.numberingScope===decision.numberingScope && c.locants.every(n=>decision.locants.includes(n))).map(nameComponentBinding);
         const common = owner && mappedLocantDecision({source:decision,graph,numberingMap:map,
           scopeAtomIds:owner.atomIds,profile:input.profile});
         const presented=common ?? decision;
@@ -1501,8 +1512,6 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
           step.explanation = [step.explanation,common.explanation[language]].filter(Boolean).join(" ");
         else step.advancedExplanation = [step.advancedExplanation, decision.explanation[language]].filter(Boolean).join(" ");
         (step.decisionIds ??= []).push(presented.id);
-        decision.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
-          && c.numberingScope===decision.numberingScope && c.locants.every(n=>decision.locants.includes(n))).map(nameComponentBinding);
         if(common) decisions.push(decision);
         decisions.push(presented);
       }
