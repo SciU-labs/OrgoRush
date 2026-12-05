@@ -114,11 +114,29 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
         assert.equal(await mappedLocants.count(),1,`${language}: FULL parent-map decision generates the numbering explanation`);
         const rationale=mappedLocants.locator('details[data-reasoning-rationale]');
         assert.equal(await rationale.count(),1,`${language}: FULL parent-map decision has a normative rationale`);
+        const rationaleIdentity=await rationale.evaluate(el=>({
+          key:el.getAttribute("data-reasoning-rationale"),stepId:el.closest("li")?.id,
+          summary:el.querySelector("summary")?.textContent?.trim(),open:el.open,
+        }));
+        const rationaleInstance=`${id}:${language}:${rationaleIdentity.stepId}`;
+        await rationale.evaluate((el,instance)=>{el.dataset.e2eRationaleInstance=instance;},rationaleInstance);
+        assert.equal(rationaleIdentity.stepId,await mappedLocants.getAttribute("id"),`${language}: rationale belongs to the mapped-locants stage`);
+        assert.equal(rationaleIdentity.summary,language==="es"?"¿Por qué?":"Why?");
+        const waitForRationaleState=open=>page.waitForFunction(({stepId,key,open})=>{
+          const step=document.getElementById(stepId);
+          const details=step?.querySelector("details[data-reasoning-rationale]");
+          return details?.getAttribute("data-reasoning-rationale")===key&&details.open===open;
+        },{stepId:rationaleIdentity.stepId,key:rationaleIdentity.key,open});
+        // Native <details> preserves its open state when the same keyed stage
+        // is localized. Normalize that retained state before testing opening.
+        if(rationaleIdentity.open)await rationale.locator("summary").click();
+        await waitForRationaleState(false);
+        assert.equal(await rationale.evaluate(el=>el.open),false,`${language}: rationale is closed immediately before the opening click`);
         await rationale.locator("summary").click();
-        await page.waitForFunction(stepNumber=>{
-          const details=document.querySelector(`details[data-reasoning-rationale="${CSS.escape(stepNumber)}"]`);
-          return details?.open===true;
-        },await rationale.getAttribute("data-reasoning-rationale"));
+        await waitForRationaleState(true);
+        assert.equal(await rationale.evaluate(el=>el.open),true,`${language}: the same rationale element is open after the click`);
+        assert.equal(await rationale.evaluate((el,instance)=>el.dataset.e2eRationaleInstance===instance,rationaleInstance),true,
+          `${language}: the original rationale DOM element remains attached`);
         assert.match(await rationale.innerText(),/P-14\.3\.1.*P-14\.3\.2/);
       }
       if(id==="lidocaine") assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),6,
@@ -177,28 +195,30 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
             semantic+" is backed by an available visual target");
           assert.equal(await panel.getAttribute("data-reasoning-visual-ready"),"true","visual interaction is ready before activation");
           assert.equal(await control.isDisabled(),false,"visual target is available before activation");
+          const targetIdentity=await control.evaluate(el=>{
+            const stepId=el.closest("li")?.id;
+            return {fragmentId:el.getAttribute("data-name-fragment"),stepId,
+              stepKey:stepId?.replace(/^iupac-reasoning-step-/i,"")};
+          });
+          assert.ok(targetIdentity.fragmentId&&targetIdentity.stepId&&targetIdentity.stepKey,semantic+" has a stable fragment and stage identity");
           // Locator.click re-resolves after React replaces controls during a
           // representation change. Wait for the overlay for this exact step,
           // then read its graph evidence from the live molecular stage.
           await control.click();
-          await page.waitForFunction(semantic=>{
+          await page.waitForFunction(({fragmentId,stepId,stepKey})=>{
             const panel=document.querySelector("#iupac-reasoning-content");
             const stage=document.querySelector(".molecule-stage");
-            const selector='[data-name-fragment="'+CSS.escape(semantic)+'"][aria-pressed="true"]';
+            const selector='[data-name-fragment="'+CSS.escape(fragmentId)+'"][aria-pressed="true"]';
             const selected=panel?.querySelector(selector),overlay=stage?.querySelector(".reasoning-visual-overlay");
-            // Overlay identity follows the stable internal step key. The
-            // visible number is a consecutive presentation ordinal and may
-            // differ (for example key "01" is displayed as "1").
-            const stepId=selected?.closest("li")?.id;
-            const stepKey=stepId?.replace(/^iupac-reasoning-step-/i,"");
-            return Boolean(selected&&overlay&&stepKey&&overlay.getAttribute("data-reasoning-step")===stepKey);
-          },semantic,{timeout:4000}).catch(async error=>{
+            return Boolean(selected&&selected.closest("li")?.id===stepId&&overlay
+              &&overlay.getAttribute("data-reasoning-step")===stepKey);
+          },targetIdentity,{timeout:4000}).catch(async error=>{
             throw Error("No active overlay for "+semantic+"; live controls="
               +await control.count()
               +"; selected="+await control.getAttribute("aria-pressed")
               +"; overlay="+await stage.locator(".reasoning-visual-overlay").count()
               +"; ready="+await panel.getAttribute("data-reasoning-visual-ready")
-              +"; button="+JSON.stringify(await control.evaluate(el=>({disabled:el.disabled,label:el.getAttribute("aria-label"),step:el.closest("li")?.id}))),{cause:error});
+              +"; button="+JSON.stringify(await control.evaluate(el=>({disabled:el.disabled,label:el.getAttribute("aria-label"),fragment:el.getAttribute("data-name-fragment"),step:el.closest("li")?.id}))),{cause:error});
           });
           const actual=await stage.locator(".reasoning-visual-overlay").evaluate(el=>({
             atoms:[...el.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
@@ -217,12 +237,12 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
             let frame;
             for(let attempt=0;attempt<3 && !frame;attempt++){
               await control.click();
-              await page.waitForFunction(semantic=>{
-                const selected=document.querySelector('#iupac-reasoning-content [data-name-fragment="'+CSS.escape(semantic)+'"][aria-pressed="true"]');
+              await page.waitForFunction(({fragmentId,stepId,stepKey})=>{
+                const selected=document.querySelector('#iupac-reasoning-content [data-name-fragment="'+CSS.escape(fragmentId)+'"][aria-pressed="true"]');
                 const overlay=document.querySelector(".molecule-stage .reasoning-visual-overlay");
-                const stepNumber=selected?.closest("li")?.querySelector(".reasoning-step-number")?.textContent?.trim();
-                return Boolean(selected&&overlay&&stepNumber&&overlay.getAttribute("data-reasoning-step")===stepNumber);
-              },semantic,{timeout:2000});
+                return Boolean(selected&&selected.closest("li")?.id===stepId&&overlay
+                  &&overlay.getAttribute("data-reasoning-step")===stepKey);
+              },targetIdentity,{timeout:2000});
               const {data}=await cdp.send("Page.captureScreenshot",{format:"png",clip,captureBeyondViewport:true});
               if(await control.getAttribute("aria-pressed")==="true")frame=Buffer.from(data,"base64");
             }
