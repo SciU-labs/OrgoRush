@@ -90,6 +90,7 @@ export type RenderedPedagogicalStep = {
   advancedExplanation?: string;
   componentIds: string[];
   decisionIds: string[];
+  semanticRole?: "parent" | "numbering";
 };
 
 export type PedagogicalCoverageDiagnostic = {
@@ -204,7 +205,11 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
     if (!explanation) return [];
     const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
     const advancedExplanation = [...selected.map(item => item.why?.[language]), ...details.map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language])].filter(Boolean).join(" ");
+    const semanticRole = [...selected,...details].some(item=>item.kind==="parent-selection"||item.kind==="parent-recognition"||item.kind==="ring-system-recognition")
+      ? "parent" as const
+      : [...selected,...details].some(item=>item.kind==="numbering-orientation"||item.kind==="conventional-numbering"||item.kind==="attachment-locants")
+        ? "numbering" as const : undefined;
     return [{ title: step.title[language], explanation, ...(advancedExplanation ? { advancedExplanation } : {}),
-      componentIds: step.componentIds, decisionIds: [...selected, ...details].map(item => item.id) }];
+      componentIds: step.componentIds, decisionIds: [...selected, ...details].map(item => item.id), ...(semanticRole?{semanticRole}:{}) }];
   });
 }

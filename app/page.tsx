@@ -50,8 +50,8 @@ import { localizeCompositionalExternalName } from "./compositional-external-loca
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
-import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale } from "./pedagogical-decision-model";
-import { numberingDecision } from "./numbering-pedagogy";
+import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
+import { numberingDecision, numberingDecisionRationale, numberingDecisionSummary } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -9955,7 +9955,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     ? selectLocalInitialDecision({graph:molecule,analysis:activeAnalysis,profile:structuralProfile}) : null;
   const localSteps: PriorityReasoningStep[] = localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
       fragments: reasoningNameFragments[step.number], fragmentTargets: reasoningVisualReferences.fragments,
-      componentIds: [], componentKind: undefined, source: "local" as const }));
+      componentIds: [], componentKind: undefined, source: "local" as const,
+      semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent":undefined }));
   const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : "parent";
   if (localInitialDecision) {
     const index=localizedReasoningSteps.findIndex(step=>step.nameRole===localRole);
@@ -9985,7 +9986,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     && fullParent.atomIds.every(id => activeAnalysis.mainChain.includes(id)));
   const localParentNumber = localizedReasoningSteps.find(step => step.nameRole === "parent")?.number;
   const displayedReasoningSteps = baseReasoningSteps.map(step => {
-    const isParent = fullPriorityReasoning ? step.componentIds.includes("parent") : step.number === localParentNumber;
+    const isParent = fullPriorityReasoning
+      ? step.semanticRole === "parent" || (!step.semanticRole && step.componentIds.includes("parent"))
+      : step.number === localParentNumber;
     if (!isParent || !compatibleFullParent || !parentComparison) return step;
     const decision = parentComparison.decision;
     const alternatives = meaningfulParentAlternatives(parentComparison,molecule);
@@ -10013,7 +10016,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const fullMapMatches=!fullPriorityReasoning||Boolean(fullParent&&fullParent.numbering.length===localNumberingMap.length
       &&fullParent.numbering.every(([id,n])=>localNumberingMap.some(([localId,localLocant])=>id===localId&&String(n)===String(localLocant))));
     const step = fullPriorityReasoning&&fullMapMatches
-      ? displayedReasoningSteps.find(item => item.componentIds.includes(fullParent!.id)
+      ? displayedReasoningSteps.find(item => item.semanticRole==="numbering" && item.componentIds.includes(fullParent!.id)
         && item.target?.atomIds.some(id=>fullParent!.atomIds.includes(id)))
       : !fullPriorityReasoning ? displayedReasoningSteps.find(item => item.number === source?.number) : undefined;
     if (source && step) {
@@ -10022,6 +10025,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
           selectedLocants:source.numberingComparison.selectedLocants,alternativeLocants:source.numberingComparison.reverseLocants,
           comparison:source.numberingComparison.comparison}] : [];
       const numberingMap=activeAnalysis.mainChain.flatMap(id=>{const n=activeAnalysis.numberedAtoms.get(id);return n===undefined?[]:[[id,n] as const]});
+      const evaluatedNumberingDecisions:{decision:PedagogicalDecision;alternativeLocants:readonly number[]}[]=[];
       for(const comparison of comparisons){
         const locantAtoms=comparison.selectedLocants.flatMap(locant=>{
           const atom=numberingMap.find(([,n])=>n===locant);return atom?[[atom[0],locant] as const]:[];
@@ -10037,18 +10041,19 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
           comparison:comparison.comparison,locantAtoms,locantBonds,attachmentBonds:comparison.attachmentBonds,
           scopeAtomIds:activeAnalysis.mainChain,numberingMap}});
         if(!decision||!step.target)continue;
+        evaluatedNumberingDecisions.push({decision,alternativeLocants:comparison.alternativeLocants});
         step.target={...step.target,
           atomIds:[...new Set([...step.target.atomIds,...decision.atomIds])],
           bondIds:[...new Map([...step.target.bondIds,...decision.bondIds].map(([a,b])=>[`${Math.min(a,b)}:${Math.max(a,b)}`,[a,b] as [number,number]])).values()],
           locants:[...new Map([...step.target.locants,...decision.locants.map(n=>[decision.atomIds.find(id=>numberingMap.some(([atom,locant])=>atom===id&&locant===n))!,n] as [number,number])]
             .filter(([id])=>Number.isInteger(id)).map(([id,n])=>[`${id}:${n}`,[id,n] as [number,number|string]])).values()]};
         (step.decisionIds??=[]).push(decision.id);
-        const setsAlreadyExplained=comparison.selectedLocants.every(n=>step.explanation.includes(String(n)))
-          &&comparison.alternativeLocants.every(n=>step.explanation.includes(String(n)));
-        if(!setsAlreadyExplained&&!step.explanation.includes(decision.explanation[language]))
-          step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
-        step.advancedExplanation=[step.advancedExplanation,`IUPAC ${decision.rule}. ${decision.why?.[language]??""}`].filter(Boolean).join(" ");
         if(decision.result!=="criterion-tie")break;
+      }
+      if(evaluatedNumberingDecisions.length){
+        const summary=numberingDecisionSummary(evaluatedNumberingDecisions,language,step.explanation);
+        if(summary&&!step.explanation.includes(summary))step.explanation=[step.explanation,summary].filter(Boolean).join(" ");
+        step.advancedExplanation=numberingDecisionRationale(step.advancedExplanation,evaluatedNumberingDecisions.map(item=>item.decision),language);
       }
     }
   }
@@ -16800,6 +16805,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                     const stepActive = reasoningVisualTarget?.stepNumber === step.number && !reasoningVisualTarget.fragmentId;
                     return <li key={step.number} id={`iupac-reasoning-step-${step.number}`}
                       className={activeReasoningStep === step.number ? "reasoning-step-target" : undefined}
+                      data-reasoning-role={step.semanticRole}
                       data-name-component={step.source === "FULL" && step.componentIds.length === 1 ? step.componentIds[0] : undefined}
                       data-structural-kind={step.componentKind}>
                       <ReasoningStepNumber number={step.number} visibleNumber={stepIndex+1} title={step.title} language={language}
