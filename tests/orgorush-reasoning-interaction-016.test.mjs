@@ -191,6 +191,31 @@ test("016 timer expires at exactly 2000 ms and each same/different step press re
   context.mock.timers.tick(2000); assert.equal(changes.length, count);
 });
 
+test("016 visual duration begins after the target reaches a paint frame", context => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const previousFrame = globalThis.requestAnimationFrame;
+  const previousCancel = globalThis.cancelAnimationFrame;
+  let frameCallback = null;
+  globalThis.requestAnimationFrame = callback => { frameCallback = callback; return 7; };
+  globalThis.cancelAnimationFrame = () => { frameCallback = null; };
+  try {
+    const changes = [], controller = createReasoningVisualController(target => changes.push(target));
+    const m = model("CCC(=O)CC(C)CC"), target = m.role("parent");
+    controller.activate(target);
+    context.mock.timers.tick(2000);
+    assert.strictEqual(changes.at(-1), target, "slow React commits do not consume the visible interval");
+    frameCallback(); frameCallback = null;
+    context.mock.timers.tick(1999); assert.strictEqual(changes.at(-1), target);
+    context.mock.timers.tick(1); assert.equal(changes.at(-1), null);
+    controller.dispose();
+  } finally {
+    if (previousFrame === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = previousFrame;
+    if (previousCancel === undefined) delete globalThis.cancelAnimationFrame;
+    else globalThis.cancelAnimationFrame = previousCancel;
+  }
+});
+
 // Run the real production hook with a deterministic React scheduling host, as in difficulty-selector tests.
 function hookHost() {
   const slots = [], pending = []; let cursor = 0;

@@ -323,12 +323,27 @@ export const REASONING_VISUAL_DURATION_MS = 2000;
 /** One timer shared by all step buttons; the most recent activation owns its expiry. */
 export function createReasoningVisualController(onChange: (target: ReasoningVisualTarget | null) => void) {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const dispose = () => { if (timer !== null) clearTimeout(timer); timer = null; };
+  let frame: number | null = null;
+  const dispose = () => {
+    if (frame !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
+    frame = null;
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
   return {
     activate(target: ReasoningVisualTarget) {
       dispose();
       onChange(target);
-      timer = setTimeout(() => { timer = null; onChange(null); }, REASONING_VISUAL_DURATION_MS);
+      const beginVisibleDuration = () => {
+        frame = null;
+        timer = setTimeout(() => { timer = null; onChange(null); }, REASONING_VISUAL_DURATION_MS);
+      };
+      // Start the two-second visibility period after React has committed the
+      // target and the browser has had a chance to paint it. On a busy client,
+      // timing from the click handler could clear a highlight before it ever
+      // became visible.
+      if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(beginVisibleDuration);
+      else timer = setTimeout(() => { timer = null; onChange(null); }, REASONING_VISUAL_DURATION_MS);
     },
     clear() { dispose(); onChange(null); },
     dispose,

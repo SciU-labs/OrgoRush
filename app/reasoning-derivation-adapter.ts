@@ -1,4 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
+import { fixedNumberingDecision, mappedLocantDecision, mappedParentLocants, structuralLocantAssignmentDecision } from "./numbering-pedagogy.ts";
 import { buildValidatedVisualNumbering } from "./visual-numbering.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { analyzeStructuralEquivalence, type StructuralComponent, type StructuralDerivation } from "./structural-derivation.ts";
@@ -529,6 +530,18 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
   if (stem && parentStep) {
     decisions.push(stem);
     parentStep.detailDecisionIds.push(stem.id);
+  }
+  const fixedParent = input.derivation.components.find(component=>component.id === "parent");
+  for (const item of input.decisions.filter(decision=>decision.kind === "conventional-numbering")) {
+    const steroidMap = input.derivation.evidence?.steroidPedagogy?.locants;
+    const numberingMap = steroidMap ? Object.entries(steroidMap).map(([n,id])=>[id,Number(n)] as const) : fixedParent?.numbering;
+    const fixed = numberingMap && fixedNumberingDecision({source:item,graph:input.graph,profile:input.profile,numberingMap});
+    const owner = plan.find(step=>step.decisionIds.includes(item.id));
+    if (fixed && owner) {
+      fixed.explanation = fixed.why!;
+      decisions.push(fixed);
+      owner.detailDecisionIds.push(fixed.id);
+    }
   }
   const selection = selectValidatedInitialDecision(input);
   const initialDecision = selection.special && selection.decision && !decisions.some(d=>d.kind==="retained-identity")
@@ -1421,6 +1434,20 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   const amideFragments = buildNSubstitutedAmideFragments(steps, derivation, graph, language);
   const acidFragments = buildSubstitutedArylAcidFragments(steps, derivation, graph, language);
   const resultSteps = amideFragments ?? acidFragments ?? steps;
+  const mappedParent = parent && mappedParentLocants({parent,graph,name:derivation.name,profile:input.profile});
+  if (mappedParent) {
+    const owner = resultSteps.find(step => step.componentIds.includes(parent!.id)
+      && [step.fragments,...step.fragments?.additionalFragments ?? []].some(fragment=>fragment?.kind==='numbering'));
+    const numberedParentAtoms=(parent!.writtenLocants ?? []).map(w=>w.atomId);
+    if (owner && owner.target && numberedParentAtoms.length>0
+      && numberedParentAtoms.every(id=>owner.target!.atomIds.includes(id))) {
+      owner.decisionIds = [...owner.decisionIds ?? [],mappedParent.id];
+      if (!owner.explanation.includes(mappedParent.explanation[language]))
+        owner.explanation = [owner.explanation,mappedParent.explanation[language]].filter(Boolean).join(' ');
+      if(mappedParent.why?.[language]&&!owner.advancedExplanation?.includes(mappedParent.why[language]))
+        owner.advancedExplanation=[owner.advancedExplanation,mappedParent.why[language]].filter(Boolean).join(' ');
+    }
+  }
   if (derivation.principalGroup === "amide" && suffix) {
     const atom = (id:number) => graph.atoms.find(a=>a.id===id);
     const amideCarbon = suffix.atomIds.find(id => (atom(id)?.element ?? "C") === "C" &&
@@ -1456,22 +1483,37 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation);
     const hasRepeatedAlkylEvidence=semanticDerivation.components.some(component=>
       repeatedAlkylBranchEvidence(component,semanticDerivation,graph)!==null);
-    if (nested.length||hasRepeatedAlkylEvidence) {
-      if(!nested.length){
+    if (nested.length||hasRepeatedAlkylEvidence||mappedParent) {
+      if(!nested.length&&!mappedParent){
         const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
         repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph);
         return {name:derivation.name,steps:resultSteps};
       }
       const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
       const decisions=presentedComponentDecisions(semanticDerivation,inventory,resultSteps,language,graph);
+      if(mappedParent){
+        mappedParent.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
+          && c.numberingScope==="parent" && c.locants.every(n=>mappedParent.locants.includes(n))).map(nameComponentBinding);
+        decisions.push(mappedParent);
+      }
       for (const {componentId, decision} of nested) {
         const step = resultSteps.find(item => item.componentIds.includes(componentId));
         if (!step) continue;
-        step.advancedExplanation = [step.advancedExplanation, decision.explanation[language]].filter(Boolean).join(" ");
-        (step.decisionIds ??= []).push(decision.id);
+        const child=semanticDerivation.components.find(component=>component.id===componentId);
+        const owner=semanticDerivation.components.find(component=>component.id===child?.parentId);
+        const map = owner ? [...owner.numbering, ...(owner.writtenLocants ?? []).map(w=>[w.atomId,w.locant] as [number,number])]
+          .filter(([id,n],index,all)=>all.findIndex(([other,value])=>other===id&&value===n)===index) : [];
         decision.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
           && c.numberingScope===decision.numberingScope && c.locants.every(n=>decision.locants.includes(n))).map(nameComponentBinding);
-        decisions.push(decision);
+        const common = owner && mappedLocantDecision({source:decision,graph,numberingMap:map,
+          scopeAtomIds:owner.atomIds,profile:input.profile});
+        const presented=common ?? decision;
+        if(common && !step.explanation.includes(common.explanation[language]))
+          step.explanation = [step.explanation,common.explanation[language]].filter(Boolean).join(" ");
+        else step.advancedExplanation = [step.advancedExplanation, decision.explanation[language]].filter(Boolean).join(" ");
+        (step.decisionIds ??= []).push(presented.id);
+        if(common) decisions.push(decision);
+        decisions.push(presented);
       }
       const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
       const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);
@@ -2071,7 +2113,7 @@ function studentStructuralExplanation(component: StructuralComponent, language: 
 /** Presents only chemical features established by structural evidence. It does
  * not turn a structural region into a verified name component or parent. */
 export function buildStructuralPriorityReasoning(input: { derivation: StructuralDerivation; language: AppLanguage;
-  parentSelection?: ParentSelectionEvidence; graph?:GeneratedMolecule }): PriorityReasoningModel {
+  parentSelection?: ParentSelectionEvidence; graph?:GeneratedMolecule; profile?:'blue-book-2013'|'iupac-1979-legacy' }): PriorityReasoningModel {
   const { derivation, language } = input;
   const ranks: Record<StructuralComponent["kind"], number> = {
     carboxylicAcid: 0, ester: 0, amide: 0, carbonyl: 0, hydroxyl: 0,
@@ -2143,6 +2185,17 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
       fragments: visibleFragments[0] ? { ...visibleFragments[0], additionalFragments: visibleFragments.slice(1) } : undefined,
       fragmentTargets: visibleTargets, componentIds: visibleGroup.map(component => component.id), componentKind: kind, source: "structural" };
   });
+  if(input.graph&&input.profile==='blue-book-2013')for(const step of steps){
+    for(const component of derivation.components.filter(item=>step.componentIds.includes(item.id))){
+      const decision=structuralLocantAssignmentDecision({source:component,graph:input.graph,profile:input.profile});
+      if(!decision||!step.target||decision.atomIds.some(id=>!step.target!.atomIds.includes(id)))continue;
+      (step.decisionIds??=[]).push(decision.id);
+      const rationale=`IUPAC ${decision.rule}. ${decision.why?.[language]??''}`.trim();
+      if(!step.explanation.includes(decision.explanation[language]))
+        step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(' ');
+      step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(' ');
+    }
+  }
   if (input.parentSelection) {
     const evidence = input.parentSelection;
     const sameRegion = (left: readonly number[], right: readonly number[]) => left.length === right.length

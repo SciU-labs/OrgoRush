@@ -4,7 +4,7 @@ import type { GeneratedMolecule } from "./name-to-molecule.ts";
 /** Presentation-neutral decisions derived from already validated chemical evidence.
  * This layer is deliberately unable to establish molecular equivalence or FULL. */
 export type PedagogicalDecisionKind = "parent-recognition" | "ring-system-recognition" | "ring-fusion"
-  | "conventional-numbering" | "parent-selection" | "substituent-recognition" | "side-chain-recognition" | "unsaturation" | "functional-priority"
+  | "conventional-numbering" | "numbering-orientation" | "parent-selection" | "substituent-recognition" | "side-chain-recognition" | "unsaturation" | "functional-priority"
   | "subordinate-functional-group" | "functional-multiplicity" | "attachment-locants" | "parent-hydrogenation" | "retained-identity" | "relative-stereochemistry" | "absolute-stereochemistry" | "name-assembly" | "parent-stem" | "scope-composition";
 
 export type PedagogicalDecision = {

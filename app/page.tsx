@@ -51,6 +51,7 @@ import { classifyValidatedStructureColors, structuralBondKey } from "./structura
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale } from "./pedagogical-decision-model";
+import { numberingDecision } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -680,6 +681,13 @@ export type IupacReasoningStep = {
     reverseLocants: number[];
     comparison: -1 | 0 | 1;
   };
+  numberingCriterionComparisons?: {
+    criterion: "principal-function" | "multiple-bonds" | "substituent-groups";
+    selectedLocants: number[];
+    alternativeLocants: number[];
+    comparison: -1 | 0 | 1;
+    attachmentBonds?: [number, number, number][];
+  }[];
   unsaturationContributions?: UnsaturationNameContribution[];
   stereoDescriptors?: ReturnType<typeof getMainChainStereoDescriptors>;
   parentSelectionEvidence?: ParentSelectionEvidence;
@@ -6513,6 +6521,7 @@ export function buildIupacReasoningSteps(
 
   let substituentLocantsTie = false;
   let primaryNumberingComparison: IupacReasoningStep["numberingComparison"];
+  const numberingCriterionComparisons: NonNullable<IupacReasoningStep["numberingCriterionComparisons"]> = [];
   if (primaryKind || hasMultipleBonds || analysis.substituents.length) {
     const explanationParts: string[] = [];
     if (analysis.family === "aromatic") {
@@ -6559,6 +6568,8 @@ export function buildIupacReasoningSteps(
           reverseLocants: [...reversedPrimaryLocants],
           comparison: primaryComparison < 0 ? -1 : primaryComparison > 0 ? 1 : 0,
         };
+        numberingCriterionComparisons.push({criterion:"principal-function",selectedLocants:[...primaryLocants],
+          alternativeLocants:[...reversedPrimaryLocants],comparison:primaryComparison<0?-1:primaryComparison>0?1:0});
         const alcoholSuffixNote = primaryKind === "alcohol"
           ? `El sufijo -ol expresa la función alcohol; ${carbonLocantsText(primaryLocants)} indica el localizador del grupo –OH.`
           : "";
@@ -6584,6 +6595,11 @@ export function buildIupacReasoningSteps(
         const doubleComparison = multipleComparison === 0
           ? compareNumberLists(chosenDoubleLocants, reversedDoubleLocants)
           : 0;
+        const comparedLocants=multipleComparison===0&&doubleComparison<0?chosenDoubleLocants:chosenMultipleLocants;
+        const comparedAlternatives=multipleComparison===0&&doubleComparison<0?reversedDoubleLocants:reversedMultipleLocants;
+        numberingCriterionComparisons.push({criterion:"multiple-bonds",selectedLocants:[...comparedLocants],
+          alternativeLocants:[...comparedAlternatives],comparison:multipleComparison<0?-1
+            :multipleComparison>0?1:doubleComparison<0?-1:doubleComparison>0?1:0});
         if (multipleComparison < 0 || doubleComparison < 0) {
           explanationParts.push(
             `Los enlaces múltiples rompen el empate: esta orientación da ${multipleBondLocantsText(chosenDoubleLocants, chosenTripleLocants)}, frente a ${multipleBondLocantsText(reversedDoubleLocants, reversedTripleLocants)} desde el otro extremo.${multipleComparison === 0 && doubleComparison < 0 ? " Al empatar el conjunto global, el doble enlace recibe el localizador menor." : ""}`,
@@ -6601,6 +6617,17 @@ export function buildIupacReasoningSteps(
           chosenSubstituentLocants,
           reversedSubstituentLocants,
         );
+        const parentMap=new Map(analysis.mainChain.flatMap(id=>{const locant=analysis.numberedAtoms.get(id);return locant===undefined?[]:[[id,locant] as const]}));
+        const attachmentBonds=analysis.substituents.flatMap(substituent=>{
+          const parentAtom=[...parentMap].find(([,locant])=>locant===substituent.locant)?.[0];
+          if(parentAtom===undefined)return [];
+          const members=new Set(substituent.atomIds);
+          const bond=molecule.bonds.find(([a,b])=>a===parentAtom&&members.has(b)||b===parentAtom&&members.has(a));
+          return bond?[[bond[0],bond[1],substituent.locant] as [number,number,number]]:[];
+        });
+        numberingCriterionComparisons.push({criterion:"substituent-groups",selectedLocants:[...chosenSubstituentLocants],
+          alternativeLocants:[...reversedSubstituentLocants],comparison:substituentComparison<0?-1:substituentComparison>0?1:0,
+          attachmentBonds});
         if (substituentComparison < 0) {
           explanationParts.push(
             `Los sustituyentes deciden la orientación: el conjunto ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el otro extremo.`,
@@ -6636,6 +6663,7 @@ export function buildIupacReasoningSteps(
         : explanationParts.join(" "),
       nameRole: "numbering",
       ...(primaryNumberingComparison ? { numberingComparison: primaryNumberingComparison } : {}),
+      ...(numberingCriterionComparisons.length ? {numberingCriterionComparisons}:{}),
     });
   }
 
@@ -9921,8 +9949,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     structuralStatus: structuralDerivation.status,
   })
     ? buildStructuralPriorityReasoning({ derivation: structuralEvidence, language,
-      parentSelection: structuralParentSelection, graph: molecule }) : null,
-  [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, language, structuralParentSelection]);
+      parentSelection: structuralParentSelection, graph: molecule, profile:structuralProfile }) : null,
+  [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, language, structuralParentSelection, structuralProfile]);
   const localInitialDecision = !fullPriorityReasoning && !structuralPriorityReasoning
     ? selectLocalInitialDecision({graph:molecule,analysis:activeAnalysis,profile:structuralProfile}) : null;
   const localSteps: PriorityReasoningStep[] = localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
@@ -9977,6 +10005,53 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       explanation:alreadyExplained ? step.explanation : [step.explanation,decision.explanation[language]].filter(Boolean).join(" "),
       advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
   });
+  if (!structuralPriorityReasoning) {
+    const source = localizedReasoningSteps.find(step => step.nameRole === "numbering"
+      && (step.numberingCriterionComparisons?.length || step.numberingComparison));
+    const fullParent=validatedDerivation?.components.find(component=>component.id==="parent");
+    const localNumberingMap=activeAnalysis.mainChain.flatMap(id=>{const n=activeAnalysis.numberedAtoms.get(id);return n===undefined?[]:[[id,n] as const]});
+    const fullMapMatches=!fullPriorityReasoning||Boolean(fullParent&&fullParent.numbering.length===localNumberingMap.length
+      &&fullParent.numbering.every(([id,n])=>localNumberingMap.some(([localId,localLocant])=>id===localId&&String(n)===String(localLocant))));
+    const step = fullPriorityReasoning&&fullMapMatches
+      ? displayedReasoningSteps.find(item => item.componentIds.includes(fullParent!.id)
+        && item.target?.atomIds.some(id=>fullParent!.atomIds.includes(id)))
+      : !fullPriorityReasoning ? displayedReasoningSteps.find(item => item.number === source?.number) : undefined;
+    if (source && step) {
+      const comparisons=source.numberingCriterionComparisons?.length ? source.numberingCriterionComparisons
+        : source.numberingComparison ? [{criterion:source.numberingComparison.criterion,
+          selectedLocants:source.numberingComparison.selectedLocants,alternativeLocants:source.numberingComparison.reverseLocants,
+          comparison:source.numberingComparison.comparison}] : [];
+      const numberingMap=activeAnalysis.mainChain.flatMap(id=>{const n=activeAnalysis.numberedAtoms.get(id);return n===undefined?[]:[[id,n] as const]});
+      for(const comparison of comparisons){
+        const locantAtoms=comparison.selectedLocants.flatMap(locant=>{
+          const atom=numberingMap.find(([,n])=>n===locant);return atom?[[atom[0],locant] as const]:[];
+        });
+        const locantBonds=comparison.criterion!=="multiple-bonds"?undefined:comparison.selectedLocants.flatMap(locant=>{
+          const first=numberingMap.find(([,n])=>n===locant)?.[0],second=numberingMap.find(([,n])=>n===locant+1)?.[0];
+          if(first===undefined||second===undefined)return [];
+          const bond=molecule.bonds.find(([a,b,order])=>(a===first&&b===second||a===second&&b===first)&&(order??1)>1);
+          return bond?[[bond[0],bond[1],locant] as const]:[];
+        });
+        const decision=numberingDecision({graph:molecule,profile:structuralProfile,evidence:{scope:"parent",
+          criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,alternativeLocants:comparison.alternativeLocants,
+          comparison:comparison.comparison,locantAtoms,locantBonds,attachmentBonds:comparison.attachmentBonds,
+          scopeAtomIds:activeAnalysis.mainChain,numberingMap}});
+        if(!decision||!step.target)continue;
+        step.target={...step.target,
+          atomIds:[...new Set([...step.target.atomIds,...decision.atomIds])],
+          bondIds:[...new Map([...step.target.bondIds,...decision.bondIds].map(([a,b])=>[`${Math.min(a,b)}:${Math.max(a,b)}`,[a,b] as [number,number]])).values()],
+          locants:[...new Map([...step.target.locants,...decision.locants.map(n=>[decision.atomIds.find(id=>numberingMap.some(([atom,locant])=>atom===id&&locant===n))!,n] as [number,number])]
+            .filter(([id])=>Number.isInteger(id)).map(([id,n])=>[`${id}:${n}`,[id,n] as [number,number|string]])).values()]};
+        (step.decisionIds??=[]).push(decision.id);
+        const setsAlreadyExplained=comparison.selectedLocants.every(n=>step.explanation.includes(String(n)))
+          &&comparison.alternativeLocants.every(n=>step.explanation.includes(String(n)));
+        if(!setsAlreadyExplained&&!step.explanation.includes(decision.explanation[language]))
+          step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
+        step.advancedExplanation=[step.advancedExplanation,`IUPAC ${decision.rule}. ${decision.why?.[language]??""}`].filter(Boolean).join(" ");
+        if(decision.result!=="criterion-tie")break;
+      }
+    }
+  }
   const visibleReasoningNumber = (number: string) => {
     const index = displayedReasoningSteps.findIndex(step => step.number === number);
     return index < 0 ? number : String(index + 1);
