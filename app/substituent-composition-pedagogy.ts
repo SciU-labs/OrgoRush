@@ -1,0 +1,211 @@
+import type { GeneratedMolecule } from "./name-to-molecule.ts";
+import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
+import type { PedagogicalNameInventory, NameComponentBinding } from "./pedagogical-name-inventory.ts";
+import type { StructuralDerivation } from "./structural-derivation.ts";
+
+type Profile = "blue-book-2013" | "iupac-1979-legacy";
+const edgeKey = (a:number,b:number) => `${Math.min(a,b)}:${Math.max(a,b)}`;
+
+function verifiedEdgeSet(graph:GeneratedMolecule) {
+  return new Set(graph.bonds.map(([a,b])=>edgeKey(a,b)));
+}
+
+function validAtoms(ids:readonly number[],graph:GeneratedMolecule) {
+  const known=new Set(graph.atoms.map(atom=>atom.id));
+  return ids.length>0&&new Set(ids).size===ids.length&&ids.every(id=>known.has(id));
+}
+
+function validBonds(ids:readonly (readonly [number,number])[],edges:ReadonlySet<string>) {
+  return ids.every(([a,b])=>edges.has(edgeKey(a,b)));
+}
+
+function attachmentEvidence(component:NameComponent,owner:NameComponent,graph:GeneratedMolecule,edges:ReadonlySet<string>) {
+  if(!validAtoms(component.atomIds,graph)||!validBonds(component.bondIds,edges))return [] as [number,number][];
+  const explicit=component.attachmentBonds??[];
+  if(explicit.length) {
+    if(!validBonds(explicit,edges)||explicit.some(([a,b])=>!component.atomIds.includes(a)&&!component.atomIds.includes(b)))return [];
+    return [...new Map(explicit.map(([a,b])=>[edgeKey(a,b),[a,b] as [number,number]])).values()];
+  }
+  const atoms=new Set(component.atomIds),ownerAtoms=new Set(owner.atomIds);
+  return graph.bonds.filter(([a,b])=>atoms.has(a)&&ownerAtoms.has(b)&&!atoms.has(b)
+    ||atoms.has(b)&&ownerAtoms.has(a)&&!atoms.has(a)).map(([a,b])=>[a,b] as [number,number]);
+}
+
+function describeAtoms(component:NameComponent,graph:GeneratedMolecule,language:"en"|"es") {
+  const ids=new Set(component.atomIds);
+  const ring=(graph.rings??[]).find(item=>item.atomIds.length>=3&&item.atomIds.every(id=>ids.has(id)));
+  if(ring?.kind==="aromatic")return language==="en"?"an aromatic ring unit":"una unidad de anillo aromático";
+  if(ring)return language==="en"?"a ring unit":"una unidad de anillo";
+  const carbons=component.atomIds.filter(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C").length;
+  const hetero=component.atomIds.map(id=>graph.atoms.find(atom=>atom.id===id)?.element).filter(element=>element!==undefined&&element!=="C");
+  if(hetero.length)return language==="en"?`a ${carbons}-carbon group containing ${[...new Set(hetero)].join(", ")}`
+    :`un grupo de ${carbons} carbonos que contiene ${[...new Set(hetero)].join(", ")}`;
+  return language==="en"?`a ${carbons}-carbon group`:`un grupo de ${carbons} carbonos`;
+}
+
+function displayedComponentName(text:string,language:"en"|"es") {
+  if(language==="en")return text;
+  return text.replace(/trifluoromethyl/g,"trifluorometil").replace(/diethyl/g,"dietil")
+    .replace(/dimethyl/g,"dimetil").replace(/methyl/g,"metil").replace(/ethyl/g,"etil")
+    .replace(/phenoxy/g,"fenoxi").replace(/phenyl/g,"fenil").replace(/propyl/g,"propil")
+    .replace(/butyl/g,"butil").replace(/chloro/g,"cloro").replace(/bromo/g,"bromo")
+    .replace(/fluoro/g,"fluoro").replace(/iodo/g,"yodo");
+}
+
+function makeBindings(ids:ReadonlySet<string>,inventory:PedagogicalNameInventory):NameComponentBinding[] {
+  return inventory.components.filter(item=>ids.has(item.id)&&item.evidence==="available"
+    &&["identity","locants","multiplicity"].includes(item.aspect))
+    .map(({id,start,end,numberingScope,aspect})=>({id,start,end,numberingScope,aspect}));
+}
+
+function isResidualCoreComponent(component:NameComponent,owner:NameComponent,siblings:readonly NameComponent[],
+  graph:GeneratedMolecule):boolean {
+  const ownerAtoms=new Set(owner.atomIds),atoms=new Set(component.atomIds);
+  const componentRings=(graph.rings??[]).filter(ring=>ring.atomIds.length>=3&&ring.atomIds.every(id=>atoms.has(id))
+    &&ring.atomIds.every(id=>ownerAtoms.has(id)));
+  return componentRings.some(ring=>!siblings.some(sibling=>sibling!==component
+    &&ring.atomIds.every(id=>sibling.atomIds.includes(id))));
+}
+
+/** Build graph-backed, recursive prefix decisions only when a reconciled
+ * component tree supplies exact name spans and attachment evidence. */
+export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMolecule;derivation:ValidatedNameDerivation;
+  inventory:PedagogicalNameInventory;profile:Profile;language:"en"|"es"}):PedagogicalDecision[] {
+  const {graph,derivation,inventory,profile,language}=input;
+  // The rules below are Blue Book 2013 recommendations. No unverified 1979
+  // equivalent is inferred from the selected language or displayed spelling.
+  if(profile!=="blue-book-2013"||inventory.sourceName!==derivation.name)return [];
+  const edges=verifiedEdgeSet(graph),byId=new Map(derivation.components.map(component=>[component.id,component]));
+  if(byId.size!==derivation.components.length)return [];
+  const exactNameIds=new Set(inventory.components.filter(item=>item.role==="substituent"||item.role==="prefix")
+    .filter(item=>item.aspect==="identity"&&item.evidence==="available"&&item.start>=0&&item.end<=inventory.name.length
+      &&inventory.name.slice(item.start,item.end)===item.text).map(item=>item.id));
+  const roots=derivation.components.filter(component=>component.role==="substituent"&&component.parentId==="parent");
+  const decisionById=new Map<string,PedagogicalDecision>(),visiting=new Set<string>();
+  const visit=(component:NameComponent):PedagogicalDecision|undefined=>{
+    const cached=decisionById.get(component.id);if(cached)return cached;
+    if(visiting.has(component.id)||!exactNameIds.has(component.id))return;
+    const owner=component.parentId?byId.get(component.parentId):undefined;
+    if(!owner)return;
+    const siblings=derivation.components.filter(child=>child.parentId===owner.id
+      &&(child.role==="substituent"||child.role==="prefix"));
+    // Some reconciler trees expose the residual parent unit as a named child
+    // (for example the phenoxy ring beside its CF3 substituent). The parent
+    // decision already covers that core; it is not an added nested group.
+    if(isResidualCoreComponent(component,owner,siblings,graph))return;
+    const start=inventory.components.find(item=>item.id===component.id&&item.aspect==="identity");
+    // Parent IDs describe compositional containment, not text containment:
+    // e.g. “diethyl” precedes “amino” in the written prefix.
+    if(!start)return;
+    const attachments=attachmentEvidence(component,owner,graph,edges);
+    if(!attachments.length)return;
+    visiting.add(component.id);
+    const directChildren=derivation.components.filter(child=>child.parentId===component.id
+      &&(child.role==="substituent"||child.role==="prefix")
+      &&!isResidualCoreComponent(child,component,derivation.components.filter(sibling=>sibling.parentId===component.id
+        &&(sibling.role==="substituent"||sibling.role==="prefix")),graph));
+    const childDecisions=directChildren.map(visit).filter((item):item is PedagogicalDecision=>Boolean(item));
+    visiting.delete(component.id);
+    const bindingIds=new Set<string>([component.id,...inventory.components.filter(item=>item.dependsOn.includes(component.id)).map(item=>item.id)]);
+    const bound=makeBindings(bindingIds,inventory);
+    const ids=new Set([...component.atomIds,...attachments.flat(),...childDecisions.flatMap(child=>child.atomIds)]);
+    const bonds=new Map<string,[number,number]>();
+    const addBond=(a:number,b:number)=>{if(edges.has(edgeKey(a,b)))bonds.set(edgeKey(a,b),[a,b]);};
+    for(const [a,b] of [...component.bondIds,...attachments])addBond(a,b);
+    for(const child of childDecisions){child.atomIds.forEach(id=>ids.add(id));child.bondIds.forEach(([a,b])=>addBond(a,b));}
+    for(const binding of bound){const item=inventory.components.find(candidate=>candidate.id===binding.id&&candidate.aspect===binding.aspect);
+      if(item){item.atomIds.forEach(id=>ids.add(id));item.bondIds.forEach(([a,b])=>addBond(a,b));}}
+    if(bound.some(binding=>{const item=inventory.components.find(candidate=>candidate.id===binding.id&&candidate.aspect===binding.aspect);
+      return !item||item.atomIds.some(id=>!ids.has(id))||item.bondIds.some(([a,b])=>!bonds.has(edgeKey(a,b)));}))return;
+    const parentAtoms=new Set(owner.atomIds);
+    const externalLocant=component.locant??component.numbering.find(([atomId,locant])=>parentAtoms.has(atomId)&&typeof locant==="number")?.[1];
+    const locatedChildren=(lang:"en"|"es")=>childDecisions.map(child=>{
+      const childComponent=byId.get(child.id.replace(/^substituent-composition:/,""));
+      const locant=childComponent?.locant;
+      const nested=child.dependsOn.map(id=>decisionById.get(id)).filter((item):item is PedagogicalDecision=>Boolean(item));
+      const nestedText=nested.length?lang==="en"?`, which contains ${nested.map(item=>`“${displayedComponentName(item.result,lang)}”`).join(", ")}`
+        :`, que contiene ${nested.map(item=>`«${displayedComponentName(item.result,lang)}»`).join(", ")}`:"";
+      const childName=displayedComponentName(child.result,lang);
+      return typeof locant==="number"?lang==="en"?`“${childName}” at internal C${locant}${nestedText}`:`«${childName}» en C${locant} interno${nestedText}`
+        :`${lang==="en"?`“${childName}”`:`«${childName}»`}${nestedText}`;
+    });
+    const descendantsHaveChildren=childDecisions.some(child=>(child.dependsOn??[]).length>0);
+    const type=descendantsHaveChildren?"complex":childDecisions.length||attachments.length>1?"compound":"simple";
+    const rule=type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const explain=(lang:"en"|"es")=>{
+      const text=displayedComponentName(component.text,lang);
+      const label=describeAtoms(component,graph,lang);
+      const attachment=externalLocant==="N"?(lang==="en"?"at the parent nitrogen":"en el nitrógeno parental")
+        :typeof externalLocant==="number"?(lang==="en"?`at ${owner.id==="parent"?"parent":"internal"} C${externalLocant}`:`en C${externalLocant} ${owner.id==="parent"?"parental":"interno"}`)
+          :(lang==="en"?"through the graph-backed attachment bond":"mediante el enlace de unión identificado en el grafo");
+      if(childDecisions.length)return lang==="en"
+        ?`The substituent “${text}” is ${label} attached ${attachment}; its named parts include ${locatedChildren(lang).join(", ")}. Together they form this substituent.`
+        :`El sustituyente «${text}» es ${label} unido ${attachment}; sus partes denominadas incluyen ${locatedChildren(lang).join(", ")}. Juntas forman este sustituyente.`;
+      if(attachments.length>1)return lang==="en"
+        ?`The substituent “${text}” is ${label} with ${attachments.length} connections to its containing group ${attachment}.`
+        :`El sustituyente «${text}» es ${label} con ${attachments.length} conexiones con el grupo que lo contiene ${attachment}.`;
+      return lang==="en"?`The substituent “${text}” is ${label} attached ${attachment}. Its structure identifies the complete group.`
+        :`El sustituyente «${text}» es ${label} unido ${attachment}. La estructura identifica el grupo completo.`;
+    };
+    const id=`substituent-composition:${component.id}`;
+    const decision:PedagogicalDecision={id,kind:component.role==="substituent"?"substituent-recognition":"side-chain-recognition",
+      family:"substituent-composition",rule,evidenceSource:"FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+      atomIds:[...ids],bondIds:[...bonds.values()],locants:[...(typeof externalLocant==="number"||externalLocant==="N"?[externalLocant]:[])],numberingScope:owner.id,
+      result:component.text,nameFragments:[component.text,...childDecisions.flatMap(child=>child.nameFragments)],componentBindings:bound,
+      dependsOn:childDecisions.map(child=>child.id),verification:"verified",
+      explanation:{en:explain("en"),es:explain("es")},
+      why:{en:type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        es:type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
+    decisionById.set(component.id,decision);return decision;
+  };
+  for(const root of roots)visit(root);
+  for(const component of derivation.components.filter(item=>item.parentId&&item.parentId!=="parent"
+    &&(item.role==="substituent"||item.role==="prefix")))visit(component);
+  return [...decisionById.values()];
+}
+
+/** Structural/PARTIAL nomenclature can support local substituent composition
+ * without making any claim about the complete active name or FULL status. */
+export function deriveStructuralSubstituentCompositionDecisions(input:{graph:GeneratedMolecule;derivation:StructuralDerivation;
+  profile:Profile;language:"en"|"es"}):PedagogicalDecision[] {
+  if(input.profile!=="blue-book-2013")return [];
+  const edges=verifiedEdgeSet(input.graph),decisions:PedagogicalDecision[]=[];
+  for(const component of input.derivation.components){
+    const local=component.nomenclature;if(!local||!validAtoms(component.atomIds,input.graph))continue;
+    const ringLocants=new Map(local.numbering);
+    const atoms=new Set([...component.atomIds,...local.substituents.flatMap(item=>item.atomIds)]);
+    const bonds=new Map<string,[number,number]>();
+    for(const [a,b] of [...component.bondIds,...local.attachmentBondIds,...local.substituents.flatMap(item=>item.bondIds)])
+      if(edges.has(edgeKey(a,b)))bonds.set(edgeKey(a,b),[a,b]);
+    if(!validBonds(component.bondIds,edges)||!validBonds(local.attachmentBondIds,edges)
+      ||local.substituents.some(item=>!validAtoms(item.atomIds,input.graph)||!validBonds(item.bondIds,edges)))continue;
+    const rows=local.substituents.map(item=>{
+      const attachment=item.bondIds.find(([a,b])=>item.atomIds.includes(a)!==item.atomIds.includes(b));
+      const ringAtom=attachment?.find(id=>ringLocants.has(id));
+      return attachment&&ringAtom&&ringLocants.get(ringAtom)===item.position?item:undefined;
+    });
+    if(rows.some(item=>!item))continue;
+    const name= input.language==="en"?local.name:local.nameEs;
+    const composition=rows.length?rows.map(item=>`${input.language==="en"?"C":"C"}${item!.position}: ${input.language==="en"?item!.name:item!.nameEs}`).join(input.language==="en"?", ":", ")
+      :input.language==="en"?"no nested substituents":"sin sustituyentes anidados";
+    const rule=rows.length?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const explain=(lang:"en"|"es")=>{
+      const localName=lang==="en"?local.name:local.nameEs;
+      const contents=rows.length?rows.map(item=>`C${item!.position}: ${lang==="en"?item!.name:item!.nameEs}`).join(lang==="en"?", ":", ")
+        :lang==="en"?"no nested substituents":"sin sustituyentes anidados";
+      return lang==="en"?`The local ${local.connection} substituent “${localName}” is attached through its mapped atom; its verified nested groups are ${contents}.`
+        :`El sustituyente local ${local.connection} «${localName}» se une mediante el átomo mapeado; sus grupos anidados verificados son ${contents}.`;
+    };
+    const atomIds=[...atoms,...local.attachmentBondIds.flat()];
+    const decision:PedagogicalDecision={id:`substituent-composition:${component.id}`,kind:"substituent-recognition",family:"substituent-composition",
+      rule,evidenceSource:"structural local substituent nomenclature mapped to the molecular graph; complete name remains unverified",
+      atomIds:[...new Set(atomIds)],bondIds:[...bonds.values()],locants:rows.map(item=>item!.position),numberingScope:component.id,
+      result:name,nameFragments:[name,...local.substituents.map(item=>input.language==="en"?item.name:item.nameEs)],dependsOn:[],
+      verification:"verified",explanation:{en:explain("en"),es:explain("es")},
+      why:{en:rows.length?"P-29.1.2 and P-29.4.1 describe compound substituents formed by adding substituent groups to a substituent parent.":"P-29.1.1 and P-29.2 describe a simple substituent group and the attachment valence used in its name.",
+        es:rows.length?"P-29.1.2 y P-29.4.1 describen los sustituyentes compuestos formados al añadir grupos a una estructura sustituyente principal.":"P-29.1.1 y P-29.2 describen un grupo sustituyente simple y la valencia de unión usada en su nombre."}};
+    decisions.push(decision);
+  }
+  return decisions;
+}

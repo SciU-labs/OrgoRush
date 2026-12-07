@@ -21,6 +21,7 @@ import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, initialDecisio
 import { adaptDecalinEvidence, adaptNaphthaleneEvidence } from "./fused-ring-pedagogy-adapters.ts";
 import { adaptPurineEvidence } from "./purine-pedagogy-adapter.ts";
 import { nestedAromaticAttachmentDecisions, numberedAttachmentDecisions } from "./numbered-attachment-decisions.ts";
+import { deriveSubstituentCompositionDecisions, deriveStructuralSubstituentCompositionDecisions } from "./substituent-composition-pedagogy.ts";
 
 export type PriorityReasoningStep = {
   number: string;
@@ -37,11 +38,11 @@ export type PriorityReasoningStep = {
   source: "FULL" | "structural" | "local";
   advancedExplanation?: string;
   decisionIds?: string[];
-  semanticRole?: "parent" | "numbering";
+  semanticRole?: "parent" | "numbering" | "substituent-composition";
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
-  initialDecision?: PedagogicalDecision; initialLimitation?: string };
+  initialDecision?: PedagogicalDecision; initialLimitation?: string; pedagogicalDecisions?: PedagogicalDecision[] };
 
 export function shouldShowStructuralPriorityReasoning(input: {
   hasValidatedDerivation: boolean; reasoningUnsupported: boolean; structuralStatus: StructuralDerivation["status"];
@@ -630,7 +631,8 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
  * The choice of which established fact to teach first is a presentation policy. */
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
   const selection = selectValidatedInitialDecision(input);
-  const model = buildValidatedPriorityReasoningStages(input, selection);
+  const stagedModel = buildValidatedPriorityReasoningStages(input, selection);
+  const model = integrateValidatedSubstituentComposition(input,stagedModel);
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
@@ -647,6 +649,41 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   first.decisionIds = [...first.decisionIds ?? [],decision.id];
   first.advancedExplanation = initialDecisionRationale(decision,input.language,first.advancedExplanation);
   return {...model,initialDecision:decision};
+}
+
+function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,model:PriorityReasoningModel):PriorityReasoningModel {
+  const {derivation,graph,profile,language}=input;
+  if(!profile||input.activeName&&input.activeName!==derivation.name
+    &&input.activeName!==presentValidatedSystematicName(derivation,language).name)return model;
+  // Component offsets are keyed to the reconciled canonical name; a localized
+  // active display name must not invalidate otherwise exact molecular spans.
+  const inventory=buildPedagogicalNameInventory(derivation,graph,derivation.name);
+  const decisions=deriveSubstituentCompositionDecisions({graph,derivation,inventory,profile,language});
+  if(!decisions.length)return model;
+  const componentByDecision=new Map(derivation.components.map(component=>[`substituent-composition:${component.id}`,component]));
+  const applied:PedagogicalDecision[]=[];
+  for(const decision of decisions){
+    const component=componentByDecision.get(decision.id);
+    if(!component)continue;
+    const isRoot=component.parentId==="parent";
+    const boundIds=new Set((decision.componentBindings??[]).map(binding=>binding.id));
+    const step=model.steps.find(candidate=>candidate.source==="FULL"&&candidate.semanticRole==="substituent-composition"
+      &&candidate.componentIds.includes(component.id))
+      ??model.steps.find(candidate=>candidate.source==="FULL"&&candidate.semanticRole!=="parent"&&candidate.semanticRole!=="numbering"
+        &&candidate.componentIds.includes(component.id))
+      ??model.steps.find(candidate=>candidate.source==="FULL"&&candidate.componentIds.some(id=>boundIds.has(id)));
+    if(!step)continue;
+    (step.decisionIds??=[]).push(decision.id);
+    if(isRoot&&!step.explanation.includes(decision.explanation[language]))
+      step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
+    if(isRoot){
+      const references=[...new Set(decision.rule.split(/\s*;\s*/).filter(Boolean))];
+      const rationale=`IUPAC ${references.join("; ")}. ${decision.why?.[language]??""}`.trim();
+      if(!step.advancedExplanation?.includes(rationale))step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(" ");
+    }
+    applied.push(decision);
+  }
+  return applied.length?{...model,pedagogicalDecisions:applied}:model;
 }
 
 function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, initial: ReturnType<typeof selectValidatedInitialDecision>): PriorityReasoningModel {
@@ -1241,7 +1278,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
           ?`At parent C${locant??"?"}, the ${core?.atomIds.length??""}-carbon ${localizedCitationName(chain,language)} substituent bears ${parts.join(" and ")}.${nitrogenDetail}`
           :`En C${locant??"?"} de la estructura principal, el sustituyente ${localizedCitationName(chain,language)} de ${core?.atomIds.length??""} carbonos lleva ${parts.join(" y ")}.${nitrogenDetail}`;
       });
-      addStage({title:language==="en"?"Substituents and locants":"Sustituyentes y localizadores",
+      addStage({title:language==="en"?"Substituents and locants":"Sustituyentes y localizadores",semanticRole:"substituent-composition",
         explanation:explanations.join(" "),components:substituents});
     } else {
     // Root explanations summarize nested details for substituted alkanamides;
@@ -1343,6 +1380,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
           ?(language==="en"?"Separate substituents":"Sustituyentes independientes")
           :(language==="en"?"Nested substituent composition":"Composición de los sustituyentes anidados"),
       explanation:paragraph.explanation,
+      semanticRole:"substituent-composition",
       components:index===0&&derivation.evidence?.construction==="substituted-alkanamide"?substituents:paragraph.components}));
     }
   }
@@ -2209,7 +2247,20 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
   const composition = input.graph ? buildAmineArylComposition(derivation, input.parentSelection, language,
     input.graph, String(steps.length+1).padStart(2,"0")) : undefined;
   if (composition) steps.push(composition);
-  return { name: derivation.name.text, steps };
+  const pedagogicalDecisions=input.graph&&input.profile
+    ?deriveStructuralSubstituentCompositionDecisions({graph:input.graph,derivation,profile:input.profile,language}):[];
+  const applied:PedagogicalDecision[]=[];
+  for(const decision of pedagogicalDecisions){
+    const componentId=decision.id.replace(/^substituent-composition:/,"");
+    const step=steps.find(candidate=>candidate.source==="structural"&&candidate.componentIds.includes(componentId));
+    if(!step)continue;
+    (step.decisionIds??=[]).push(decision.id);
+    if(!step.explanation.includes(decision.explanation[language]))step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
+    const rationale=`IUPAC ${decision.rule}. ${decision.why?.[language]??""}`.trim();
+    if(!step.advancedExplanation?.includes(rationale))step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(" ");
+    applied.push(decision);
+  }
+  return { name: derivation.name.text, steps, ...(applied.length?{pedagogicalDecisions:applied}:{}) };
 }
 
 function buildAmineArylComposition(derivation:StructuralDerivation, selection:ParentSelectionEvidence|undefined,
