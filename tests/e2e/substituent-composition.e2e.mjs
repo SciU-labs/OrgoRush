@@ -57,7 +57,7 @@ test("recursive prefix construction transfers into the live FULL explanation and
     const why=stage.locator('details[data-reasoning-rationale]');
     assert.equal(await why.count(),1,"the same step exposes the complementary normative rationale");
     await why.locator("summary").click();
-    assert.match(await why.innerText(),/P-29\.1\.3|P-29\.1\.2/);
+    assert.match(await why.innerText(),/P-29\.1\.3.*P-29\.5\.1/s);
     const control=page.locator('[data-name-fragment="phenoxy-ring-substituent"]');
     assert.equal(await control.count(),1);
     assert.equal(await control.isDisabled(),false);
@@ -81,6 +81,6 @@ test("recursive prefix construction transfers into the live FULL explanation and
     const englishWhy=englishStage.locator('details[data-reasoning-rationale]');
     assert.equal(await englishWhy.count(),1);
     await englishWhy.locator("summary").click();
-    assert.match(await englishWhy.innerText(),/P-29\.1\.3|P-29\.1\.2/);
+    assert.match(await englishWhy.innerText(),/P-29\.1\.3.*P-29\.5\.1/s);
   } finally { await page.close(); }
 },{timeout:120000});

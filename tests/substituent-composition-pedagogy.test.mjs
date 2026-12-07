@@ -42,6 +42,10 @@ for (const fixture of cases) test(`${fixture[0]} derives recursive prefix decisi
     assert.equal(decision.verification, "verified");
     assert.ok(decision.explanation.en.length && decision.explanation.es.length);
     assert.ok(decision.why.en.includes("P-29.") && decision.why.es.includes("P-29."));
+    if(decision.rule.includes("P-29.1.3")){
+      assert.equal(decision.rule,"P-29.1.3; P-29.5.1");
+      assert.ok(decision.why.en.includes("P-29.5.1")&&decision.why.es.includes("P-29.5.1"));
+    }
     assert.deepEqual([...new Set(decision.atomIds)].length, decision.atomIds.length);
     assert.ok(decision.atomIds.length && decision.atomIds.every(id => graph.atoms.some(atom => atom.id === id)));
     assert.ok(decision.bondIds.length && decision.bondIds.every(bond => graphEdges.has(key(bond))));
@@ -59,13 +63,13 @@ test("fluoxetine and the untrained CF3 transfer share recursive rules; a second 
     const phenoxy = reasoning.pedagogicalDecisions.find(item => item.id === "substituent-composition:phenoxy");
     const trifluoromethyl = reasoning.pedagogicalDecisions.find(item => item.id === "substituent-composition:phenoxy-ring-substituent");
     assert.ok(phenoxy && trifluoromethyl);
-    assert.match(phenoxy.rule, /^P-29\.1\.[23]/);
+    assert.equal(phenoxy.rule,"P-29.1.3; P-29.5.1");
     assert.ok(phenoxy.dependsOn.includes(trifluoromethyl.id));
-    assert.match(trifluoromethyl.rule, /^P-29\.1\.[23]/);
+    assert.equal(trifluoromethyl.rule,"P-29.1.2; P-29.4.1");
   }
   const halophenoxy=analyze(cases[4]).reasoning.pedagogicalDecisions.find(item=>item.id==="substituent-composition:phenoxy");
   assert.ok(halophenoxy);
-  assert.match(halophenoxy.rule,/P-29\.1\.2/);
+  assert.equal(halophenoxy.rule,"P-29.1.2; P-29.4.1");
 });
 
 test("Spanish presentation uses the active localized name and chemical vocabulary",()=>{

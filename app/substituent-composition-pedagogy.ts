@@ -132,7 +132,7 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
     });
     const descendantsHaveChildren=childDecisions.some(child=>(child.dependsOn??[]).length>0);
     const type=descendantsHaveChildren?"complex":childDecisions.length||attachments.length>1?"compound":"simple";
-    const rule=type==="complex"?"P-29.1.3; P-29.4.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const rule=type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es")=>{
       const text=displayedComponentName(component.text,lang);
       const label=describeAtoms(component,graph,lang);
@@ -155,8 +155,8 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       result:component.text,nameFragments:[component.text,...childDecisions.flatMap(child=>child.nameFragments)],componentBindings:bound,
       dependsOn:childDecisions.map(child=>child.id),verification:"verified",
       explanation:{en:explain("en"),es:explain("es")},
-      why:{en:type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.4.1 describes their further substitution.",
-        es:type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.4.1 describe su sustitución adicional."}};
+      why:{en:type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        es:type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
     decisionById.set(component.id,decision);return decision;
   };
   for(const root of roots)visit(root);
