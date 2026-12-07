@@ -18,6 +18,64 @@ export type NumberingComparisonEvidence = {
   scopeAtomIds: readonly number[];
 };
 
+const criterionLabels: Record<NumberingComparisonEvidence['criterion'], {es:string;en:string;esPhrase:string;enPhrase:string}> = {
+  'principal-function': {es:'función principal',en:'principal function',esPhrase:'la función principal',enPhrase:'the principal function'},
+  'multiple-bonds': {es:'enlaces múltiples',en:'multiple bonds',esPhrase:'los enlaces múltiples',enPhrase:'multiple bonds'},
+  'substituent-groups': {es:'grupos sustituyentes',en:'substituent groups',esPhrase:'los grupos sustituyentes',enPhrase:'substituent groups'},
+};
+
+function criterionLabel(id:string,language:'es'|'en') {
+  const criterion=id.replace(/^numbering\./,'') as NumberingComparisonEvidence['criterion'];
+  return criterionLabels[criterion]?.[language];
+}
+
+/** Concise presentation of the evaluated criteria, with the first difference decisive. */
+export function numberingDecisionSummary(evaluated:readonly {decision:PedagogicalDecision;alternativeLocants:readonly number[]}[],language:'es'|'en',
+  existingExplanation=''):string {
+  const ties=evaluated.filter(item=>item.decision.result==='criterion-tie')
+    .map(item=>criterionLabel(item.decision.id,language)).filter((label):label is string=>Boolean(label));
+  const decisiveEntry=[...evaluated].reverse().find(item=>item.decision.result==='criterion-decisive');
+  const decisive=decisiveEntry?.decision;
+  const decisiveLabel=decisive&&criterionLabel(decisive.id,language);
+  if(!ties.length&&!decisiveLabel)return '';
+  const tieNames=evaluated.filter(item=>item.decision.result==='criterion-tie')
+    .map(item=>criterionLabel(item.decision.id,language==='es'?'es':'en'))
+    .filter((label):label is string=>Boolean(label));
+  const tieText=tieNames.length
+    ? language==='es'?`El criterio de ${tieNames.map(label=>label==='función principal'?'la función principal':`los ${label}`).join(' y ')} empata.`:`The ${tieNames.join(' and ')} criterion ties.`
+    : '';
+  if(!decisive||!decisiveLabel) return [tieText,language==='es'
+    ?'Este empate de criterio no demuestra equivalencia estructural.'
+    :'A criterion tie alone does not demonstrate structural equivalence.'].filter(Boolean).join(' ');
+  const selected=decisive.locants.join(', ');
+  const alternative=decisiveEntry?.alternativeLocants;
+  const setsAlreadyShown=decisive.locants.every(locant=>existingExplanation.includes(String(locant)))
+    &&Boolean(alternative?.every(locant=>existingExplanation.includes(String(locant))));
+  const comparison=language==='es'
+    ? `La comparación de los localizadores de ${criterionLabels[decisive.id.replace(/^numbering\./,'') as NumberingComparisonEvidence['criterion']].esPhrase} determina la orientación${setsAlreadyShown?'':` (${selected} frente a ${alternative?.join(', ')??''})`}.`
+    : `Comparison of locants for ${criterionLabels[decisive.id.replace(/^numbering\./,'') as NumberingComparisonEvidence['criterion']].enPhrase} determines the orientation${setsAlreadyShown?'':` (${selected} versus ${alternative?.join(', ')??''})`}.`;
+  return [tieText,comparison].filter(Boolean).join(' ');
+}
+
+/** Attach each applicable reference and complementary rule explanation once. */
+export function numberingDecisionRationale(existing:string|undefined,decisions:readonly PedagogicalDecision[],language:'es'|'en'):string {
+  const base=existing?.trim()??'';
+  const referencePattern='P-\\d+(?:\\.\\d+)*(?:\\([a-z0-9]+\\))*(?:[–-]\\([a-z0-9]+\\))?';
+  const listPattern=`${referencePattern}(?:\\s*(?:;|,|and|y)\\s*${referencePattern})*`;
+  const citationPattern=new RegExp(`\\bIUPAC\\s+(${listPattern})\\s*[:.]?\\s*`,'gi');
+  const priorReferences=[...base.matchAll(citationPattern)].flatMap(match=>match[1].match(new RegExp(referencePattern,'gi'))??[]);
+  const body=base.replace(citationPattern,'').trim();
+  const references=[...new Set([...priorReferences,...decisions.flatMap(decision=>decision.rule.split(/\s*;\s*/).filter(Boolean))])];
+  const normalizedReferences=references.filter(reference=>{
+    const root=reference.match(/^P-\d+(?:\.\d+)*/i)?.[0];
+    return reference!==root||!references.some(other=>other!==reference&&other.startsWith(`${root}(`));
+  });
+  const explanations=[...new Set(decisions.map(decision=>decision.why?.[language]?.trim()).filter((text):text is string=>Boolean(text))) ]
+    .filter(text=>!body.includes(text));
+  const addition=[normalizedReferences.length?`IUPAC ${normalizedReferences.join('; ')}.`:'',...explanations].filter(Boolean).join(' ');
+  return [body,addition].filter(Boolean).join(' ');
+}
+
 export function numberingDecision(input: { evidence: NumberingComparisonEvidence; graph: GeneratedMolecule;
   profile: 'blue-book-2013' | 'iupac-1979-legacy' }): PedagogicalDecision | undefined {
   const {evidence:e,graph,profile}=input;
@@ -56,7 +114,7 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
     }))return;
   }
   const tied=actual===0;
-  const criterionName=e.criterion==='principal-function'?'principal function':e.criterion==='multiple-bonds'?'multiple bonds':'substituent groups';
+  const criterionName=criterionLabels[e.criterion];
   const rule=e.criterion==='principal-function'?'P-14.4(c); P-14.3.5'
     :e.criterion==='multiple-bonds'?'P-14.4(e)(ii); P-14.3.5':'P-14.4(f)–(g); P-14.3.5';
   return {id:`numbering.${e.criterion}`,kind:'numbering-orientation',family:'numbering',rule,
@@ -65,10 +123,20 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
     bondIds:[...(e.locantBonds??[]).map(([a,b])=>[a,b] as [number,number]),
       ...(e.attachmentBonds??[]).map(([a,b])=>[a,b] as [number,number])],
     locants:selected,numberingScope:e.scope,result:tied?'criterion-tie':'criterion-decisive',
-    explanation:tied?{es:`${criterionName} recibe los mismos localizadores en ambas orientaciones; este criterio empata y no demuestra equivalencia estructural.`,en:`${criterionName} has the same locants in both directions; this criterion is tied and does not demonstrate structural equivalence.`}
-      :{es:`La comparación de ${criterionName} da el conjunto de localizadores ${selected.join(', ')} frente a ${alternative.join(', ')}; decide el primer punto de diferencia.`,en:`The ${criterionName} comparison gives locant set ${selected.join(', ')} versus ${alternative.join(', ')}; the first point of difference decides.`},
-    why:{es:`IUPAC ${rule}: los conjuntos de localizadores se comparan término a término en el orden de prioridad aplicable.`,
-      en:`IUPAC ${rule}: locant sets are compared term by term in the applicable order of priority.`},
+    explanation:tied?{es:`Los localizadores de ${criterionName.esPhrase} coinciden en ambas orientaciones; este criterio queda empatado.`,
+      en:`The locants for ${criterionName.enPhrase} are the same in both orientations; this criterion is tied.`}
+      :{es:`La comparación de los localizadores de ${criterionName.esPhrase} da ${selected.join(', ')} frente a ${alternative.join(', ')}; decide el primer punto de diferencia.`,
+        en:`Comparison of locants for ${criterionName.enPhrase} gives ${selected.join(', ')} versus ${alternative.join(', ')}; the first point of difference decides.`},
+    why:{es:e.criterion==='principal-function'
+        ?'Se compara primero el conjunto de localizadores de la función principal.'
+        :e.criterion==='multiple-bonds'
+          ?'Si los criterios anteriores empatan, se comparan los localizadores de los enlaces múltiples antes que los de los sustituyentes.'
+          :'Tras los criterios de prioridad superior, se comparan los localizadores de los grupos sustituyentes.' ,
+      en:e.criterion==='principal-function'
+        ?'The principal-function locant set is compared first.'
+        :e.criterion==='multiple-bonds'
+          ?'When preceding criteria tie, multiple-bond locants are compared before substituent locants.'
+          :'After higher-priority criteria tie, the substituent-group locants are compared.'},
     nameFragments:[],dependsOn:[],verification:'verified'};
 }
 

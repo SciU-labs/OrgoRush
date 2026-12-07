@@ -37,6 +37,7 @@ export type PriorityReasoningStep = {
   source: "FULL" | "structural" | "local";
   advancedExplanation?: string;
   decisionIds?: string[];
+  semanticRole?: "parent" | "numbering";
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
@@ -321,9 +322,10 @@ function safeValidatedTargets(graph:GeneratedMolecule,derivation:ValidatedNameDe
 function makeStep(input: {
   number: string; title: string; explanation: string; components: readonly NameComponent[];
   derivation: ValidatedNameDerivation; language: AppLanguage; graph: GeneratedMolecule;
+  semanticRole?: PriorityReasoningStep["semanticRole"];
   alphabeticalOrder?: AlphabeticalOrderPresentation;
 }): PriorityReasoningStep {
-  const { number, title, explanation, derivation, language, graph, alphabeticalOrder } = input;
+  const { number, title, explanation, derivation, language, graph, alphabeticalOrder, semanticRole } = input;
   const components = input.components.filter((component, index, all) => all.findIndex(item => item.id === component.id) === index);
   const targets = safeValidatedTargets(graph,derivation);
   const fragments = components.map(component => componentFragment(component, language, derivation));
@@ -480,7 +482,7 @@ function makeStep(input: {
   return { number, title, explanation, target: unionTarget(number, stepTargets),
     fragments: alphabeticalOrder ? undefined : fragmentView,
     fragmentTargets: alphabeticalOrder ? {} : fragmentTargets,
-    componentIds: components.map(component => component.id), source: "FULL", alphabeticalOrder };
+    componentIds: components.map(component => component.id), source: "FULL", alphabeticalOrder, semanticRole };
 }
 
 function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]; plan: readonly PedagogicalStepPlan[];
@@ -510,7 +512,7 @@ function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]
   return rendered.map((item, index) => {
     const targets = item.componentIds.map(id => components.get(id)).filter((value): value is NameComponent => Boolean(value));
     const step = makeStep({ number: String(index + 1), title: item.title, explanation: item.explanation, components: targets,
-      derivation: input.derivation, language: input.language, graph: input.graph });
+      derivation: input.derivation, language: input.language, graph: input.graph, semanticRole:item.semanticRole });
     step.decisionIds = item.decisionIds;
     if (item.advancedExplanation) step.advancedExplanation = item.advancedExplanation;
     return step;
@@ -1095,7 +1097,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const fusedRingControls=derivation.evidence?.construction==="fused-tricyclic-arene"
       ?derivation.components.filter(component=>component.id.startsWith("fused-ring:")||component.id==="fusion-bonds"||component.id==="fusion-atoms")
       :[];
-    addStage({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,
+    addStage({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,semanticRole:"parent",
       components: [parent, ...fusedRingControls, ...(carbohydrate && byId.get("sugar-ring") ? [byId.get("sugar-ring")!] : [])] });
   }
   const heteroatomSubstituents=roots.filter(component=>component.locant==="N"||component.attachmentScope==="amide-nitrogen");
@@ -1195,7 +1197,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     return [desc];
   }):[];
   const finalNumberExplanation=nestedNumberDetails.length?[detailedNumberExplanation,...nestedNumberDetails].join(" "):detailedNumberExplanation;
-  if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",
+  if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",semanticRole:"numbering",
     explanation:finalNumberExplanation, components: numberComponents });
   const unsaturations=derivation.components.filter(component=>component.role==="unsaturation");
   if(unsaturations.length)addStage({title:language==="en"?"Unsaturation":"Insaturaciones",

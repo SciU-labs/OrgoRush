@@ -141,6 +141,14 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
       }
       if(id==="lidocaine") assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),6,
         `${id}/${language}: preserve the six established stages`);
+      if(id==="lidocaine"||id==="ibuprofen"){
+        const numberingStage=panel.locator('li[data-reasoning-role="numbering"]');
+        assert.equal(await numberingStage.count(),1,`${id}/${language}: one semantically assigned numbering stage`);
+        assert.equal(await panel.locator('li[data-reasoning-role="parent"]').count(),1,
+          `${id}/${language}: parent selection remains in its own stage`);
+        assert.doesNotMatch(await numberingStage.innerText(),/P-44\./,
+          `${id}/${language}: parental-selection rationale is not duplicated in numbering`);
+      }
       if(id==="lidocaine"){
         const explanation=await panel.innerText();
         assert.match(explanation,language==="es"?/amida.*prioridad sobre la amina.*amina terciaria.*dos grupos etilo.*nitrógeno amídico.*metilos/s:/Amide.*priority over the amine.*tertiary amine.*two ethyl groups.*amide N.*methyl groups/s);
