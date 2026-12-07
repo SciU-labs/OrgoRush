@@ -50,7 +50,7 @@ test('local tied suffix numbering consumes the real multiple-bond comparison',as
   await control.click();
   await page.waitForFunction(()=>Boolean(document.querySelector('.reasoning-visual-overlay [data-reasoning-atom]')));
   await page.getByRole('button',{name:'English',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('.iupac-dock-name')?.textContent?.trim()==='hept-1-en-3,5-diol');
+  await page.waitForFunction(()=>document.querySelector('.iupac-dock-name')?.textContent?.trim()==='hept-1-ene-3,5-diol');
   const englishStep=panel.locator('li').filter({hasText:/P-14\.4\(e\)\(ii\)/});
   assert.equal(await englishStep.count(),1);assert.equal(await englishStep.getAttribute('data-reasoning-role'),'numbering');
   assert.match(await englishStep.innerText(),/comparison of locants for multiple bonds/i);
