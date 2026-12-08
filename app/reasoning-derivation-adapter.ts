@@ -13,7 +13,7 @@ import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type p
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import { completeNameAssemblyDecision, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
-import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
+import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
 import { deriveSteroidPedagogicalDecisions } from "./steroid-pedagogy-engine.ts";
@@ -1526,11 +1526,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     if (nested.length||hasRepeatedAlkylEvidence||mappedParent) {
       if(!nested.length&&!mappedParent){
         const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
-        repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph);
+        repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph,input.profile);
         return {name:derivation.name,steps:resultSteps};
       }
       const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
-      const decisions=presentedComponentDecisions(semanticDerivation,inventory,resultSteps,language,graph);
+      const decisions=presentedComponentDecisions(semanticDerivation,inventory,resultSteps,language,graph,input.profile);
       if(mappedParent){
         mappedParent.componentBindings=inventory.components.filter(c=>c.aspect==="locants"
           && c.numberingScope==="parent" && c.locants.every(n=>mappedParent.locants.includes(n))).map(nameComponentBinding);
@@ -2260,6 +2260,7 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     if(!step.advancedExplanation?.includes(rationale))step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(" ");
     applied.push(decision);
   }
+  if(input.graph)applied.push(...structuralDerivedMultiplicityDecisions(derivation,input.graph,steps,language,input.profile));
   return { name: derivation.name.text, steps, ...(applied.length?{pedagogicalDecisions:applied}:{}) };
 }
 

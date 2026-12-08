@@ -103,6 +103,17 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
       const toggle=page.locator(".reasoning-visibility-button");
       if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
       assert.equal(await panel.getAttribute("data-derivation-support"),"FULL");
+      if(["tnt","lidocaine","fluoxetine"].includes(id)){
+        const multiplicity=panel.locator('details[data-reasoning-rationale]').filter({hasText:"P-14.2.1"});
+        assert.equal(await multiplicity.count(),1,`${id}/${language}: one normative multiplier rationale`);
+        if(!await multiplicity.evaluate(node=>node.open))await multiplicity.locator("summary").click();
+        const text=await multiplicity.innerText();
+        assert.equal((text.match(/P-14\.2\.1/g)??[]).length,1,`${id}/${language}: no repeated reference`);
+        if(id==="fluoxetine")assert.match(text,language==="es"?/átomos distintos de flúor.*interior/s:/distinct fluorine atoms.*inside/s);
+        if(id==="lidocaine")assert.match(text,language==="es"?/2 ramas equivalentes de etilo.*2 ramas equivalentes de metilo/s:/2 equivalent ethyl branches.*2 equivalent methyl branches/s);
+        if(id==="tnt")assert.match(text,language==="es"?/grupo nitro contado.*unión al padre/:/counted nitro group.*attachment to the parent/);
+        await multiplicity.locator("summary").click();
+      }
       if(id==="tnt"||id==="fluoxetine") {
         assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),id==="tnt"?7:8,
           `${id}/${language}: expected pedagogical stage count`);
