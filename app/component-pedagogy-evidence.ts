@@ -6,6 +6,31 @@ import type { ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import type { PriorityReasoningStep } from "./reasoning-derivation-adapter.ts";
 import { classifyRegion } from "./substituent-composition-pedagogy.ts";
 
+/** Connect local parent substituents to the same structural evidence used by
+ * the structural route; require exact atom sets and parent locants. */
+export function applyLocalDerivedMultiplicity(input:{derivation:import("./structural-derivation.ts").StructuralDerivation;
+  graph:import("./name-to-molecule.ts").GeneratedMolecule;step:PriorityReasoningStep;
+  substituents:readonly {locant:number;atomIds:readonly number[]}[];numberedAtoms:ReadonlyMap<number,number>;
+  language:AppLanguage;profile?:"blue-book-2013"|"iupac-1979-legacy"}):PedagogicalDecision[]{
+  if(input.profile!=="blue-book-2013")return [];
+  const eligible=input.derivation.components.flatMap(component=>{
+    const local=component.nomenclature;if(!local)return [];
+    const groups=new Map<string,typeof local.substituents>();
+    for(const item of local.substituents)groups.set(item.name,[...groups.get(item.name)??[],item]);
+    const matched=[...groups.values()].filter(items=>items.length>=2&&items.every(item=>{
+      const mapped=local.numbering.find(([,locant])=>locant===item.position);
+      return mapped&&input.numberedAtoms.get(mapped[0])===item.position&&input.substituents.some(sub=>sub.locant===item.position
+        &&sub.atomIds.length===item.atomIds.length&&item.atomIds.every(id=>sub.atomIds.includes(id)));
+    })).flat();
+    return matched.length?[{...component,nomenclature:{...local,substituents:matched}}]:[];
+  });
+  if(eligible.length!==1)return [];
+  const projected:PriorityReasoningStep={...input.step,componentIds:[eligible[0]!.id],decisionIds:[...input.step.decisionIds??[]]};
+  const decisions=structuralDerivedMultiplicityDecisions({...input.derivation,components:eligible},input.graph,[projected],input.language,input.profile);
+  if(decisions.length){input.step.advancedExplanation=projected.advancedExplanation;input.step.decisionIds=projected.decisionIds;}
+  return decisions;
+}
+
 /** Local repeated rooted carbon trees, with verified attachment and a
  * graph-derived compound class, can justify a derived multiplier. */
 export function structuralDerivedMultiplicityDecisions(derivation:import("./structural-derivation.ts").StructuralDerivation,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
 import { reconcileSystematicName } from "../app/validated-name-derivation.ts";
 import { buildPedagogicalNameInventory } from "../app/pedagogical-name-inventory.ts";
-import { presentedComponentDecisions } from "../app/component-pedagogy-evidence.ts";
+import { presentedComponentDecisions, applyLocalDerivedMultiplicity } from "../app/component-pedagogy-evidence.ts";
 import { buildValidatedPriorityReasoning, buildStructuralPriorityReasoning } from "../app/reasoning-derivation-adapter.ts";
 import { deriveStructuralComponents } from "../app/structural-derivation.ts";
 
@@ -55,4 +55,19 @@ test("a missing nitro attachment cannot justify a count of three groups",()=>{
     .map(step=>({...step,decisionIds:[],advancedExplanation:""}));
   const decisions=presentedComponentDecisions(derivation,inventory,steps,"en",broken,"blue-book-2013");
   assert.ok(!decisions.some(d=>d.id==="component-multiplier.prefix-1"));
+});
+
+test("local bis rationale requires matching substituent atoms and parent locants",()=>{
+  const graph=moleculeFromSmiles("CCCCOc1c(CC(C)C)cc(CC(C)C)cc1").molecule;
+  const derivation=deriveStructuralComponents(graph,"unverified");
+  const local=derivation.components.find(c=>c.nomenclature?.name.includes("bis(" )).nomenclature;
+  const substituents=local.substituents.map(item=>({locant:item.position,atomIds:item.atomIds}));
+  const numberedAtoms=new Map(local.numbering);
+  const makeStep=()=>({number:"04",title:"Substituents",explanation:"existing",componentIds:[],source:"local",fragmentTargets:{}});
+  const step=makeStep(),base={graph,derivation,step,substituents,numberedAtoms,language:"en",profile:"blue-book-2013"};
+  assert.equal(applyLocalDerivedMultiplicity(base).length,1);
+  assert.match(step.advancedExplanation,/P-14\.2\.2/);assert.deepEqual(step.componentIds,[]);
+  assert.deepEqual(applyLocalDerivedMultiplicity({...base,step:makeStep(),numberedAtoms:new Map()}),[]);
+  assert.deepEqual(applyLocalDerivedMultiplicity({...base,step:makeStep(),substituents:substituents.slice(0,1)}),[]);
+  assert.deepEqual(applyLocalDerivedMultiplicity({...base,step:makeStep(),profile:"iupac-1979-legacy"}),[]);
 });

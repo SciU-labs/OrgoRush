@@ -55,6 +55,8 @@ jobs:
         run: node --test --test-concurrency=1 tests/e2e/functionalized-substituents.e2e.mjs
       - name: Ejecutar E2E de composición recursiva de sustituyentes
         run: node --test --test-concurrency=1 tests/e2e/substituent-composition.e2e.mjs
+      - name: Verificar multiplicador derivado en ruta local
+        run: node --test tests/e2e/local-bis-multiplicity.e2e.mjs
       - name: Ejecutar regresiones pedagógicas existentes
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
