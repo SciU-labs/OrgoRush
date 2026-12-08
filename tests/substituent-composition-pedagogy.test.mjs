@@ -72,6 +72,22 @@ test("fluoxetine and the untrained CF3 transfer share recursive rules; a second 
   assert.equal(halophenoxy.rule,"P-29.1.2; P-29.4.1");
 });
 
+test("chemical parent units and their modifying groups determine the P-29 class",()=>{
+  const controls=[
+    [cases[0],[["2-methylpropyl","P-29.1.2"],["4-(2-methylpropyl)phenyl","P-29.1.3"]]],
+    [cases[1],[["2-(diethylamino)","P-29.1.2"],["N-(2,6-dimethylphenyl)","P-29.1.2"]]],
+    [cases[2],[["N-methyl","P-29.1.1"],["3-phenyl","P-29.1.1"],["trifluoromethyl","P-29.1.2"],["3-[4-(trifluoromethyl)phenoxy]","P-29.1.3"]]],
+    [cases[4],[["3-(4-chlorophenoxy)","P-29.1.2"]]],
+    [["paracetamol","CC(=O)Nc1ccc(O)cc1","N-(4-hydroxyphenyl)acetamide"],[["4-hydroxyphenyl","P-29.1.2"]]],
+  ];
+  for(const [fixture,expected] of controls){
+    const decisions=analyze(fixture).reasoning.pedagogicalDecisions??[];
+    for(const [name,rule] of expected){const decision=decisions.find(item=>item.result===name);
+      assert.ok(decision,`${fixture[0]}: ${name}`);assert.equal(decision.rule.split(";")[0],rule,name);}
+    assert.ok(!decisions.some(item=>/^\d+(?:,\d+)*$/.test(item.result)),"locant tokens are not substituents");
+  }
+});
+
 test("Spanish presentation uses the active localized name and chemical vocabulary",()=>{
   const {reasoning}=analyze(cases[1],"es");
   const decisions=reasoning.pedagogicalDecisions??[];
