@@ -50,6 +50,7 @@ import { localizeCompositionalExternalName } from "./compositional-external-loca
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
+import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
 import { numberingDecision, numberingDecisionRationale, numberingDecisionSummary } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
@@ -9957,6 +9958,12 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       fragments: reasoningNameFragments[step.number], fragmentTargets: reasoningVisualReferences.fragments,
       componentIds: [], componentKind: undefined, source: "local" as const,
       semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent":undefined }));
+  if(!fullPriorityReasoning&&!structuralPriorityReasoning){
+    const source=localizedReasoningSteps.find(step=>step.nameRole==="substituent");
+    const target=localSteps.find(step=>step.number===source?.number);
+    if(target)applyLocalDerivedMultiplicity({derivation:structuralEvidence,graph:molecule,step:target,
+      substituents:activeAnalysis.substituents,numberedAtoms:activeAnalysis.numberedAtoms,language,profile:structuralProfile});
+  }
   const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : "parent";
   if (localInitialDecision) {
     const index=localizedReasoningSteps.findIndex(step=>step.nameRole===localRole);
