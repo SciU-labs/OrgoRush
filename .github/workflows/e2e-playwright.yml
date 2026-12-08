@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [codex/a3-1-normative-pedagogy, codex/a3-2-parent-presentation, codex/a3-3-numbering, codex/a3-4-substituent-composition]
+    branches: [codex/a3-1-normative-pedagogy, codex/a3-2-parent-presentation, codex/a3-3-numbering, codex/a3-4-substituent-composition, codex/a3-5-multiplicity-citation]
 
 permissions:
   contents: read
@@ -38,6 +38,8 @@ jobs:
           done
       - name: Verificar numeración normativa en Chromium
         run: node --test tests/e2e/numbering-pedagogy.e2e.mjs
+      - name: Verificar multiplicadores normativos
+        run: node --test tests/multiplicity-normative.test.mjs
       - name: Verificar explicaciones básicas en Chromium
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity

@@ -15,7 +15,7 @@ type CompositionClass = "simple" | "compound" | "complex";
 
 /** Classify rooted graph regions by the groups attached to their parent unit.
  * Ambiguous or unsupported cyclic cores are deliberately left unclassified. */
-function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[]):CompositionClass | undefined {
+export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[]):CompositionClass | undefined {
   const region=new Set(atomIds);
   const adjacent=(id:number,allowed:Set<number>)=>graph.bonds.flatMap(([a,b])=>a===id&&allowed.has(b)?[b]:b===id&&allowed.has(a)?[a]:[]);
   const roots=new Set(attachmentBonds.flatMap(([a,b])=>region.has(a)&&!region.has(b)?[a]:region.has(b)&&!region.has(a)?[b]:[]));

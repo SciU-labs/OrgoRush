@@ -4,11 +4,65 @@ import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
 import { nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import type { ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import type { PriorityReasoningStep } from "./reasoning-derivation-adapter.ts";
+import { classifyRegion } from "./substituent-composition-pedagogy.ts";
+
+/** Local repeated rooted carbon trees, with verified attachment and a
+ * graph-derived compound class, can justify a derived multiplier. */
+export function structuralDerivedMultiplicityDecisions(derivation:import("./structural-derivation.ts").StructuralDerivation,
+  graph:import("./name-to-molecule.ts").GeneratedMolecule,steps:PriorityReasoningStep[],language:AppLanguage,
+  profile?:"blue-book-2013"|"iupac-1979-legacy"):PedagogicalDecision[]{
+  if(profile!=="blue-book-2013")return [];
+  const decisions:PedagogicalDecision[]=[];
+  for(const component of derivation.components){
+    const local=component.nomenclature,step=steps.find(s=>s.componentIds.includes(component.id));
+    if(!local||!step)continue;
+    const groups=new Map<string,typeof local.substituents>();
+    for(const item of local.substituents)groups.set(item.name,[...groups.get(item.name)??[],item]);
+    for(const [name,items] of groups){
+      const prefix=({2:"bis",3:"tris",4:"tetrakis"} as Record<number,string>)[items.length];
+      if(!prefix||!local.name.includes(`${prefix}(${name})`))continue;
+      const used=new Set<number>(),signatures:string[]=[],bonds:[number,number][]=[],atoms:number[]=[];
+      let valid=true;
+      for(const item of items){
+        const set=new Set(item.atomIds),boundary=item.bondIds.filter(([a,b])=>set.has(a)!==set.has(b));
+        if(set.size!==item.atomIds.length||item.atomIds.some(id=>used.has(id))||boundary.length!==1){valid=false;break;}
+        const [a,b]=boundary[0]!,root=set.has(a)?a:b,anchor=set.has(a)?b:a;
+        if(!local.numbering.some(([id,n])=>id===anchor&&n===item.position)
+          ||classifyRegion(graph,item.atomIds,boundary)!=="compound") {valid=false;break;}
+        const internal=graph.bonds.filter(([x,y])=>set.has(x)&&set.has(y));
+        if(internal.length!==set.size-1||item.atomIds.some(id=>graph.atoms.find(atom=>atom.id===id)?.element!=="C")
+          ||item.bondIds.some(([x,y])=>!graph.bonds.some(([u,v])=>x===u&&y===v||x===v&&y===u))){valid=false;break;}
+        const sig=(id:number,prev:number|undefined):string=>`C(${internal.flatMap(([x,y,order])=>x===id&&y!==prev?[`${order??1}:${sig(y,id)}`]:y===id&&x!==prev?[`${order??1}:${sig(x,id)}`]:[]).sort().join(",")})`;
+        signatures.push(sig(root,undefined));item.atomIds.forEach(id=>used.add(id));atoms.push(...item.atomIds,anchor);bonds.push(...item.bondIds);
+      }
+      if(!valid||new Set(signatures).size!==1)continue;
+      const id=`structural-multiplier.${component.id}.${prefix}`;
+      const decision:PedagogicalDecision={id,kind:"functional-multiplicity",family:"verified-repeated-compound-substituents",
+        rule:"P-14.2.2",evidenceSource:"equivalent rooted carbon trees, independently mapped ring attachments and local name",
+        atomIds:[...new Set(atoms)],bondIds:bonds,locants:items.map(item=>item.position),numberingScope:component.id,
+        result:prefix,nameFragments:[prefix,name],dependsOn:[],verification:"verified",
+        explanation:{en:`${prefix}- counts ${items.length} complete ${name} groups; the internal locants belong to each group.`,
+          es:`${prefix}- cuenta ${items.length} grupos completos de ${items[0]!.nameEs}; los localizadores internos pertenecen a cada grupo.`},
+        why:{en:"Derived multiplicative prefixes denote compound or complex groups.",es:"Los multiplicadores derivados indican grupos compuestos o complejos."}};
+      decisions.push(decision);(step.decisionIds??=[]).push(id);
+      const rationale=step.advancedExplanation?.includes("P-14.2.2")?"":`IUPAC P-14.2.2. ${decision.why?.[language]??""}`;
+      step.advancedExplanation=[step.advancedExplanation,decision.explanation[language],rationale].filter(Boolean).join(" ");
+    }
+  }
+  return decisions;
+}
+
+function appendMultiplicityRationale(step:PriorityReasoningStep, explanation:string,language:AppLanguage,profile?:string) {
+  const reference=profile==="blue-book-2013"&&!step.advancedExplanation?.includes("P-14.2.1")
+    ?(language==="en"?"IUPAC P-14.2.1: basic multiplicative prefixes denote simple features.":"IUPAC P-14.2.1: los multiplicadores básicos indican elementos simples."):"";
+  step.advancedExplanation=[step.advancedExplanation,explanation,reference].filter(Boolean).join(" ");
+}
 
 /** Adds structural multiplicity and rooted internal-locant decisions to an
  * existing component step without creating another presentation stage. */
 export function repeatedAlkylMultiplicityDecisions(derivation:ValidatedNameDerivation,inventory:PedagogicalNameInventory,
-  steps:PriorityReasoningStep[],language:AppLanguage,graph:import("./name-to-molecule.ts").GeneratedMolecule):PedagogicalDecision[]{
+  steps:PriorityReasoningStep[],language:AppLanguage,graph:import("./name-to-molecule.ts").GeneratedMolecule,
+  profile?:"blue-book-2013"|"iupac-1979-legacy"):PedagogicalDecision[]{
   const decisions:PedagogicalDecision[]=[];
   const numberingTitle=language==="en"?"Numbering":"Numeración";
   for(const source of derivation.components){
@@ -29,7 +83,7 @@ export function repeatedAlkylMultiplicityDecisions(derivation:ValidatedNameDeriv
     const hasInternalRingLocants=repeated.locants.length>0;
     const id="component-multiplier."+source.id;
     const decision:PedagogicalDecision={id,kind:"functional-multiplicity",family:"verified-equivalent-alkyl-branches",
-      rule:"multiplier-counts-equivalent-rooted-alkyl-branches",
+      rule:profile==="blue-book-2013"?"P-14.2.1":"multiplier-counts-equivalent-rooted-alkyl-branches",
       evidenceSource:"exact multiplier interval, separate rooted carbon branches, equivalent branch graphs and verified attachment bonds",
       atomIds:[...new Set([...repeated.atomIds,...anchors,...repeated.locantAtomIds])],
       bondIds:[...new Map([...repeated.bondIds,...repeated.locantBondIds].map(([a,b])=>[`${Math.min(a,b)}:${Math.max(a,b)}`,[a,b] as [number,number]])).values()],
@@ -42,7 +96,7 @@ export function repeatedAlkylMultiplicityDecisions(derivation:ValidatedNameDeriv
           ?`El multiplicador ${repeated.prefix}- cuenta ${repeated.count} ramas equivalentes de ${spanish}. El grafo muestra ramas enraizadas distintas, cada una con su propio enlace a ${attachmentEs}.`
           :`El multiplicador ${repeated.prefix}- cuenta ${repeated.count} ramas equivalentes de ${spanish}${hasInternalRingLocants?`, una en cada una de las posiciones ${locantsText} del anillo`:" en posiciones distintas"}. Cada rama tiene su propio enlace de unión.`}};
     decisions.push(decision);(target.decisionIds??=[]).push(id);
-    target.advancedExplanation=[target.advancedExplanation,decision.explanation[language]].filter(Boolean).join(" ");
+    appendMultiplicityRationale(target,decision.explanation[language],language,profile);
     if(!repeated.locants.length)continue;
     const locantId=repeated.locantComponent?repeated.locantComponent.id+".rooted-locants":source.id+".locants";
     const expectedLocants=inventory.components.find(component=>component.id===locantId&&component.aspect==="locants"
@@ -66,7 +120,8 @@ export function repeatedAlkylMultiplicityDecisions(derivation:ValidatedNameDeriv
 /** Lift existing visible component explanations into explicit provenance.
  * A numeric control alone supplies no identity explanation. */
 export function presentedComponentDecisions(derivation: ValidatedNameDerivation, inventory: PedagogicalNameInventory,
-  steps: PriorityReasoningStep[], language: AppLanguage, graph?: import("./name-to-molecule.ts").GeneratedMolecule): PedagogicalDecision[] {
+  steps: PriorityReasoningStep[], language: AppLanguage, graph?: import("./name-to-molecule.ts").GeneratedMolecule,
+  profile?:"blue-book-2013"|"iupac-1979-legacy"): PedagogicalDecision[] {
   const decisions: PedagogicalDecision[] = [];
   const numberingTitle = language === "en" ? "Numbering" : "Numeración";
   for (const component of derivation.components) {
@@ -115,7 +170,45 @@ export function presentedComponentDecisions(derivation: ValidatedNameDerivation,
       if(target){(target.decisionIds??=[]).push(id);target.advancedExplanation=[target.advancedExplanation,decision.explanation[language]].filter(Boolean).join(" ");}
     }
   }
-  if(graph)decisions.push(...repeatedAlkylMultiplicityDecisions(derivation,inventory,steps,language,graph));
+  if(graph)decisions.push(...repeatedAlkylMultiplicityDecisions(derivation,inventory,steps,language,graph,profile));
+  // Reconciled occurrence components map each complete nitro group and its
+  // separate parent bond. Their shared written multiplier counts groups, not
+  // the oxygen atoms inside each occurrence.
+  if(graph&&profile==="blue-book-2013")for(const entry of inventory.components.filter(c=>c.aspect==="multiplicity"&&c.evidence==="available")){
+    const count=({di:2,tri:3,tetra:4} as Record<string,number>)[entry.text];
+    const owner=derivation.components.find(c=>entry.dependsOn.includes(c.id));
+    const occurrences=owner&&derivation.components.filter(c=>c.parentId===owner.id&&c.role==="substituent");
+    const parent=derivation.components.find(c=>c.id===owner?.parentId);
+    if(!count||!owner||!parent||!occurrences||occurrences.length!==count)continue;
+    const seen=new Set<number>(),edges=new Set(graph.bonds.map(([a,b])=>`${Math.min(a,b)}:${Math.max(a,b)}`));
+    const matches=occurrences.every(c=>{
+      if(c.atomIds.length!==3||c.atomIds.some(id=>seen.has(id)))return false;
+      c.atomIds.forEach(id=>seen.add(id));
+      const n=c.atomIds.find(id=>graph.atoms.find(atom=>atom.id===id)?.element==="N");
+      const oxygens=c.atomIds.filter(id=>graph.atoms.find(atom=>atom.id===id)?.element==="O");
+      if(n===undefined||oxygens.length!==2)return false;
+      const graphHas=(a:number,b:number)=>edges.has(`${Math.min(a,b)}:${Math.max(a,b)}`);
+      const orders=oxygens.map(o=>graph.bonds.find(([a,b])=>a===n&&b===o||a===o&&b===n)?.[2]??1).sort();
+      if(orders[0]!==1||orders[1]!==2)return false;
+      return oxygens.every(o=>graphHas(n,o)&&c.bondIds.some(([a,b])=>a===n&&b===o||a===o&&b===n))
+        &&c.bondIds.filter(([a,b])=>a===n&&parent.atomIds.includes(b)||b===n&&parent.atomIds.includes(a))
+          .filter(([a,b])=>graphHas(a,b)).length===1;
+    });
+    if(!matches||seen.size!==owner.atomIds.length||owner.atomIds.some(id=>!seen.has(id)))continue;
+    const target=steps.find(step=>step.componentIds.includes(owner.id)&&step.semanticRole==="substituent-composition")
+      ??steps.find(step=>step.componentIds.includes(owner.id)&&step.title!==numberingTitle);
+    if(!target)continue;
+    const decision:PedagogicalDecision={id:`component-multiplier.${owner.id}`,kind:"functional-multiplicity",
+      family:"verified-independent-nitro-groups",rule:"P-14.2.1",evidenceSource:"separate mapped nitro occurrences and parent attachment bonds",
+      atomIds:[...new Set([...entry.atomIds,...occurrences.flatMap(c=>c.bondIds.flat())])],bondIds:owner.bondIds,
+      locants:entry.locants,numberingScope:entry.numberingScope,result:entry.text,nameFragments:[entry.text],
+      componentBindings:[nameComponentBinding(entry)],dependsOn:[`component.${owner.id}`],verification:"verified",
+      explanation:{en:`The multiplier ${entry.text}- counts ${count} separately attached nitro groups.`,
+        es:`El multiplicador ${entry.text}- cuenta ${count} grupos nitro unidos por separado.`}};
+    decisions.push(decision);(target.decisionIds??=[]).push(decision.id);
+    const detail=language==="en"?"Each counted nitro group has its own attachment to the parent.":"Cada grupo nitro contado tiene su propia unión al padre.";
+    appendMultiplicityRationale(target,detail,language,profile);
+  }
   // Count a halogen multiplier only when distinct halogen atoms share one
   // verified carbon attachment. This covers internal halo prefixes such as
   // trifluoromethyl without treating a text prefix as structural evidence.
@@ -175,14 +268,14 @@ export function presentedComponentDecisions(derivation: ValidatedNameDerivation,
     const internal=expected.numberingScope!=="parent";
     const scopeLabel=inventory.components.find(c=>c.id===expected.numberingScope)?.text??expected.numberingScope;
     const decision:PedagogicalDecision={id,kind:"functional-multiplicity",family:"verified-shared-center-halogen-multiplier",
-      rule:"multiplier-counts-distinct-halogen-atoms-on-one-carbon",evidenceSource:"exact multiplier interval, distinct mapped halogen atoms and their shared carbon bonds",
+      rule:profile==="blue-book-2013"?"P-14.2.1":"multiplier-counts-distinct-halogen-atoms-on-one-carbon",evidenceSource:"exact multiplier interval, distinct mapped halogen atoms and their shared carbon bonds",
       atomIds:[...expected.atomIds,centers[0]!.id],bondIds:expected.bondIds,locants:expected.locants,numberingScope:expected.numberingScope,
       result:expected.text,nameFragments:[],componentBindings:[nameComponentBinding(expected)],dependsOn:["component."+parent],verification:"verified",
       explanation:{en:`The prefix ${expected.text}- corresponds to ${count} distinct ${elementsText.en} atoms, each bonded to the same carbon. ${internal?`This count belongs inside the ${scopeLabel} group; it does not mean ${count} separate groups on the parent.`:`The multiplier counts these separate halogen attachments.`}`,
         es:`El prefijo ${expected.text}- corresponde a ${count} átomos distintos de ${elementsText.es}, cada uno enlazado al mismo carbono. ${internal?`Este recuento pertenece al interior del grupo ${scopeLabel}; no significa que haya ${count} grupos separados en el padre.`:`El multiplicador cuenta estas uniones halogenadas distintas.`}`}};
     decisions.push(decision);
     (step.decisionIds??=[]).push(id);
-    step.advancedExplanation=[step.advancedExplanation,decision.explanation[language]].filter(Boolean).join(" ");
+    appendMultiplicityRationale(step,decision.explanation[language],language,profile);
   }
   const step = steps.find(s=>s.title === numberingTitle);
   if (step?.target && step.explanation.trim()) {
