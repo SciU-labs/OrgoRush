@@ -11,6 +11,65 @@ function verifiedEdgeSet(graph:GeneratedMolecule) {
   return new Set(graph.bonds.map(([a,b])=>edgeKey(a,b)));
 }
 
+type CompositionClass = "simple" | "compound" | "complex";
+
+/** Classify rooted graph regions by the groups attached to their parent unit.
+ * Ambiguous or unsupported cyclic cores are deliberately left unclassified. */
+function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[]):CompositionClass | undefined {
+  const region=new Set(atomIds);
+  const adjacent=(id:number,allowed:Set<number>)=>graph.bonds.flatMap(([a,b])=>a===id&&allowed.has(b)?[b]:b===id&&allowed.has(a)?[a]:[]);
+  const roots=new Set(attachmentBonds.flatMap(([a,b])=>region.has(a)&&!region.has(b)?[a]:region.has(b)&&!region.has(a)?[b]:[]));
+  if(!roots.size)return;
+  const seen=new Set<number>(),groups:{atoms:Set<number>;root:number}[]=[];
+  for(const root of roots){
+    if(seen.has(root))return;
+    const atoms=new Set([root]),queue=[root];seen.add(root);
+    while(queue.length){for(const next of adjacent(queue.pop()!,region))if(!seen.has(next)){seen.add(next);atoms.add(next);queue.push(next);}}
+    groups.push({atoms,root});
+  }
+  if(seen.size!==region.size)return;
+  const classify=(atoms:Set<number>,root:number):CompositionClass|undefined=>{
+    const rings=(graph.rings??[]).filter(ring=>ring.atomIds.every(id=>atoms.has(id)));
+    let core:Set<number>;
+    if(rings.length){
+      if(rings.length!==1)return;
+      core=new Set(rings[0]!.atomIds);
+      if(!core.has(root)){
+        const links=adjacent(root,atoms).filter(id=>core.has(id));
+        if(links.length!==1||graph.atoms.find(atom=>atom.id===root)?.element!=="O")return;
+        core.add(root);
+      }
+    } else {
+      const edgeCount=graph.bonds.filter(([a,b])=>atoms.has(a)&&atoms.has(b)).length;
+      if(edgeCount!==atoms.size-1)return;
+      const element=graph.atoms.find(atom=>atom.id===root)?.element;
+      if(element!=="C")core=new Set([root]);
+      else {
+        const paths:number[][]=[];
+        const walk=(id:number,path:number[])=>{const next=adjacent(id,atoms).filter(n=>!path.includes(n)
+          &&graph.atoms.find(atom=>atom.id===n)?.element==="C");
+          if(!next.length)paths.push(path);else for(const n of next)walk(n,[...path,n]);};
+        walk(root,[root]);
+        const carbonPaths=paths.filter(path=>path.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
+        if(!carbonPaths.length)return;
+        const longest=Math.max(...carbonPaths.map(path=>path.length));
+        core=new Set(carbonPaths.find(path=>path.length===longest));
+      }
+    }
+    const pending=new Set([...atoms].filter(id=>!core.has(id))),children:CompositionClass[]=[];
+    while(pending.size){
+      const seed=pending.values().next().value as number,part=new Set([seed]),queue=[seed];pending.delete(seed);
+      while(queue.length)for(const n of adjacent(queue.pop()!,pending)){pending.delete(n);part.add(n);queue.push(n);}
+      const boundary=[...part].flatMap(id=>adjacent(id,core).map(()=>id));
+      if(boundary.length!==1)return;
+      const child=classify(part,boundary[0]!);if(!child)return;children.push(child);
+    }
+    return children.some(child=>child!=="simple")?"complex":children.length?"compound":"simple";
+  };
+  const classes=groups.map(group=>classify(group.atoms,group.root));
+  return classes.every(type=>type&&type===classes[0])?classes[0]:undefined;
+}
+
 function validAtoms(ids:readonly number[],graph:GeneratedMolecule) {
   const known=new Set(graph.atoms.map(atom=>atom.id));
   return ids.length>0&&new Set(ids).size===ids.length&&ids.every(id=>known.has(id));
@@ -86,6 +145,7 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
   const visit=(component:NameComponent):PedagogicalDecision|undefined=>{
     const cached=decisionById.get(component.id);if(cached)return cached;
     if(visiting.has(component.id)||!exactNameIds.has(component.id))return;
+    if(/^\d+(?:,\d+)*$/.test(component.text))return; // A locant token is not a substituent group.
     const owner=component.parentId?byId.get(component.parentId):undefined;
     if(!owner)return;
     const siblings=derivation.components.filter(child=>child.parentId===owner.id
@@ -130,8 +190,8 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       return typeof locant==="number"?lang==="en"?`“${childName}” at internal C${locant}${nestedText}`:`«${childName}» en C${locant} interno${nestedText}`
         :`${lang==="en"?`“${childName}”`:`«${childName}»`}${nestedText}`;
     });
-    const descendantsHaveChildren=childDecisions.some(child=>(child.dependsOn??[]).length>0);
-    const type=descendantsHaveChildren?"complex":childDecisions.length||attachments.length>1?"compound":"simple";
+    const type=classifyRegion(graph,component.atomIds,attachments);
+    if(!type)return;
     const rule=type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es")=>{
       const text=displayedComponentName(component.text,lang);
@@ -189,7 +249,9 @@ export function deriveStructuralSubstituentCompositionDecisions(input:{graph:Gen
     const name= input.language==="en"?local.name:local.nameEs;
     const composition=rows.length?rows.map(item=>`${input.language==="en"?"C":"C"}${item!.position}: ${input.language==="en"?item!.name:item!.nameEs}`).join(input.language==="en"?", ":", ")
       :input.language==="en"?"no nested substituents":"sin sustituyentes anidados";
-    const rule=rows.length?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const type=classifyRegion(input.graph,[...atoms],local.attachmentBondIds);
+    if(!type)continue;
+    const rule=type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es")=>{
       const localName=lang==="en"?local.name:local.nameEs;
       const contents=rows.length?rows.map(item=>`C${item!.position}: ${lang==="en"?item!.name:item!.nameEs}`).join(lang==="en"?", ":", ")
@@ -203,8 +265,8 @@ export function deriveStructuralSubstituentCompositionDecisions(input:{graph:Gen
       atomIds:[...new Set(atomIds)],bondIds:[...bonds.values()],locants:rows.map(item=>item!.position),numberingScope:component.id,
       result:name,nameFragments:[name,...local.substituents.map(item=>input.language==="en"?item.name:item.nameEs)],dependsOn:[],
       verification:"verified",explanation:{en:explain("en"),es:explain("es")},
-      why:{en:rows.length?"P-29.1.2 and P-29.4.1 describe compound substituents formed by adding substituent groups to a substituent parent.":"P-29.1.1 and P-29.2 describe a simple substituent group and the attachment valence used in its name.",
-        es:rows.length?"P-29.1.2 y P-29.4.1 describen los sustituyentes compuestos formados al añadir grupos a una estructura sustituyente principal.":"P-29.1.1 y P-29.2 describen un grupo sustituyente simple y la valencia de unión usada en su nombre."}};
+      why:{en:type==="complex"?"P-29.1.3 and P-29.5.1 describe complex groups formed by substitution.":type==="compound"?"P-29.1.2 and P-29.4.1 describe compound substituents formed by adding substituent groups to a substituent parent.":"P-29.1.1 and P-29.2 describe a simple substituent group and the attachment valence used in its name.",
+        es:type==="complex"?"P-29.1.3 y P-29.5.1 describen grupos complejos formados por sustitución.":type==="compound"?"P-29.1.2 y P-29.4.1 describen los sustituyentes compuestos formados al añadir grupos a una estructura sustituyente principal.":"P-29.1.1 y P-29.2 describen un grupo sustituyente simple y la valencia de unión usada en su nombre."}};
     decisions.push(decision);
   }
   return decisions;
