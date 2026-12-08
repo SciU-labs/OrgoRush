@@ -30,6 +30,8 @@ jobs:
         run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
       - name: Verificar primera etapa normativa
         run: node --test --test-concurrency=1 tests/normative-first-stage.test.mjs tests/normative-local-real-analysis.test.mjs
+      - name: Verificar primera etapa local en Chromium
+        run: node --test --test-concurrency=1 tests/e2e/local-initial-transfer.e2e.mjs
       - name: Verificar presentación parental en Chromium
         run: |
           for attempt in 1 2 3 4 5; do

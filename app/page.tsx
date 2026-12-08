@@ -9964,12 +9964,13 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     if(target)applyLocalDerivedMultiplicity({derivation:structuralEvidence,graph:molecule,step:target,
       substituents:activeAnalysis.substituents,numberedAtoms:activeAnalysis.numberedAtoms,language,profile:structuralProfile});
   }
-  const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : "parent";
+  const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : localInitialDecision?.family === "local-alkoxy-prefix" ? "prefix-function" : "parent";
   if (localInitialDecision) {
-    const index=localizedReasoningSteps.findIndex(step=>step.nameRole===localRole);
+    const index=localRole==="prefix-function"?-1:localizedReasoningSteps.findIndex(step=>step.nameRole===localRole);
     const original=index>=0 ? localSteps[index] : undefined;
     const number=original?.number ?? "00";
-    const title=original?.title ?? (localRole==="function" ? (language==="en"?"Principal functional group":"Grupo funcional principal")
+    const title=original?.title ?? (localRole==="prefix-function" ? (language==="en"?"Function expressed as a prefix":"Función expresada como prefijo")
+      :localRole==="function" ? (language==="en"?"Principal functional group":"Grupo funcional principal")
       : (language==="en"?"Parent structure":"Estructura principal"));
     const [rendered]=renderPedagogicalDecisionPlan([localInitialDecision],[{id:"initial.local",decisionIds:[localInitialDecision.id],componentIds:[],
       title:{en:title,es:title}}],language);

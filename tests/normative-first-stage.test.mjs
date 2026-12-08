@@ -17,6 +17,18 @@ function resolve(graph,name,language='en', activeProfile=profile) {
   return buildValidatedPriorityReasoning({graph,derivation,language,profile:activeProfile});
 }
 function graph(smiles) {const result=moleculeFromSmiles(smiles); assert.ok(result.ok); return result.molecule;}
+test('reconciled alkoxy prefix uses molecular bonds and preserves suffix priority',()=>{
+  const g=graph('COc1ccc(C)cc1');
+  for(const language of ['en','es']){
+    const model=resolve(g,'1-metil-4-metoxibenceno',language);
+    assert.equal(model.initialDecision?.kind,'substituent-recognition');
+    assert.match(model.initialDecision.rule,/P-59\.1\.9.*P-63\.2\.2/);
+    assert.match(model.steps[0].explanation,language==='en'?/ether.*alkoxy/i:/éter.*alcoxi/i);
+    assert.ok(model.steps[0].target?.bondIds.length);
+  }
+  const phenol=resolve(graph('Oc1ccc(OC)cc1'),'4-metoxifenol');
+  assert.equal(phenol.initialDecision?.kind,'functional-priority');
+});
 function check(model,g,rule) {
   const decision=model.initialDecision, first=model.steps[0];
   assert.ok(decision, model.initialLimitation);

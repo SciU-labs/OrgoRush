@@ -591,19 +591,30 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
       && graph.bonds.some(([a,b]) => a === id && derivation.parentAtomIds.includes(b) || b === id && derivation.parentAtomIds.includes(a))))
     .sort((a,b) => a.text.localeCompare(b.text, "en"));
   const special = Boolean(derivation.evidence?.steroidPedagogy) || derivation.parentSystem === "purine";
+  const alkoxy=derivation.principalGroup==="none"&&!special?derivation.components.find(component=>component.parentId==="parent"
+    &&(component.role==="prefix"||component.role==="substituent")&&component.atomIds.some(oxygen=>{
+      if(element(oxygen)!=="O")return false;
+      const bonds=graph.bonds.filter(([a,b])=>a===oxygen||b===oxygen);
+      if(bonds.length!==2||bonds.some(([, ,order])=>(order??1)!==1))return false;
+      const ends=bonds.map(([a,b])=>a===oxygen?b:a);
+      return ends.every(id=>element(id)==="C")&&ends.filter(id=>derivation.parentAtomIds.includes(id)).length===1
+        &&!(graph.rings??[]).some(ring=>ring.atomIds.includes(ends.find(id=>!derivation.parentAtomIds.includes(id))!))
+        &&ends.some(id=>component.atomIds.includes(id))&&bonds.every(([a,b])=>component.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x));
+    })):undefined;
   if (!special && derivation.principalGroup === "heterocycle")
     return {initialLimitation:"heterocycle-nomenclature-evidence-unavailable"};
   const selected = special ? parent : derivation.principalGroup !== "none" && derivation.principalGroup !== "heterocycle"
-    ? suffix : nitro[0] ?? halogen[0] ?? parent;
+    ? suffix : nitro[0] ?? halogen[0] ?? alkoxy ?? parent;
   if (!selected || !selected.atomIds.length || selected.atomIds.some(id => !graph.atoms.some(a => a.id === id))
     || selected.bondIds.some(([a,b]) => !graph.bonds.some(([x,y]) => a === x && b === y || a === y && b === x)))
     return {initialLimitation:"initial-structural-evidence-unavailable"};
   const isNitro = !special && selected === nitro[0];
   const isHalogen = !special && selected === halogen[0];
+  const isAlkoxy = !special && selected === alkoxy;
   const isFunction = !special && selected === suffix;
   const rule = special && derivation.evidence?.steroidPedagogy ? "P-59.1.3; P-101.2"
     : isFunction ? "P-15; P-59.1.1–P-59.1.2; P-41; P-43"
-    : isNitro || isHalogen ? "P-59.1.9; Table 5.1" : "P-59.1.3; P-44";
+    : isAlkoxy ? "P-59.1.9; Table 5.1; P-63.2.2" : isNitro || isHalogen ? "P-59.1.9; Table 5.1" : "P-59.1.3; P-44";
   const explanation = special ? {
     en:"The specific parent identifies the structure used for this name.",
     es:"El padre específico identifica la estructura utilizada para este nombre.",
@@ -616,11 +627,14 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
   } : isHalogen ? {
     en:"The mapped halogen is bonded to the parent. In substitutive nomenclature it is cited as a prefix; this name has no principal characteristic suffix.",
     es:"El halógeno asignado está unido al padre. En nomenclatura sustitutiva se cita como prefijo; este nombre no tiene sufijo característico principal.",
+  } : isAlkoxy ? {
+    en:"An ether linkage is present; its alkoxy group is cited as a prefix in this substitutive name.",
+    es:"Hay una unión éter; su grupo alcoxi se expresa como prefijo en este nombre sustitutivo.",
   } : {
     en:"The parent structure is identified when no principal characteristic suffix is established.",
     es:"Se identifica la estructura principal cuando no se ha establecido un sufijo característico principal.",
   };
-  const decision: PedagogicalDecision = {id:"initial.normative",kind:isFunction?"functional-priority":isNitro||isHalogen?"substituent-recognition":"parent-selection",
+  const decision: PedagogicalDecision = {id:"initial.normative",kind:isFunction?"functional-priority":isNitro||isHalogen||isAlkoxy?"substituent-recognition":"parent-selection",
     family:"reconciled-initial-stage",rule,evidenceSource:"FULL reconciled component and molecular graph; pedagogical presentation policy",
     atomIds:[...new Set([...selected.atomIds,...selected.bondIds.flat()])],bondIds:selected.bondIds,locants:selected.numbering.map(([,n])=>n),result:selected.text,
     nameFragments:[],dependsOn:[],verification:"verified",explanation};
@@ -1056,6 +1070,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       components: [suffix, ...derivation.components.filter(c=>c.role==="suffix" && c.parentId===suffix.id)] });
   }
   if (derivation.principalGroup === "none") {
+    if(initial.decision?.rule.includes("P-63.2.2")&&initial.selected)
+      addStage({title:language==="en"?"Function expressed as a prefix":"Función expresada como prefijo",
+        explanation:initial.decision.explanation[language],components:[initial.selected]});
     const nitro = derivation.components.filter(component => component.role === "prefix" && /nitro$/.test(component.text)
       && component.atomIds.some(id => graph.atoms.find(atom => atom.id === id)?.element === "N"
         && component.atomIds.filter(other => graph.atoms.find(atom => atom.id === other)?.element === "O"
