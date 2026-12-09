@@ -97,14 +97,6 @@ function localizedCitationName(text:string,language:AppLanguage) {
     .replace(/acetamide/g,"acetamida").replace(/amide/g,"amida").replace(/amine/g,"amina");
 }
 
-function compareLocantEvidence(left: readonly number[], right: readonly number[]) {
-  for (let index=0;index<Math.max(left.length,right.length);index+=1) {
-    const difference=(left[index]??Number.MAX_SAFE_INTEGER)-(right[index]??Number.MAX_SAFE_INTEGER);
-    if(difference)return difference;
-  }
-  return 0;
-}
-
 /** A compact chemical label for a CIP ligand, derived only from its mapped
  * graph region. Keep ring branches descriptive when a rooted line formula
  * would hide their topology. */
@@ -1420,42 +1412,39 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   // methylvinyl) in an active methylethenyl proof after localization.
   const directPeers=alphabeticalPeers.filter(component=>component.parentId==="parent"
     && (derivation.evidence || component.language===language)).sort((a,b)=>a.start-b.start);
-  const legacyAlphabeticalOrder=directPeers.length>1?describeAlphabeticalOrder(directPeers.map(component=>{
-    const term=derivation.evidence?component.text:component.text.replace(/^[\d,]+-/,"");
-    const multiplied=/^(di|tri)(.+)$/.exec(term);
-    const name=multiplied?multiplied[2]:term;
-    return {sourceName:term,name,comparisonName:name.replace(/[\d,()-]/g,""),
-      locants:component.numbering.flatMap(([,n])=>typeof n==="number"?[n]:[]),
-      citedPrefix:term,multiplier:multiplied?.[1]??"",complex:/^\d/.test(name)};
-  }),language):undefined;
-  const orderedPeers=directPeers.map(component=>({component,...peerNameForOrder(component,derivation)}))
-    .sort((a,b)=>a.comparisonName.localeCompare(b.comparisonName,language)
-      || compareLocantEvidence(a.component.internalNumbering?.map(([,locant])=>locant)??[],
-        b.component.internalNumbering?.map(([,locant])=>locant)??[]));
-  const alphabeticalOrder=orderedPeers.length>1?describeAlphabeticalOrder(orderedPeers.map(({component,cited,name,multiplier,comparisonName})=>({
-    sourceName:cited,name,comparisonName,
-    locants:component.numbering.flatMap(([,n])=>typeof n==="number"?[n]:[]),
-    internalLocants:component.internalNumbering?.map(([,locant])=>locant)??[],
+  // Reconcile the actual spelling in the active language first.  Its spans
+  // establish the order; each translated component must map uniquely to the
+  // same atoms and bonds as a component in the original derivation.
+  const activeCitationName=input.activeName??presentValidatedSystematicName(derivation,language).name;
+  const citationDerivation=activeCitationName===derivation.name?derivation:reconcileSystematicName(graph,activeCitationName);
+  const citationPeers=citationDerivation?.components.filter(component=>component.parentId==="parent"
+    &&(component.role==="substituent"||component.role==="prefix")).sort((a,b)=>a.start-b.start)??[];
+  const edgeSet=(component:NameComponent)=>new Set(component.bondIds.map(([a,b])=>`${Math.min(a,b)}:${Math.max(a,b)}`));
+  const mappedPeers=citationPeers.map(component=>{
+    const edges=edgeSet(component),matches=directPeers.filter(source=>{
+      const sourceEdges=edgeSet(source);
+      return source.role===component.role&&source.atomIds.length===component.atomIds.length
+        &&component.atomIds.every(id=>source.atomIds.includes(id))&&edges.size===sourceEdges.size
+        &&[...edges].every(edge=>sourceEdges.has(edge));
+    });
+    return {component,source:matches.length===1?matches[0]:undefined,...peerNameForOrder(component,citationDerivation!)};
+  });
+  const sourceLanguage=citationDerivation?.evidence?.language??citationPeers[0]?.language;
+  const exactPeers=mappedPeers.length>1&&mappedPeers.length===directPeers.length&&sourceLanguage===language
+    &&new Set(mappedPeers.map(peer=>peer.source?.id)).size===mappedPeers.length
+    &&mappedPeers.every(({component,source,comparisonName},index)=>Boolean(source)&&Boolean(comparisonName)
+      &&activeCitationName.slice(component.start,component.end)===component.text
+      &&component.atomIds.every(id=>graph.atoms.some(atom=>atom.id===id))
+      &&component.bondIds.every(([a,b])=>graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x))
+      &&(!index||mappedPeers[index-1]!.comparisonName.localeCompare(comparisonName,language)<0));
+  const alphabeticalOrder=exactPeers?describeAlphabeticalOrder(mappedPeers.map(({component,cited,name,multiplier,comparisonName})=>({
+    sourceName:component.text,name,comparisonName,locants:component.numbering.flatMap(([,n])=>typeof n==="number"?[n]:[]),
     citedPrefix:cited,multiplier,complex:/[()[\]{}-]/.test(name),
-  })),language):input.alphabeticalOrder??legacyAlphabeticalOrder;
-  const localizedCitations=orderedPeers.map(({component})=>localizedCitationName(component.text,language));
-  const localizedAlphabeticalOrder=orderedPeers.length>1?describeAlphabeticalOrder(orderedPeers.map(({component,cited,name,multiplier})=>{
-    const localizedName=localizedCitationName(name,language);
-    const localizedComparisonName=localizedCitationName(component.citationKey??name,language);
-    const comparisonName=localizedComparisonName.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z]/g,"").toLocaleLowerCase(language);
-    return {sourceName:localizedCitationName(component.text,language),name:localizedName,comparisonName,
-      locants:component.numbering.flatMap(([,n])=>typeof n==="number"?[n]:[]),
-      internalLocants:component.internalNumbering?.map(([,locant])=>locant)??[],
-      citedPrefix:localizedCitationName(cited,language),multiplier,complex:/[()[\]{}-]/.test(localizedName)};
-  }),language):undefined;
-  const alphabeticSummary=language==="es"&&localizedAlphabeticalOrder&&orderedPeers.length>1
-    ? "Se comparan los nombres completos de los sustituyentes, ignorando localizadores y multiplicadores externos. "+localizedAlphabeticalOrder.paragraphs.at(-1)
-    : alphabeticalOrder?.paragraphs.join(" ");
-  const displayedAlphabeticalOrder=language==="es"&&localizedAlphabeticalOrder?{...localizedAlphabeticalOrder,
-    fragment:localizedCitations.join(" → ")}:alphabeticalOrder;
+  })),language):undefined;
   if (alphabeticalOrder && [...peerCounts.values()].some(count => count > 1))
     addStage({ title: language === "en" ? "Alphabetical order" : "Orden alfabético",
-      explanation: alphabeticSummary??alphabeticalOrder.paragraphs.join(" "), components: directPeers, alphabeticalOrder:displayedAlphabeticalOrder });
+      explanation: language==="es"?`Se comparan los nombres completos de los sustituyentes. ${alphabeticalOrder.paragraphs.at(-1)??""}`
+        :alphabeticalOrder.paragraphs.join(" "), components: mappedPeers.map(peer=>peer.source!), alphabeticalOrder });
   if (stereoComponents.length || getPotentialTetrahedralStereoCenterIds(graph).length)
     addStage({ title: language === "en" ? "Stereochemistry" : "Estereoquímica",
       explanation: language === "en" ? "CIP priorities and only specified configurations are shown."
