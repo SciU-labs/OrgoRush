@@ -3,7 +3,7 @@ import test from "node:test";
 import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
 import { reconcileSystematicName, presentValidatedSystematicName } from "../app/validated-name-derivation.ts";
 import { buildPedagogicalNameInventory } from "../app/pedagogical-name-inventory.ts";
-import { deriveSubstituentCompositionDecisions } from "../app/substituent-composition-pedagogy.ts";
+import { deriveSubstituentCompositionDecisions, retainedSimpleAlkoxy } from "../app/substituent-composition-pedagogy.ts";
 import { buildValidatedPriorityReasoning, buildStructuralPriorityReasoning } from "../app/reasoning-derivation-adapter.ts";
 import { deriveStructuralComponents } from "../app/structural-derivation.ts";
 
@@ -15,6 +15,29 @@ const cases = [
   ["halophenoxy-transfer", "NCCCOc1ccc(Cl)cc1", "3-(4-chlorophenoxy)propan-1-amine"],
 ];
 const key = ([a,b]) => `${Math.min(a,b)}:${Math.max(a,b)}`;
+
+test("retained alkoxy names require their corresponding molecular structure",()=>{
+  for(const [smiles,name] of [["COc1ccccc1","methoxy"],["CCOc1ccccc1","ethoxy"],
+    ["CCCOc1ccccc1","propoxy"],["CCCCOc1ccccc1","butoxy"],["CC(C)(C)Oc1ccccc1","tert-butoxy"],
+    ["c1ccccc1Oc1ccccc1","phenoxy"]]){
+    const graph=moleculeFromSmiles(smiles).molecule;
+    const oxygen=graph.atoms.find(atom=>atom.element==="O").id;
+    const ring=(graph.rings??[]).find(r=>r.atomIds.some(id=>graph.bonds.some(([a,b])=>a===oxygen&&b===id||b===oxygen&&a===id)));
+    const boundary=graph.bonds.find(([a,b])=>a===oxygen&&ring.atomIds.includes(b)||b===oxygen&&ring.atomIds.includes(a));
+    const stop=new Set(ring.atomIds),ids=new Set([oxygen]),queue=[oxygen];
+    while(queue.length){const id=queue.pop();for(const [a,b] of graph.bonds){const next=a===id?b:b===id?a:undefined;
+      if(next!==undefined&&!stop.has(next)&&!ids.has(next)){ids.add(next);queue.push(next);}}}
+    assert.ok(retainedSimpleAlkoxy(graph,[...ids],[boundary],name),name);
+    assert.equal(retainedSimpleAlkoxy(graph,[...ids],[],name),false);
+  }
+});
+
+test("methoxy in 4-methoxyphenol uses the retained simple-prefix rule",()=>{
+  const graph=moleculeFromSmiles('Oc1ccc(OC)cc1').molecule,derivation=reconcileSystematicName(graph,'4-metoxifenol');
+  const model=buildValidatedPriorityReasoning({graph,derivation,language:'es',profile:'blue-book-2013'});
+  const decision=model.pedagogicalDecisions.find(item=>item.result==='4-metoxi');
+  assert.equal(decision.rule,'P-63.2.2.2');
+});
 
 function analyze([id, smiles, name], language = "en", profile = "blue-book-2013") {
   const parsed = moleculeFromSmiles(smiles);

@@ -13,9 +13,37 @@ function verifiedEdgeSet(graph:GeneratedMolecule) {
 
 type CompositionClass = "simple" | "compound" | "complex";
 
+/** Recognize a retained simple prefix only when its name and graph agree. */
+export function retainedSimpleAlkoxy(graph:GeneratedMolecule,atomIds:readonly number[],attachments:readonly (readonly [number,number])[],name:string):boolean {
+  const text=name.toLowerCase().replace(/^(?:\d+(?:,\d+)*-|n-)/,'').replace(/^[([]|[)\]]$/g,'');
+  const sizes:Record<string,number>={methoxy:1,metoxi:1,ethoxy:2,etoxi:2,propoxy:3,propoxi:3,butoxy:4,butoxi:4,
+    'tert-butoxy':4,'terc-butoxi':4,phenoxy:6,fenoxi:6};
+  const size=sizes[text];if(!size)return false;
+  const ids=new Set(atomIds);if(ids.size!==atomIds.length||ids.size!==size+1)return false;
+  const atom=(id:number)=>graph.atoms.find(a=>a.id===id);
+  if(atomIds.some(id=>!atom(id)))return false;
+  const oxy=atomIds.filter(id=>atom(id)?.element==='O');
+  if(oxy.length!==1||atomIds.filter(id=>(atom(id)?.element??'C')==='C').length!==size)return false;
+  const oxygen=oxy[0]!,boundary=attachments.filter(([a,b])=>ids.has(a)!==ids.has(b));
+  if(boundary.length!==1||!boundary.some(([a,b])=>(a===oxygen||b===oxygen)
+    &&graph.bonds.some(([x,y,order])=>(order??1)===1&&(a===x&&b===y||a===y&&b===x))))return false;
+  const internal=graph.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b));
+  if(internal.some(([, ,order])=>(order??1)!==1)&&!['phenoxy','fenoxi'].includes(text))return false;
+  const neighbours=internal.flatMap(([a,b])=>a===oxygen?[b]:b===oxygen?[a]:[]);
+  if(neighbours.length!==1)return false;
+  const carbon=atomIds.filter(id=>id!==oxygen),carbonSet=new Set(carbon);
+  const edges=internal.filter(([a,b])=>carbonSet.has(a)&&carbonSet.has(b));
+  if(['phenoxy','fenoxi'].includes(text))return edges.length===6&&(graph.rings??[]).some(r=>r.kind==='aromatic'&&r.atomIds.length===6&&r.atomIds.every(id=>carbonSet.has(id)));
+  if(edges.length!==size-1)return false;
+  const degree=(id:number)=>edges.filter(([a,b])=>a===id||b===id).length;
+  if(text.startsWith('tert-')||text.startsWith('terc-'))return degree(neighbours[0]!)===3&&carbon.filter(id=>degree(id)===1).length===3;
+  return carbon.every(id=>degree(id)<=2)&&(size===1||degree(neighbours[0]!)===1);
+}
+
 /** Classify rooted graph regions by the groups attached to their parent unit.
  * Ambiguous or unsupported cyclic cores are deliberately left unclassified. */
-export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[]):CompositionClass | undefined {
+export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[],
+  retainedUnits:readonly (readonly number[])[]=[]):CompositionClass | undefined {
   const region=new Set(atomIds);
   const adjacent=(id:number,allowed:Set<number>)=>graph.bonds.flatMap(([a,b])=>a===id&&allowed.has(b)?[b]:b===id&&allowed.has(a)?[a]:[]);
   const roots=new Set(attachmentBonds.flatMap(([a,b])=>region.has(a)&&!region.has(b)?[a]:region.has(b)&&!region.has(a)?[b]:[]));
@@ -29,6 +57,7 @@ export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[
   }
   if(seen.size!==region.size)return;
   const classify=(atoms:Set<number>,root:number):CompositionClass|undefined=>{
+    if(retainedUnits.some(unit=>unit.length===atoms.size&&unit.every(id=>atoms.has(id))))return "simple";
     const rings=(graph.rings??[]).filter(ring=>ring.atomIds.every(id=>atoms.has(id)));
     let core:Set<number>;
     if(rings.length){
@@ -137,6 +166,10 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
   if(profile!=="blue-book-2013"||inventory.sourceName!==derivation.name)return [];
   const edges=verifiedEdgeSet(graph),byId=new Map(derivation.components.map(component=>[component.id,component]));
   if(byId.size!==derivation.components.length)return [];
+  const retainedUnits=derivation.components.flatMap(component=>{
+    const owner=component.parentId?byId.get(component.parentId):undefined;
+    return owner&&retainedSimpleAlkoxy(graph,component.atomIds,attachmentEvidence(component,owner,graph,edges),component.text)?[component.atomIds]:[];
+  });
   const exactNameIds=new Set(inventory.components.filter(item=>item.role==="substituent"||item.role==="prefix")
     .filter(item=>item.aspect==="identity"&&item.evidence==="available"&&item.start>=0&&item.end<=inventory.name.length
       &&inventory.name.slice(item.start,item.end)===item.text).map(item=>item.id));
@@ -190,9 +223,10 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       return typeof locant==="number"?lang==="en"?`“${childName}” at internal C${locant}${nestedText}`:`«${childName}» en C${locant} interno${nestedText}`
         :`${lang==="en"?`“${childName}”`:`«${childName}»`}${nestedText}`;
     });
-    const type=classifyRegion(graph,component.atomIds,attachments);
+    const retained=retainedSimpleAlkoxy(graph,component.atomIds,attachments,component.text);
+    const type=retained?"simple":classifyRegion(graph,component.atomIds,attachments,retainedUnits);
     if(!type)return;
-    const rule=type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const rule=retained?"P-63.2.2.2":type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es")=>{
       const text=displayedComponentName(component.text,lang);
       const label=describeAtoms(component,graph,lang);
@@ -215,8 +249,8 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       result:component.text,nameFragments:[component.text,...childDecisions.flatMap(child=>child.nameFragments)],componentBindings:bound,
       dependsOn:childDecisions.map(child=>child.id),verification:"verified",
       explanation:{en:explain("en"),es:explain("es")},
-      why:{en:type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
-        es:type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
+      why:{en:retained?"P-63.2.2.2 treats this retained alkoxy prefix as simple.":type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        es:retained?"P-63.2.2.2 considera simple este prefijo alcoxi retenido.":type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
     decisionById.set(component.id,decision);return decision;
   };
   for(const root of roots)visit(root);
@@ -249,9 +283,11 @@ export function deriveStructuralSubstituentCompositionDecisions(input:{graph:Gen
     const name= input.language==="en"?local.name:local.nameEs;
     const composition=rows.length?rows.map(item=>`${input.language==="en"?"C":"C"}${item!.position}: ${input.language==="en"?item!.name:item!.nameEs}`).join(input.language==="en"?", ":", ")
       :input.language==="en"?"no nested substituents":"sin sustituyentes anidados";
-    const type=classifyRegion(input.graph,[...atoms],local.attachmentBondIds);
+    const retained=retainedSimpleAlkoxy(input.graph,[...atoms],local.attachmentBondIds,local.name);
+    const retainedUnits=local.substituents.filter(item=>retainedSimpleAlkoxy(input.graph,item.atomIds,item.bondIds,item.name)).map(item=>item.atomIds);
+    const type=retained?"simple":classifyRegion(input.graph,[...atoms],local.attachmentBondIds,retainedUnits);
     if(!type)continue;
-    const rule=type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const rule=retained?"P-63.2.2.2":type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es")=>{
       const localName=lang==="en"?local.name:local.nameEs;
       const contents=rows.length?rows.map(item=>`C${item!.position}: ${lang==="en"?item!.name:item!.nameEs}`).join(lang==="en"?", ":", ")
@@ -265,8 +301,8 @@ export function deriveStructuralSubstituentCompositionDecisions(input:{graph:Gen
       atomIds:[...new Set(atomIds)],bondIds:[...bonds.values()],locants:rows.map(item=>item!.position),numberingScope:component.id,
       result:name,nameFragments:[name,...local.substituents.map(item=>input.language==="en"?item.name:item.nameEs)],dependsOn:[],
       verification:"verified",explanation:{en:explain("en"),es:explain("es")},
-      why:{en:type==="complex"?"P-29.1.3 and P-29.5.1 describe complex groups formed by substitution.":type==="compound"?"P-29.1.2 and P-29.4.1 describe compound substituents formed by adding substituent groups to a substituent parent.":"P-29.1.1 and P-29.2 describe a simple substituent group and the attachment valence used in its name.",
-        es:type==="complex"?"P-29.1.3 y P-29.5.1 describen grupos complejos formados por sustitución.":type==="compound"?"P-29.1.2 y P-29.4.1 describen los sustituyentes compuestos formados al añadir grupos a una estructura sustituyente principal.":"P-29.1.1 y P-29.2 describen un grupo sustituyente simple y la valencia de unión usada en su nombre."}};
+      why:{en:retained?"P-63.2.2.2 treats this retained alkoxy prefix as simple.":type==="complex"?"P-29.1.3 and P-29.5.1 describe complex groups formed by substitution.":type==="compound"?"P-29.1.2 and P-29.4.1 describe compound substituents formed by adding substituent groups to a substituent parent.":"P-29.1.1 and P-29.2 describe a simple substituent group and the attachment valence used in its name.",
+        es:retained?"P-63.2.2.2 considera simple este prefijo alcoxi retenido.":type==="complex"?"P-29.1.3 y P-29.5.1 describen grupos complejos formados por sustitución.":type==="compound"?"P-29.1.2 y P-29.4.1 describen los sustituyentes compuestos formados al añadir grupos a una estructura sustituyente principal.":"P-29.1.1 y P-29.2 describen un grupo sustituyente simple y la valencia de unión usada en su nombre."}};
     decisions.push(decision);
   }
   return decisions;
