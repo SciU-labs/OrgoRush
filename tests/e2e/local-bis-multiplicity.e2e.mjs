@@ -30,7 +30,12 @@ test("local repeated compound substituents explain bis in both languages",async(
     for(const lang of ["es","en"]){
       await page.getByRole("button",{name:lang==="es"?"Español":"English",exact:true}).click();
       const stage=panel.locator("li").filter({has:page.locator(lang==="es"?'strong:text-is("Sustituyentes y localizadores")':'strong:text-is("Substituents and locants")')});
-      assert.equal(await stage.count(),1);assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),4);
+      assert.equal(await stage.count(),1);assert.equal(await panel.locator('li[id^="iupac-reasoning-step-"]').count(),5);
+      const first=panel.locator('li[id^="iupac-reasoning-step-"]').first();
+      assert.match(await first.innerText(),lang==="es"?/Función expresada como prefijo.*éter.*alcoxi/s:/Function expressed as a prefix.*ether.*alkoxy/is);
+      const initialWhy=first.locator('details[data-reasoning-rationale]');assert.equal(await initialWhy.count(),1);
+      if(!await initialWhy.evaluate(node=>node.open))await initialWhy.locator('summary').click();
+      assert.match(await initialWhy.innerText(),/P-59\.1\.9.*P-63\.2\.2/s);
       const main=await stage.locator("p").first().innerText();
       assert.match(main,lang==="es"?/dos grupos 2-metilpropilo en C2 y C4.*bis\(2-metilpropil\)/:/2-\(2-methylpropyl\), 4-\(2-methylpropyl\)/i);
       const why=stage.locator('details[data-reasoning-rationale]');assert.equal(await why.count(),1);

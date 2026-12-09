@@ -37,6 +37,7 @@ export type PedagogicalStepPlan = {
 /** Local evidence verifies only this structural fact, never the complete name. */
 export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; profile: "blue-book-2013" | "iupac-1979-legacy";
   analysis: {family: string; mainChain: readonly number[]; primaryFunctionalGroup?: string;
+    substituents?: readonly {atomIds:readonly number[]}[];
     functionalGroups: readonly {kind:string; atomIds:readonly number[]; carbonId:number; heteroAtomId:number}[]}}): PedagogicalDecision | null {
   const {graph,analysis,profile}=input;
   if (graph.atoms.some(a=>a.charge)) return null;
@@ -45,19 +46,52 @@ export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; pro
   if (!carbons.length) return null;
   const carbonBonds=graph.bonds.filter(([a,b])=>carbons.includes(a)&&carbons.includes(b));
   const groups=analysis.functionalGroups;
-  const alcohol=groups.length===1 && groups[0].kind==="alcohol" && analysis.primaryFunctionalGroup==="alcohol" ? groups[0] : undefined;
+  const alcohols=groups.filter(group=>group.kind==="alcohol");
+  const alcohol=alcohols.length===1&&analysis.primaryFunctionalGroup==="alcohol"
+    &&(groups.length===1||profile==="blue-book-2013"&&groups.every(group=>group.kind==="alcohol"||group.kind==="ether"))?alcohols[0]:undefined;
   const aromatic=analysis.family==="aromatic" && Boolean(alcohol)
     && (graph.rings??[]).some(r=>r.kind==="aromatic" && r.atomIds.includes(alcohol!.carbonId));
+  if(profile==="blue-book-2013"&&!analysis.primaryFunctionalGroup&&groups.length>0&&groups.every(group=>group.kind==="ether")){
+    const parent=new Set(analysis.mainChain),bonds:[number,number][]=[],atoms=new Set<number>();
+    for(const group of groups){
+      const oxygen=group.heteroAtomId,edges=graph.bonds.filter(([a,b])=>a===oxygen||b===oxygen);
+      if(element(oxygen)!=="O"||edges.length!==2||edges.some(([, ,order])=>(order??1)!==1))return null;
+      const ends=edges.map(([a,b])=>a===oxygen?b:a);
+      if(ends.some(id=>element(id)!=="C")||ends.filter(id=>parent.has(id)).length!==1
+        ||(graph.rings??[]).some(ring=>ring.atomIds.includes(ends.find(id=>!parent.has(id))!))
+        ||!analysis.substituents?.some(sub=>group.atomIds.every(id=>sub.atomIds.includes(id))))return null;
+      atoms.add(oxygen);for(const [a,b] of edges){atoms.add(a);atoms.add(b);bonds.push([a,b]);}
+    }
+    return {id:"initial.local",kind:"substituent-recognition",family:"local-alkoxy-prefix",
+      rule:"P-59.1.9; Table 5.1; P-63.2.2",evidenceSource:"local ether connectivity and alkoxy substituent assigned to the parent",
+      atomIds:[...atoms],bondIds:bonds,locants:[],result:"alkoxy",nameFragments:[],dependsOn:[],verification:"verified",
+      explanation:{en:"An ether linkage is present; its alkoxy group is cited as a prefix in this substitutive name.",
+        es:"Hay una unión éter; su grupo alcoxi se expresa como prefijo en este nombre sustitutivo."},
+      why:{en:"The table lists alkoxy groups as prefixes, and P-63.2.2 describes their names.",
+        es:"La tabla incluye los grupos alcoxi como prefijos y P-63.2.2 describe sus nombres."}};
+  }
+  if(profile==="blue-book-2013"&&!groups.length&&!analysis.primaryFunctionalGroup&&graph.atoms.every(a=>(a.element??"C")==="C")){
+    const rings=graph.rings??[],ring=rings.length===1?rings[0]:undefined;
+    if(ring&&ring.atomIds.length===analysis.mainChain.length&&ring.atomIds.every(id=>analysis.mainChain.includes(id))){
+      const set=new Set(ring.atomIds),ringBonds=graph.bonds.filter(([a,b])=>set.has(a)&&set.has(b));
+      if(ringBonds.length===set.size){const hasChain=graph.bonds.some(([a,b])=>set.has(a)!==set.has(b));
+        return {id:"initial.local",kind:"parent-selection",family:"local-carbocyclic-parent",
+          rule:hasChain?"P-52.2.8":"P-59.1.3",evidenceSource:"selected monocyclic carbon parent and molecular bonds",
+          atomIds:[...ring.atomIds],bondIds:ringBonds.map(([a,b])=>[a,b] as [number,number]),locants:[],result:"ring parent",
+          nameFragments:[],dependsOn:[],verification:"verified",explanation:{en:"The carbon ring supplies the parent structure.",es:"El anillo carbonado proporciona la estructura principal."}};
+      }
+    }
+  }
   if (!aromatic && (analysis.family!=="acyclic" || (graph.rings?.length??0)>0
     || graph.bonds.some(([, ,order])=>(order??1)!==1) || carbonBonds.length!==carbons.length-1)) return null;
   const reached=new Set([carbons[0]]), pending=[carbons[0]];
   while(pending.length){const id=pending.pop()!;for(const [a,b] of carbonBonds){const next=a===id?b:b===id?a:undefined;
     if(next!==undefined&&!reached.has(next)){reached.add(next);pending.push(next);}}}
-  if(reached.size!==carbons.length) return null;
+  if(reached.size!==carbons.length && !(aromatic&&groups.length>1)) return null;
   if (!alcohol && (groups.length || analysis.primaryFunctionalGroup || graph.atoms.length!==carbons.length
     || carbons.length!==analysis.mainChain.length || carbons.some(id=>!analysis.mainChain.includes(id))
     || carbons.some(id=>carbonBonds.filter(([a,b])=>a===id||b===id).length>2))) return null;
-  if (alcohol && (graph.atoms.length!==carbons.length+1 || element(alcohol.heteroAtomId)!=="O"
+  if (alcohol && ((!aromatic||groups.length===1)&&graph.atoms.length!==carbons.length+1 || element(alcohol.heteroAtomId)!=="O"
     || !analysis.mainChain.includes(alcohol.carbonId) || !graph.bonds.some(([a,b])=>a===alcohol.carbonId&&b===alcohol.heteroAtomId||b===alcohol.carbonId&&a===alcohol.heteroAtomId)
     || graph.bonds.filter(([a,b])=>a===alcohol.heteroAtomId||b===alcohol.heteroAtomId).length!==1)) return null;
   const atomIds=alcohol?[alcohol.carbonId,alcohol.heteroAtomId]:carbons;

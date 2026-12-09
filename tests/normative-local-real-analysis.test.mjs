@@ -44,6 +44,24 @@ test('local rationale combines existing specific chemistry with the active rule'
   }
 });
 
+for(const [smiles,kind,rule] of [
+  ['COc1ccccc1','substituent-recognition','P-59.1.9'],['CCOc1ccccc1','substituent-recognition','P-59.1.9'],
+  ['CCCCOc1c(CC(C)C)cc(CC(C)C)cc1','substituent-recognition','P-59.1.9'],
+  ['COc1ccc(C)cc1','substituent-recognition','P-59.1.9'],['c1ccccc1','parent-selection','P-59.1.3'],
+  ['CC1CCCCC1','parent-selection','P-52.2.8'],['Oc1ccc(OC)cc1','functional-priority','P-63.1.1.1'],
+])test(`local initial decision uses molecular evidence for ${smiles}`,()=>{
+  const graph=moleculeFromSmiles(smiles).molecule,analysis=chemistry.engine.analyzeMolecule(graph,[],'blue-book-2013');
+  const decision=selectLocalInitialDecision({graph,analysis,profile:'blue-book-2013'});
+  assert.ok(decision);assert.equal(decision.kind,kind);assert.ok(decision.rule.includes(rule));
+  assert.ok(decision.atomIds.length&&decision.atomIds.every(id=>graph.atoms.some(atom=>atom.id===id)));
+  assert.ok(decision.bondIds.length&&decision.bondIds.every(([a,b])=>graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));
+  if(kind==='substituent-recognition'){
+    assert.match(decision.rule,/P-63\.2\.2/);
+    const absent={...analysis,substituents:[]};assert.equal(selectLocalInitialDecision({graph,analysis:absent,profile:'blue-book-2013'}),null);
+    assert.equal(selectLocalInitialDecision({graph,analysis,profile:'iupac-1979-legacy'}),null);
+  }
+});
+
 test('functional control labels distinguish locant and suffix for branched alcohols and ketones',()=>{
   for(const [smiles,names] of [
     ['CC(C)CO',{es:'2-metilpropan-1-ol',en:'2-methylpropan-1-ol'}],
