@@ -137,7 +137,7 @@ test("lidocaine explains amide priority and keeps its two nitrogen regions chemi
     if(alpha) {
       assert.ok(alpha.componentIds.every(id=>["branch-0","branch-17"].includes(id)),"alphabetical recap contains only cited substituents");
       const alphabeticalText=alpha.alphabeticalOrder.paragraphs.join(" ")+" "+alpha.alphabeticalOrder.fragment;
-      assert.match(alphabeticalText,language==="es"?/dietilamino.*2,6-dimetilfenilo/:/diethylamino.*2,6-dimethylphenyl/);
+      assert.match(alphabeticalText,language==="es"?/dietilamino.*2,6-dimetilfenil/:/diethylamino.*2,6-dimethylphenyl/);
       assert.match(alpha.explanation,language==="es"?/primera diferencia \(e antes que m\)/:/first difference \(e before m\)/);
       assert.doesNotMatch(alphabeticalText,/methyl groups|grupos metilo/i);
     }
@@ -541,12 +541,12 @@ test("all ibuprofen and paracetamol controls name and target the region they des
   }
 });
 
-test("alphabetical comparison remains for independent substituents on a shared parent", () => {
+test("an unmapped recap does not claim a nested alphabetical comparison", () => {
   const graph = imported("CC(=O)Nc1cc(O)c(C)cc1");
   const derivation = reconcileSystematicName(graph, "N-(3-hydroxy-4-methylphenyl)acetamide");
   const model = buildValidatedPriorityReasoning({ derivation, graph, language: "es",
     alphabeticalOrder: { paragraphs: ["Hidroxi y metilo se ordenan alfabéticamente."], fragment: "hidroxi → metilo", groups: [] } });
-  assert.ok(model.steps.some(step => step.title === "Orden alfabético"));
+  assert.ok(!model.steps.some(step => step.title === "Orden alfabético"));
 });
 
 test("FULL evidence suppresses PARTIAL even when an external source keeps reasoning unsupported", () => {

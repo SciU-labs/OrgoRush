@@ -42,6 +42,8 @@ test("local repeated compound substituents explain bis in both languages",async(
       if(!await why.evaluate(node=>node.open))await why.locator("summary").click();
       const text=await why.innerText();assert.equal((text.match(/P-14\.2\.2/g)??[]).length,1);
       assert.match(text,lang==="es"?/bis- cuenta 2 grupos completos de 2-metilpropil; los localizadores internos pertenecen a cada grupo/i:/bis- counts 2 complete 2-methylpropyl groups; the internal locants belong to each group/i);
+      const alphabetical=panel.locator('.reasoning-name-fragment--alphabetical');assert.equal(await alphabetical.count(),1);
+      assert.match(await alphabetical.innerText(),lang==="es"?/butoxi\s*→\s*2-metilpropil/i:/butoxy\s*→\s*2-methylpropyl/i);
       const button=stage.locator("button").first();assert.equal(await button.isEnabled(),true);
       const selected=page.waitForFunction(()=>{const node=document.querySelector('.reasoning-visual-overlay');
         return node&&node.querySelectorAll('[data-reasoning-atom]').length>0;});
