@@ -5,6 +5,7 @@ import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { analyzeStructuralEquivalence, type StructuralComponent, type StructuralDerivation } from "./structural-derivation.ts";
 import type { AlphabeticalOrderPresentation } from "./reasoning-alphabetical-order.ts";
 import { describeAlphabeticalOrder } from "./reasoning-alphabetical-order.ts";
+import { applyCitationOrder, structuralHalogenCounts } from "./citation-order-pedagogy.ts";
 import { resolveAcyloxyRegions } from "./reasoning-acyloxy-regions.ts";
 import type { ReasoningNameFragment } from "./reasoning-name-fragments.ts";
 import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
@@ -1507,6 +1508,31 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       step.advancedExplanation = [step.advancedExplanation,detail].filter(Boolean).join(" ");
     }
   }
+  function attachCitation(multiplicity:PedagogicalDecision[]=[]){
+    const step=resultSteps.find(s=>s.alphabeticalOrder===alphabeticalOrder);
+    if(!step || !alphabeticalOrder || !citationDerivation || !parent || input.profile!=="blue-book-2013")return;
+    const peers=mappedPeers.map(({component},index)=>{
+      const children=citationDerivation.components.filter(c=>c.parentId===component.id&&c.role==="substituent");
+      const group=alphabeticalOrder.groups[index]!;
+      return {group,scope:component.parentId!,token:component.text,start:component.start,
+        parentLocants:component.numbering.map(([,n])=>n),
+        occurrences:group.multiplier?children:[component]};
+    });
+    // Translated IDs can contain different character offsets. Resolve each
+    // A3.5.1 count against its own written component in the active name.
+    const counts=multiplicity.filter(d=>d.kind==="functional-multiplicity").map(d=>{
+      const owner=citationDerivation.components.find(c=>d.id==="component-multiplier."+c.id);
+      return {...d,term:owner?.text};
+    });
+    const translatedCounts=citationDerivation===derivation?[]:citationDerivation.components.flatMap(c=>{
+      if(counts.some(d=>d.term===c.text&&d.id==="component-multiplier."+c.id))return [];
+      const repeated=repeatedAlkylBranchEvidence(c,citationDerivation,graph);
+      return repeated?[{id:c.id,kind:"functional-multiplicity" as const,verification:"verified" as const,
+        term:c.text,result:repeated.prefix,rule:"P-14.2.1",bondIds:repeated.bondIds}]:[];
+    });
+    return applyCitationOrder(step,peers,{graph,name:activeCitationName,scope:"parent",
+      anchors:[...parent.atomIds,...suffix?.atomIds??[]],profile:input.profile,multiplicity:[...counts,...translatedCounts]},language,resultSteps);
+  }
   const repeatedText = new Set(resultSteps.map(step=>step.explanation.trim()).filter(Boolean));
   for(const step of resultSteps) for(const fragment of [step.fragments,...step.fragments?.additionalFragments??[]]) {
     if(!fragment)continue;
@@ -1532,7 +1558,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     if (nested.length||hasRepeatedAlkylEvidence||mappedParent) {
       if(!nested.length&&!mappedParent){
         const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
-        repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph,input.profile);
+        const counts=repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph,input.profile);
+        attachCitation(counts);
         return {name:derivation.name,steps:resultSteps};
       }
       const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
@@ -1581,6 +1608,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         (step.decisionIds??=[]).push(completeAssembly.id);
         decisions.push(completeAssembly);
       }
+      const citation=attachCitation(decisions);
+      if(citation)decisions.push(citation);
       const plan=resultSteps.map(step=>({id:step.number,title:{en:step.title,es:step.title},
         decisionIds:step.decisionIds??[],componentIds:step.componentIds}));
       const coverage = auditPedagogicalCoverage({name: input.activeName ?? derivation.name, chemicalStatus: "FULL", nameSource: "reconciled-active-name",
@@ -1590,6 +1619,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       return { name: derivation.name, steps: resultSteps, coverage };
     }
   }
+  attachCitation();
   return { name: derivation.name, steps: resultSteps };
 }
 
@@ -2251,8 +2281,8 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     if (matchingStep) matchingStep.parentSelectionEvidence = evidence;
   }
   const composition = input.graph ? buildAmineArylComposition(derivation, input.parentSelection, language,
-    input.graph, String(steps.length+1).padStart(2,"0")) : undefined;
-  if (composition) steps.push(composition);
+    input.graph, String(steps.length+1).padStart(2,"0"), input.profile) : undefined;
+  if (composition) steps.push(composition.step);
   const pedagogicalDecisions=input.graph&&input.profile
     ?deriveStructuralSubstituentCompositionDecisions({graph:input.graph,derivation,profile:input.profile,language}):[];
   const applied:PedagogicalDecision[]=[];
@@ -2267,11 +2297,12 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     applied.push(decision);
   }
   if(input.graph)applied.push(...structuralDerivedMultiplicityDecisions(derivation,input.graph,steps,language,input.profile));
+  if(composition?.citation)applied.push(composition.citation);
   return { name: derivation.name.text, steps, ...(applied.length?{pedagogicalDecisions:applied}:{}) };
 }
 
 function buildAmineArylComposition(derivation:StructuralDerivation, selection:ParentSelectionEvidence|undefined,
-  language:AppLanguage,graph:GeneratedMolecule,number:string):PriorityReasoningStep|undefined {
+  language:AppLanguage,graph:GeneratedMolecule,number:string,profile?:string) {
   if(selection?.level!=="rule-supported"||selection.reconciliation!=="unverified"
     ||selection.amineParentSelection?.outcome!=="acyclic-parent"||selection.amineParentSelection.rule!=="P-44.3.2")return;
   const selected=selection.candidates.find(candidate=>candidate.status==="selected-by-rule"
@@ -2317,9 +2348,9 @@ function buildAmineArylComposition(derivation:StructuralDerivation, selection:Pa
   const parentLocant=phenyl.nomenclature!.parentAttachmentLocant!,parentAtom=chainOrder[parentLocant-1];
   if(parentAtom===undefined)return;
   const orderGroups=[
-    {name:language==="en"?"methyl":"metil",cited:language==="en"?"N-methyl":"N-metil",locants:[] as number[]},
-    {name:language==="en"?"phenyl":"fenil",cited:phenyl.nomenclature![language==="en"?"name":"nameEs"],locants:[parentLocant]},
-    {name:language==="en"?"trifluoromethylphenoxy":"trifluorometilfenoxi",
+    {component:methyl,name:language==="en"?"methyl":"metil",cited:language==="en"?"N-methyl":"N-metil",locants:[] as number[]},
+    {component:phenyl,name:language==="en"?"phenyl":"fenil",cited:phenyl.nomenclature![language==="en"?"name":"nameEs"],locants:[parentLocant]},
+    {component:phenoxy,name:language==="en"?"trifluoromethylphenoxy":"trifluorometilfenoxi",
       cited:phenoxy.nomenclature![language==="en"?"name":"nameEs"],locants:[parentLocant]},
   ].sort((a,b)=>a.name.localeCompare(b.name,language));
   const alphabeticalOrder=describeAlphabeticalOrder(orderGroups.map(group=>({sourceName:group.cited,name:group.name,
@@ -2351,8 +2382,21 @@ function buildAmineArylComposition(derivation:StructuralDerivation, selection:Pa
       locants:fragment.semanticId==="composition:parent-locant"?[[parentAtom,parentLocant] as [number,number]]:[]}];
   }));
   const components=[chain,methyl,phenyl,phenoxy,ringLocant];
-  return {number,title:en?"Constructing the name":"Construcción del nombre",explanation,
+  const step:PriorityReasoningStep={number,title:en?"Constructing the name":"Construcción del nombre",explanation,
     target:unionTarget(number,fragments.map(fragment=>fragmentTargets[reasoningFragmentId(number,fragment)])),
     fragments:fragments[0]?{...fragments[0],additionalFragments:fragments.slice(1)}:undefined,fragmentTargets,
     componentIds:components.map(component=>component.id),source:"structural",alphabeticalOrder};
+  if(!alphabeticalOrder || profile!=="blue-book-2013")return {step};
+  const anchors=[...chainOrder,nitrogen];
+  const peers=orderGroups.map(({component,cited},i)=>{
+    const atomIds=component.atomIds.filter(id=>!anchors.includes(id));
+    const bondIds=[...component.bondIds,...component.nomenclature?.attachmentBondIds??[]];
+    const term=component.nomenclature?cited:cited.replace(/^N-/,"");
+    const group={...alphabeticalOrder.groups[i]!,name:term,citedPrefix:term};
+    return {group,start:citedOrder.indexOf(cited),token:cited,parentLocants:component===methyl?["N"]:group.locants,
+      scope:chain.id,occurrences:[{atomIds,bondIds}]};
+  });
+  const multiplicity=structuralHalogenCounts(graph,orderGroups.flatMap(g=>g.component.nomenclature?.substituents??[]));
+  const citation=applyCitationOrder(step,peers,{name:citedOrder,graph,scope:chain.id,anchors,profile,multiplicity},language);
+  return {step,citation};
 }

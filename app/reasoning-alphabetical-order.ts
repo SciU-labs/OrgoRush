@@ -1,4 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
+import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 
 /** Already grouped and ordered by the active nomenclature formatter. */
 export type AlphabeticalReasoningGroup = {
@@ -12,6 +13,7 @@ export type AlphabeticalReasoningGroup = {
   complex: boolean;
 };
 export type AlphabeticalOrderPresentation = {
+  decision?: PedagogicalDecision;
   groups: readonly AlphabeticalReasoningGroup[];
   fragment: string;
   label: string;
@@ -19,10 +21,15 @@ export type AlphabeticalOrderPresentation = {
 };
 const conventional = (group: AlphabeticalReasoningGroup) => /^(?:sec|tert|terc)-/.test(group.name);
 
+export function firstAlphabeticalDifference(a:string,b:string) {
+  let index=0;
+  while(index<Math.min(a.length,b.length)&&a[index]===b[index])index++;
+  return index;
+}
+
 function compareNames(left: AlphabeticalReasoningGroup, right: AlphabeticalReasoningGroup, language: AppLanguage) {
   const a = left.comparisonName, b = right.comparisonName;
-  let index = 0;
-  while (index < Math.min(a.length, b.length) && a[index] === b[index]) index++;
+  const index=firstAlphabeticalDifference(a,b);
   const letters = Boolean(a[index] && b[index] && a[index] < b[index]);
   let internalDifference=0;
   const leftInternal=left.internalLocants??[],rightInternal=right.internalLocants??[];

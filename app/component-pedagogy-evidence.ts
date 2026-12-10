@@ -77,6 +77,20 @@ export function structuralDerivedMultiplicityDecisions(derivation:import("./stru
   return decisions;
 }
 
+/** Common molecular evidence for a basic halo multiplier in a complete
+ * name component or an independently named structural fragment. */
+export function sharedHalogenCount(graph:import("./name-to-molecule.ts").GeneratedMolecule,
+  atomIds:readonly number[],bonds:readonly (readonly [number,number])[],count:number) {
+  if(!count||atomIds.length!==count||new Set(atomIds).size!==count||bonds.length!==count)return;
+  const elements=atomIds.map(id=>graph.atoms.find(atom=>atom.id===id)?.element);
+  const element=elements[0];
+  if(!element||!["F","Cl","Br","I"].includes(element)||elements.some(e=>e!==element))return;
+  const centers=graph.atoms.filter(atom=>atom.element==="C"&&atomIds.every(halogen=>
+    bonds.some(([a,b])=>a===atom.id&&b===halogen||b===atom.id&&a===halogen)));
+  if(centers.length!==1||bonds.some(([a,b])=>!graph.bonds.some(([x,y])=>x===a&&y===b||x===b&&y===a)))return;
+  return {center:centers[0]!.id,element};
+}
+
 function appendMultiplicityRationale(step:PriorityReasoningStep, explanation:string,language:AppLanguage,profile?:string) {
   const reference=profile==="blue-book-2013"&&!step.advancedExplanation?.includes("P-14.2.1")
     ?(language==="en"?"IUPAC P-14.2.1: basic multiplicative prefixes denote simple features.":"IUPAC P-14.2.1: los multiplicadores básicos indican elementos simples."):"";
@@ -277,24 +291,18 @@ export function presentedComponentDecisions(derivation: ValidatedNameDerivation,
         continue;
       }
     }
-    if(!graph || !count || expected.atomIds.length!==count || new Set(expected.atomIds).size!==count || expected.bondIds.length!==count) continue;
-    const elements=expected.atomIds.map(id=>graph.atoms.find(atom=>atom.id===id)?.element);
-    if(!elements.length || elements.some(element=>!element || !["F","Cl","Br","I"].includes(element) || element!==elements[0])) continue;
-    const centers=graph.atoms.filter(atom=>atom.element==="C" && expected.atomIds.every(halogen=>
-      expected.bondIds.some(([a,b])=>a===atom.id&&b===halogen||b===atom.id&&a===halogen)));
-    if(centers.length!==1 || expected.bondIds.some(([a,b])=>!expected.atomIds.some(halogen=>
-      a===centers[0]!.id&&b===halogen||b===centers[0]!.id&&a===halogen)
-      || !graph.bonds.some(([x,y])=>x===a&&y===b||x===b&&y===a))) continue;
+    const halo=graph&&sharedHalogenCount(graph,expected.atomIds,expected.bondIds,count);
+    if(!halo)continue;
     const step=steps.find(s=>s.componentIds.includes(expected.id.replace(/\.multiplier$/, "")) && s.title!==numberingTitle);
     if(!step?.explanation.trim()) continue;
     const id="component-multiplier."+parent;
-    const elementsText=elements[0]==="F"?{en:"fluorine",es:"flúor"}:elements[0]==="Cl"?{en:"chlorine",es:"cloro"}
-      :elements[0]==="Br"?{en:"bromine",es:"bromo"}:{en:"iodine",es:"yodo"};
+    const elementsText=halo.element==="F"?{en:"fluorine",es:"flúor"}:halo.element==="Cl"?{en:"chlorine",es:"cloro"}
+      :halo.element==="Br"?{en:"bromine",es:"bromo"}:{en:"iodine",es:"yodo"};
     const internal=expected.numberingScope!=="parent";
     const scopeLabel=inventory.components.find(c=>c.id===expected.numberingScope)?.text??expected.numberingScope;
     const decision:PedagogicalDecision={id,kind:"functional-multiplicity",family:"verified-shared-center-halogen-multiplier",
       rule:profile==="blue-book-2013"?"P-14.2.1":"multiplier-counts-distinct-halogen-atoms-on-one-carbon",evidenceSource:"exact multiplier interval, distinct mapped halogen atoms and their shared carbon bonds",
-      atomIds:[...expected.atomIds,centers[0]!.id],bondIds:expected.bondIds,locants:expected.locants,numberingScope:expected.numberingScope,
+      atomIds:[...expected.atomIds,halo.center],bondIds:expected.bondIds,locants:expected.locants,numberingScope:expected.numberingScope,
       result:expected.text,nameFragments:[],componentBindings:[nameComponentBinding(expected)],dependsOn:["component."+parent],verification:"verified",
       explanation:{en:`The prefix ${expected.text}- corresponds to ${count} distinct ${elementsText.en} atoms, each bonded to the same carbon. ${internal?`This count belongs inside the ${scopeLabel} group; it does not mean ${count} separate groups on the parent.`:`The multiplier counts these separate halogen attachments.`}`,
         es:`El prefijo ${expected.text}- corresponde a ${count} átomos distintos de ${elementsText.es}, cada uno enlazado al mismo carbono. ${internal?`Este recuento pertenece al interior del grupo ${scopeLabel}; no significa que haya ${count} grupos separados en el padre.`:`El multiplicador cuenta estas uniones halogenadas distintas.`}`}};

@@ -60,7 +60,7 @@ jobs:
       - name: Verificar multiplicador derivado en ruta local
         run: node --test tests/e2e/local-bis-multiplicity.e2e.mjs
       - name: Verificar orden de citación bilingüe
-        run: node --test tests/localized-citation-order.test.mjs tests/e2e/localized-citation-order.e2e.mjs
+        run: node --test --test-concurrency=1 tests/localized-citation-order.test.mjs tests/normative-citation-order.test.mjs tests/e2e/localized-citation-order.e2e.mjs
       - name: Ejecutar regresiones pedagógicas existentes
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
