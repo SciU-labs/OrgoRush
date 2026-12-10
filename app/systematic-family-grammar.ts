@@ -214,10 +214,18 @@ function parsePolysubstitutedBenzene(name:string):FamilyGraph|null {
       labelEs:entry.locants.length>1?`Grupos ${citationName} (×${entry.locants.length})`:undefined});
   }
   const reflected=best;
+  // Keep the nearest different assignment that ties on all occurrences.
+  // A reflection with identical prefix positions is not a citation comparison.
+  const citationAlternative=alternatives.map(locantScores)
+    .filter(candidate=>candidate[0]!.every((locant,i)=>locant===selected[0]![i]) && compare(candidate,selected)>0)
+    .sort(compare)[0];
+  const citationTieBreak=citationAlternative
+    ? {componentId:"prefix-0",selected:selected[1]!,alternative:citationAlternative[1]!} : undefined;
   return {graph,components,parent:ring,group:"none",allowEquivalentNumbering:true,evidence:{source:"active-name",profile:"current",language,
     construction:"polysubstituted-benzene-prefixes",parentSelection:"unfunctionalized-benzene",
     rules:[blueBookRule("P-22.1.3","P2"),blueBookRule("P-14.3.5","P1"),blueBookRule("P-14.4","P1"),blueBookRule("P-14.5.1","P1"),blueBookRule("P-14.5.4","P1")],
-    numbering:{scope:"parent",priorities:["all-detachable-prefix-locants-P-14.4-f","first-cited-prefix-locants-P-14.4-g"],selected,reflected,comparison:compare(selectedScore,best)},stereo:"unspecified-only"}};
+    numbering:{scope:"parent",priorities:["all-detachable-prefix-locants-P-14.4-f","first-cited-prefix-locants-P-14.4-g"],selected,reflected,
+      comparison:compare(selectedScore,best),citationTieBreak},stereo:"unspecified-only"}};
 }
 
 function parseEstablishedFamily(name:string): FamilyGraph | null {

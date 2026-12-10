@@ -1,5 +1,5 @@
 import type { AppLanguage } from "./i18n.ts";
-import { fixedNumberingDecision, mappedLocantDecision, mappedParentLocants, structuralLocantAssignmentDecision } from "./numbering-pedagogy.ts";
+import { fixedNumberingDecision, mappedLocantDecision, mappedParentLocants, numberingDecisionRationale, prefixCitationExplanation, structuralLocantAssignmentDecision } from "./numbering-pedagogy.ts";
 import { buildValidatedVisualNumbering } from "./visual-numbering.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { analyzeStructuralEquivalence, type StructuralComponent, type StructuralDerivation } from "./structural-derivation.ts";
@@ -42,6 +42,7 @@ export type PriorityReasoningStep = {
   decisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];
+  numberingDecisions?: PedagogicalDecision[];
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
@@ -1165,8 +1166,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         ? language==="en" ? `The retained ${derivation.components.find(component=>component.id==="parent")?.explanation.includes("linear")?"linear anthracene":"angular phenanthrene"} numbering covers peripheral positions 1–10 and fusion atoms ${derivation.components.find(component=>component.id==="parent")?.numbering.filter(([,locant])=>/[a-z]/i.test(String(locant))).sort(([,a],[,b])=>String(a).localeCompare(String(b),"en",{numeric:true})).map(([,locant])=>locant).join(", ")}.`
           : `La numeración tradicional del sistema ${derivation.components.find(component=>component.id==="parent")?.explanationEs?.includes("lineal")?"lineal de antraceno":"angular de fenantreno"} comprende las posiciones periféricas 1–10 y los átomos de fusión ${derivation.components.find(component=>component.id==="parent")?.numbering.filter(([,locant])=>/[a-z]/i.test(String(locant))).sort(([,a],[,b])=>String(a).localeCompare(String(b),"es",{numeric:true})).map(([,locant])=>locant).join(", ")}.`
       : multifunctional ? (language==="en" ? "Compare suffix locants first, then all prefix locants, then positions in citation order." : "Se comparan primero los localizadores del sufijo, después los de todos los prefijos y finalmente los de cada prefijo en orden de cita.") + (multifunctional.numbering.comparison===0 ? (language==="en" ? " The drawing shows one of the tied numberings." : " El dibujo muestra una de las numeraciones empatadas.") : "") : derivation.evidence?.construction==="polysubstituted-benzene-prefixes"
-    ? language==="en" ? `Benzene has no suffix-bearing group. Compare all six orientations by the complete set of substituent locants, then by the locants for prefixes in citation order. The written locants are ${writtenPositions.join(", ")}.${aromaticEvidence?.numbering.comparison===0?" A symmetry tie remains.":" The written orientation is the lowest admissible one."}`
-      : `El benceno no tiene un grupo expresado mediante sufijo. Se comparan las seis orientaciones por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son ${writtenPositions.join(", ")}.${aromaticEvidence?.numbering.comparison===0?" Persiste un empate por simetría.":" La orientación escrita es la menor admisible."}`
+    ? language==="en" ? `Benzene has no suffix-bearing group. Compare the admissible starting positions and directions by the complete set of substituent locants, then by prefix locants in citation order. The written locants are ${writtenPositions.join(", ")}.`
+      : `El benceno no tiene un grupo expresado mediante sufijo. Se comparan los puntos de inicio y sentidos admisibles por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son ${writtenPositions.join(", ")}.`
     : aromaticEvidence&&parentContainsRing
     ? language==="en" ? `Ring C1 bears the characteristic group${writtenPositions.length?`; the written substituent positions are ${writtenPositions.join(", ")}`:""}. ${aromaticEvidence.numbering.comparison===0?"Equivalent orientations remain; only unambiguous atom locants are shown.":"The supported locants determine the displayed orientation."}`
       : `C1 del anillo lleva el grupo característico${writtenPositions.length?`; las posiciones escritas de los sustituyentes son ${writtenPositions.join(", ")}`:""}. ${aromaticEvidence.numbering.comparison===0?"Hay orientaciones equivalentes; solo se muestran los localizadores inequívocos por átomo.":"Los localizadores respaldados determinan la orientación mostrada."}`
@@ -1467,6 +1468,33 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       +esterOrder : `Se combinan los localizadores y prefijos con la estructura principal${suffix?" y su sufijo característico":"; no se utiliza sufijo principal"} para obtener ${derivation.name}.`+esterOrder,
     components:[]});
   const steps = stages.map((stage, index) => makeStep({ ...stage, number: String(index + 1).padStart(2, "0"), derivation, language, graph }));
+  const citationTie=citationDerivation?.evidence?.numbering.citationTieBreak;
+  const orderStage=steps.find(step=>step.semanticRole==="numbering");
+  const cited=mappedPeers[0];
+  if(input.profile==="blue-book-2013" && exactPeers && orderStage && citationTie && cited?.component.id===citationTie.componentId){
+    const otherLanguage=language==="en"?"es":"en";
+    const otherName=presentValidatedSystematicName(citationDerivation!,otherLanguage).name;
+    const otherProof=reconcileSystematicName(graph,otherName);
+    const otherComponent=otherProof?.components.find(component=>component.parentId==="parent"
+      && component.atomIds.length===cited.component.atomIds.length && component.atomIds.every(id=>cited.component.atomIds.includes(id)));
+    const otherTerm=otherComponent&&peerNameForOrder(otherComponent,otherProof!).name;
+    if(otherTerm){
+      const prefix=language==="en"?{en:cited.name,es:otherTerm}:{es:cited.name,en:otherTerm};
+      const decision:PedagogicalDecision={
+        id:"numbering.ring.prefix-citation",kind:"numbering-orientation",family:"numbering",rule:"P-14.4(g); P-14.3.5",
+        evidenceSource:"reconciled benzene occurrence map and evaluated ring orientations",numberingScope:"parent",
+        atomIds:[...new Set([...cited.component.atomIds,...cited.component.bondIds.flat()])],bondIds:cited.component.bondIds,
+        locants:citationTie.selected,result:"criterion-decisive",nameFragments:[cited.component.text],dependsOn:[],verification:"verified",
+        explanation:prefixCitationExplanation(prefix,citationTie.selected,citationTie.alternative),
+        why:{en:"The compared orientations have the same complete set of prefix locants.",
+          es:"Las orientaciones comparadas tienen el mismo conjunto completo de localizadores de prefijos."},
+      };
+      orderStage.numberingDecisions=[decision];
+      (orderStage.decisionIds??=[]).push(decision.id);
+      orderStage.explanation+=` ${decision.explanation[language]}`;
+      orderStage.advancedExplanation=numberingDecisionRationale(orderStage.advancedExplanation,[decision],language);
+    }
+  }
   addTetrahedralStereoEvidence({ steps, graph, derivation, language, profile: input.profile, source: "FULL" });
   const construction=derivation.evidence?.construction;
   const hierarchical=construction==="acyclic-aryl-amine" || construction==="substituted-alkanamide"

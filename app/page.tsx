@@ -44,7 +44,7 @@ import { findExactDecalinFusion, type FusedRingJunctionStereo } from "./fused-ju
 import type { FusedTricyclicStereochemistry } from "./fused-tricyclic-stereochemistry.ts";
 import type { FusedPolycyclicStereochemistry } from "./fused-polycyclic-stereochemistry.ts";
 import { inspectHydroxyalkyl, inspectAminoalkyl, inspectOxoalkyl, type HydroxyalkylEvidence, type AminoalkylEvidence, type OxoalkylEvidence } from "./hydroxyalkyl-substituent";
-import { deriveStructuralComponents } from "./structural-derivation";
+import { analyzeStructuralEquivalence, deriveStructuralComponents } from "./structural-derivation";
 import { presentValidatedSystematicName, reconcileSystematicName, selectEquivalentAssignment, selectVerifiedLocalizedPresentation } from "./validated-name-derivation";
 import { localizeCompositionalExternalName } from "./compositional-external-localization";
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
@@ -684,12 +684,14 @@ export type IupacReasoningStep = {
     comparison: -1 | 0 | 1;
   };
   numberingCriterionComparisons?: {
-    criterion: "principal-function" | "multiple-bonds" | "substituent-groups";
+    criterion: "principal-function" | "multiple-bonds" | "substituent-groups" | "prefix-citation";
+    citedPrefix?: {es:string; en:string};
     selectedLocants: number[];
     alternativeLocants: number[];
     comparison: -1 | 0 | 1;
     attachmentBonds?: [number, number, number][];
   }[];
+  orientationTie?: "equivalent" | "unresolved";
   unsaturationContributions?: UnsaturationNameContribution[];
   stereoDescriptors?: ReturnType<typeof getMainChainStereoDescriptors>;
   tetrahedralStage?: boolean;
@@ -5607,12 +5609,24 @@ function aromaticPrefixLocantsText(substituents: NamedSubstituent[], language: A
     .join(language === "en" ? "; " : "; ");
 }
 
+/** Preserve one boundary bond per nomenclatural occurrence, including groups
+ * sharing a parent atom. Only the visual selection deduplicates atoms. */
+function numberingPrefixAttachments(molecule: Molecule, parentMap: ReadonlyMap<number,number>, substituents: readonly NamedSubstituent[]) {
+  return substituents.flatMap(substituent=>{
+    const parent=[...parentMap].find(([,locant])=>locant===substituent.locant)?.[0];
+    if(parent===undefined)return [];
+    const members=new Set(substituent.atomIds);
+    const roots=atomNeighbors(parent,molecule).filter(({atomId})=>members.has(atomId)&&!parentMap.has(atomId));
+    return roots.length===1?[[parent,roots[0]!.atomId,substituent.locant] as [number,number,number]]:[];
+  });
+}
+
 function reverseAtomLocants(locants: number[], chainLength: number) {
-  return normalizeLocants(locants.map((locant) => chainLength + 1 - locant));
+  return locants.map(locant => chainLength + 1 - locant).sort((a,b) => a-b);
 }
 
 function reverseBondLocants(locants: number[], chainLength: number) {
-  return normalizeLocants(locants.map((locant) => chainLength - locant));
+  return locants.map(locant => chainLength - locant).sort((a,b) => a-b);
 }
 
 function carbonLocantsText(locants: number[]) {
@@ -6522,7 +6536,7 @@ export function buildIupacReasoningSteps(
     nameRole: "parent",
   });
 
-  let substituentLocantsTie = false;
+  let orientationTie: IupacReasoningStep["orientationTie"];
   let primaryNumberingComparison: IupacReasoningStep["numberingComparison"];
   const numberingCriterionComparisons: NonNullable<IupacReasoningStep["numberingCriterionComparisons"]> = [];
   if (primaryKind || hasMultipleBonds || analysis.substituents.length) {
@@ -6587,7 +6601,7 @@ export function buildIupacReasoningSteps(
           hierarchyResolved = true;
         } else if (primaryComparison === 0) {
           explanationParts.push(
-            `La función principal queda en ${carbonLocantsText(primaryLocants)} desde ambos extremos.${alcoholSuffixNote ? ` ${alcoholSuffixNote}` : ""}${hasMultipleBonds ? " Se comparan los enlaces múltiples." : chosenSubstituentLocants.length ? " Se comparan los sustituyentes." : " Las dos orientaciones son equivalentes."}`,
+            `La función principal queda en ${carbonLocantsText(primaryLocants)} desde ambos extremos.${alcoholSuffixNote ? ` ${alcoholSuffixNote}` : ""}${hasMultipleBonds ? " Se comparan los enlaces múltiples." : chosenSubstituentLocants.length ? " Se comparan los sustituyentes." : ""}`,
           );
           if (!hasMultipleBonds && !chosenSubstituentLocants.length) hierarchyResolved = true;
         }
@@ -6621,29 +6635,52 @@ export function buildIupacReasoningSteps(
           reversedSubstituentLocants,
         );
         const parentMap=new Map(analysis.mainChain.flatMap(id=>{const locant=analysis.numberedAtoms.get(id);return locant===undefined?[]:[[id,locant] as const]}));
-        const attachmentBonds=analysis.substituents.flatMap(substituent=>{
-          const parentAtom=[...parentMap].find(([,locant])=>locant===substituent.locant)?.[0];
-          if(parentAtom===undefined)return [];
-          const members=new Set(substituent.atomIds);
-          const bond=molecule.bonds.find(([a,b])=>a===parentAtom&&members.has(b)||b===parentAtom&&members.has(a));
-          return bond?[[bond[0],bond[1],substituent.locant] as [number,number,number]]:[];
-        });
+        const attachmentBonds=numberingPrefixAttachments(molecule,parentMap,analysis.substituents);
         numberingCriterionComparisons.push({criterion:"substituent-groups",selectedLocants:[...chosenSubstituentLocants],
           alternativeLocants:[...reversedSubstituentLocants],comparison:substituentComparison<0?-1:substituentComparison>0?1:0,
           attachmentBonds});
         if (substituentComparison < 0) {
+          const first=chosenSubstituentLocants.findIndex((locant,i)=>locant!==reversedSubstituentLocants[i]);
           explanationParts.push(
-            `Los sustituyentes deciden la orientación: el conjunto ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el otro extremo.`,
+            `Los sustituyentes deciden la orientación: el conjunto ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el otro extremo. En la posición ${first+1}, ${chosenSubstituentLocants[first]} es menor que ${reversedSubstituentLocants[first]}.`,
           );
           hierarchyResolved = true;
         } else if (substituentComparison === 0) {
-          substituentLocantsTie = true;
           explanationParts.push("Los sustituyentes conservan el mismo conjunto de localizadores desde ambos extremos.");
+          if(!isLegacyExplanation && !enabledAliases.length){
+            const groups = buildLocalizedSubstituentGroups(analysis, enabledAliasSet);
+            const byFirstDifference = (language:AppLanguage) => [...groups.values()].sort((a,b) =>
+              compareAlphabeticalNames(language==="en"?englishStructuralSubstituentName(a.name):a.sortName,
+                language==="en"?englishStructuralSubstituentName(b.name):b.sortName))
+              .find(group=>compareNumberLists([...group.locants].sort((a,b)=>a-b),reverseAtomLocants(group.locants,chainLength)));
+            const group=byFirstDifference("es");
+            if(group && group===byFirstDifference("en")){
+              const selectedLocants=[...group.locants].sort((a,b)=>a-b), alternativeLocants=reverseAtomLocants(group.locants,chainLength);
+              const bonds=numberingPrefixAttachments(molecule,parentMap,analysis.substituents.filter(item=>item.name===group.name));
+              if(compareNumberLists(selectedLocants,alternativeLocants)<0 && bonds.length===selectedLocants.length){
+                const comparison={criterion:"prefix-citation" as const,selectedLocants,alternativeLocants,comparison:-1 as const,
+                  attachmentBonds:bonds,citedPrefix:{es:group.name,en:englishStructuralSubstituentName(group.name)}};
+                const decision=numberingDecision({graph:molecule,profile:"blue-book-2013",evidence:{...comparison,
+                  scope:"parent",numberingMap:[...parentMap],scopeAtomIds:analysis.mainChain,
+                  locantAtoms:bonds.map(([id,,locant])=>[id,locant])}});
+                if(decision){
+                  numberingCriterionComparisons.push(comparison);
+                  explanationParts.push(decision.explanation.es);
+                }
+              }
+            }
+          }
         }
       }
 
-      if (!hierarchyResolved && !primaryKind && !hasMultipleBonds && !chosenSubstituentLocants.length) {
-        explanationParts.push("Ambos extremos son equivalentes para esta estructura.");
+      if (!isLegacyExplanation && numberingCriterionComparisons.length
+        && numberingCriterionComparisons.every(item=>item.comparison===0)) {
+        const reverse=[...analysis.mainChain].reverse();
+        orientationTie=analyzeStructuralEquivalence(molecule,molecule)?.mappings
+          .some(mapping=>analysis.mainChain.every((id,i)=>mapping.get(id)===reverse[i])) ? "equivalent" : "unresolved";
+        explanationParts.push(orientationTie==="equivalent"
+          ? "Las dos orientaciones son equivalentes: la inversión conserva enlaces y configuraciones especificadas."
+          : "Los criterios comparados empatan. La evidencia disponible no establece la equivalencia de las orientaciones.");
       }
     }
     if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name
@@ -6667,6 +6704,7 @@ export function buildIupacReasoningSteps(
       nameRole: "numbering",
       ...(primaryNumberingComparison ? { numberingComparison: primaryNumberingComparison } : {}),
       ...(numberingCriterionComparisons.length ? {numberingCriterionComparisons}:{}),
+      ...(orientationTie ? { orientationTie } : {}),
     });
   }
 
@@ -6677,11 +6715,9 @@ export function buildIupacReasoningSteps(
         : primaryKind
         ? "La función con sufijo tiene prioridad; los grupos citados como prefijos se consideran después."
         : "Al no haber una función de sufijo, los grupos citados como prefijos guían la numeración del anillo."
-      : primaryKind || hasMultipleBonds
-      ? `${primaryKind ? "La función principal fija la orientación. " : ""}${hasMultipleBonds ? "Los enlaces múltiples reciben localizadores antes que estos grupos." : "Estos grupos se incorporan después en el nombre."}`
-      : substituentLocantsTie
-      ? "Ambos sentidos de numeración son equivalentes para estos localizadores."
-      : "Al no existir una función principal ni enlaces múltiples, este conjunto define el sentido de numeración.";
+      : numberingCriterionComparisons.find(item=>item.comparison!==0)?.criterion==="principal-function"
+      ? "Se usan los localizadores de la orientación que decidió la función principal."
+      : "Los prefijos se incorporan con los localizadores de la orientación seleccionada.";
     steps.push({
       number: "04",
       title: "Sustituyentes y localizadores",
@@ -7097,7 +7133,7 @@ export function buildEnglishReasoningSteps(
           && step.numberingComparison.comparison !== 0
         ? `The principal group (${primaryLabel}) resolves the numbering direction: the selected locants are ${carbonLocantsText(step.numberingComparison.selectedLocants)}, whereas numbering from the opposite end would give ${carbonLocantsText(step.numberingComparison.reverseLocants)}. The lower locant set determines the orientation.${primaryLabel === "alcohol" ? ` The -ol suffix expresses the function; ${carbonLocantsText(primaryLocants)} is the locant for the –OH group.` : ""}${laterNumberingCriteria ? ` ${laterNumberingCriteria}` : ""}`
         : primaryLabel && step.numberingComparison?.comparison === 0
-        ? `The principal group (${primaryLabel}) has the same locant from either end (${carbonLocantsText(primaryLocants)})${primaryLabel === "alcohol" ? `; the -ol suffix expresses the function and ${carbonLocantsText(primaryLocants)} locates the –OH group` : ""}; ${multipleBonds.length ? "multiple bonds are compared next" : substituentLocants.length ? "substituent locants are compared next" : "the two orientations are equivalent"}.`
+          ? `The principal group (${primaryLabel}) has the same locants from either end (${carbonLocantsText(primaryLocants)})${primaryLabel === "alcohol" ? `; the -ol suffix expresses the function and ${carbonLocantsText(primaryLocants)} locates the –OH group` : ""}.`
         : primaryLabel
         ? `Numbering gives the principal group (${primaryLabel}) the lowest permitted locant.${multipleBonds.length ? ` Multiple bonds are considered afterward.${unsaturation}` : ""}${substituentLocants.length ? " Substituents are considered afterward." : ""}`
         : substituentLocantsTie
@@ -7105,6 +7141,18 @@ export function buildEnglishReasoningSteps(
         : multipleBonds.length
         ? `Numbering is chosen from the end that gives the multiple bonds the lowest locants.${unsaturation}${substituentLocants.length ? " Substituents are considered afterward." : ""}`
         : `Numbering is chosen from the end that gives the substituents the lowest locants.`;
+      const decisions=step.numberingCriterionComparisons??[];
+      const decisive=decisions.find(item=>item.comparison<0);
+      if(decisive?.criterion==="substituent-groups"){
+        const first=decisive.selectedLocants.findIndex((n,i)=>n!==decisive.alternativeLocants[i]);
+        explanation += ` The substituents decide the orientation: ${decisive.selectedLocants.join(",")} is lower than ${decisive.alternativeLocants.join(",")} from the opposite end. At position ${first+1}, ${decisive.selectedLocants[first]} is lower than ${decisive.alternativeLocants[first]}.`;
+      }else if(decisive?.criterion==="prefix-citation"){
+        explanation += ` Citation order breaks the tie. “${decisive.citedPrefix?.en}” is the first prefix whose locants differ: ${decisive.selectedLocants.join(", ")} versus ${decisive.alternativeLocants.join(", ")}.`;
+      }else if(step.orientationTie){
+        explanation += step.orientationTie==="equivalent"
+          ? " The two orientations are equivalent: reversal preserves bonds and specified configurations."
+          : " The compared criteria tie. The available evidence does not establish equivalence of the two orientations.";
+      }
       if (analysis.doubleBondLocants.length + analysis.tripleBondLocants.length >= 2) {
         explanation += ` ${multipleUnsaturationReasoningText(molecule, analysis, "en")}`;
       }
@@ -7121,7 +7169,7 @@ export function buildEnglishReasoningSteps(
       explanation = unsaturatedSubstituentIdentityReasoning(molecule, analysis, "en");
     } else if (step.number === "04") {
       explanation = substituentList
-        ? `Substituent names and locants are assigned from the numbered parent skeleton: ${substituentList}. Multiplicative prefixes such as di-, tri-, and tetra- are used when the same substituent occurs more than once.${substituentLocantsTie ? " Both directions are equivalent for these locants." : ""}`
+        ? `Substituent names and locants follow the selected parent numbering: ${substituentList}. Multiplicative prefixes such as di-, tri-, and tetra- are used when the same substituent occurs more than once.`
         : "No carbon substituents need to be added to the parent name.";
     } else if (alphabeticalOrder) {
       alphabeticalOrder = alphabeticalReasoningPresentation(alphabeticalOrder.groups.map(group => ({
@@ -10060,6 +10108,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         const decision=numberingDecision({graph:molecule,profile:structuralProfile,evidence:{scope:"parent",
           criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,alternativeLocants:comparison.alternativeLocants,
           comparison:comparison.comparison,locantAtoms,locantBonds,attachmentBonds:comparison.attachmentBonds,
+          citedPrefix:"citedPrefix" in comparison?comparison.citedPrefix:undefined,
           scopeAtomIds:activeAnalysis.mainChain,numberingMap}});
         if(!decision||!step.target)continue;
         evaluatedNumberingDecisions.push({decision,alternativeLocants:comparison.alternativeLocants});
@@ -10072,7 +10121,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         if(decision.result!=="criterion-tie")break;
       }
       if(evaluatedNumberingDecisions.length){
-        const summary=numberingDecisionSummary(evaluatedNumberingDecisions,language,step.explanation);
+        const summary=source.orientationTie ? "" : numberingDecisionSummary(evaluatedNumberingDecisions,language,step.explanation);
         if(summary&&!step.explanation.includes(summary))step.explanation=[step.explanation,summary].filter(Boolean).join(" ");
         step.advancedExplanation=numberingDecisionRationale(step.advancedExplanation,evaluatedNumberingDecisions.map(item=>item.decision),language);
       }

@@ -51,6 +51,7 @@ export type NameRuleEvidence = {
     selected: number[][];
     reflected: number[][];
     comparison: number;
+    citationTieBreak?: { componentId: string; selected: number[]; alternative: number[] };
   };
   stereo: "unspecified-only" | "specified-tetrahedral" | "specified-geometric" | "specified-tetrahedral-and-geometric" | "specified-fused-junction" | "partially-specified-stereochemistry";
 };
