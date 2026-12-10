@@ -49,7 +49,7 @@ import { presentValidatedSystematicName, reconcileSystematicName, selectEquivale
 import { localizeCompositionalExternalName } from "./compositional-external-localization";
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
-import { buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
+import { addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
 import { numberingDecision, numberingDecisionRationale, numberingDecisionSummary } from "./numbering-pedagogy";
@@ -692,6 +692,7 @@ export type IupacReasoningStep = {
   }[];
   unsaturationContributions?: UnsaturationNameContribution[];
   stereoDescriptors?: ReturnType<typeof getMainChainStereoDescriptors>;
+  tetrahedralStage?: boolean;
   parentSelectionEvidence?: ParentSelectionEvidence;
 };
 
@@ -6722,6 +6723,7 @@ export function buildIupacReasoningSteps(
     steps.push({
       number: "06",
       title: "Estereoquímica (E/Z o R/S)",
+      tetrahedralStage: tetrahedralDescriptors.length>0,
       explanation: `Se aplican las reglas CIP. ${descriptorDetails.join("; ")}.`,
       ...(stereoDescriptors.length
         ? { nameRole: "stereo" as const, stereoDescriptors, tetrahedralDescriptors } : {}),
@@ -9958,8 +9960,12 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const localSteps: PriorityReasoningStep[] = localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
       fragments: reasoningNameFragments[step.number], fragmentTargets: reasoningVisualReferences.fragments,
       componentIds: [], componentKind: undefined, source: "local" as const,
-      semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent":undefined }));
+      semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent"
+        :step.tetrahedralStage||step.nameRole==="stereo"?"stereo":undefined }));
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
+    if (!reasoningUnsupported) addTetrahedralStereoEvidence({ steps: localSteps, graph: molecule, language,
+      profile: structuralProfile, source: "local", numberedAtoms: activeAnalysis.numberedAtoms,
+      preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length)) });
     const source=localizedReasoningSteps.find(step=>step.nameRole==="substituent");
     const target=localSteps.find(step=>step.number===source?.number);
     const multiplicity=target?applyLocalDerivedMultiplicity({derivation:structuralEvidence,graph:molecule,step:target,
