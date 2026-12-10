@@ -81,6 +81,12 @@ for(const fixture of cases)test(`${fixture.id}: nested groups and CIP selections
       await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
       await page.waitForFunction(name=>document.querySelector(".iupac-dock-name")?.textContent?.trim()===name,
         language==="es"?fixture.spanishName:fixture.name,{timeout:20000});
+      if(fixture.id==="adrenaline"){
+        const why = panel.locator('li[data-reasoning-role="stereo"] details[data-reasoning-rationale]');
+        assert.equal(await why.count(),1);
+        if(!await why.evaluate(element=>element.open))await why.locator("summary").click();
+        assert.match(await why.innerText(),/P-92\.2\.1/);
+      }
       const text=await panel.innerText();
       if(fixture.id==="adrenaline"){
         assert.match(text,language==="en"?/P-41.*same hydroxy-compound class.*P-44\.1\.1.*ring carries 2.*attached carbon chain carries at most 1.*C1.*C2.*methylamino.*clockwise.*nitrogen outranks carbon/is

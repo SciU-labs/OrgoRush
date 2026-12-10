@@ -87,6 +87,8 @@ export type TetrahedralCipPriority = {
   /** Atom IDs in the selectable branch (the implicit hydrogen has no region). */
   branchAtomIds: number[];
   branchBondIds: [number, number][];
+  /** Atomic numbers for the first two CIP spheres, in descending order per sphere. */
+  sphereAtomicNumbers: [number, number[]];
   firstDifference?: { sphere: number; higherAtomicNumber: number; lowerAtomicNumber: number };
 };
 
@@ -302,7 +304,10 @@ export function inspectTetrahedralCipPriorities(
     const comparison = index < candidates.length - 1
       ? firstCipDifference(candidate.signature, candidates[index + 1].signature) : undefined;
     return { atomId: candidate.atomId, rank: index + 1, branchAtomIds: region.atomIds,
-      branchBondIds: region.bondIds, ...(comparison ? { firstDifference: comparison } : {}) };
+      branchBondIds: region.bondIds,
+      sphereAtomicNumbers: [candidate.signature.atomicNumber,
+        candidate.signature.children.map(child => child.atomicNumber).sort((a,b) => b-a)],
+      ...(comparison ? { firstDifference: comparison } : {}) };
   });
   // Ligands that rejoin through a ring do not have distinct atom-only regions.
   // Keep each selectable target local to its root bond in that case.

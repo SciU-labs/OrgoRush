@@ -17,6 +17,7 @@ import { completeNameAssemblyDecision, parentStemDecision, scopedNameAssemblyDec
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
+import { tetrahedralDecision } from "./tetrahedral-pedagogy.ts";
 import { deriveSteroidPedagogicalDecisions } from "./steroid-pedagogy-engine.ts";
 import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalCoverageDiagnostic, type PedagogicalDecision, type PedagogicalStepPlan } from "./pedagogical-decision-model.ts";
 import { adaptDecalinEvidence, adaptNaphthaleneEvidence } from "./fused-ring-pedagogy-adapters.ts";
@@ -39,7 +40,8 @@ export type PriorityReasoningStep = {
   source: "FULL" | "structural" | "local";
   advancedExplanation?: string;
   decisionIds?: string[];
-  semanticRole?: "parent" | "numbering" | "substituent-composition";
+  semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
+  tetrahedralDecisions?: PedagogicalDecision[];
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
@@ -1449,7 +1451,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   if (stereoComponents.length || getPotentialTetrahedralStereoCenterIds(graph).length)
     addStage({ title: language === "en" ? "Stereochemistry" : "Estereoquímica",
       explanation: language === "en" ? "CIP priorities and only specified configurations are shown."
-        : "Se muestran las prioridades CIP y únicamente las configuraciones especificadas.", components: stereoComponents });
+        : "Se muestran las prioridades CIP y únicamente las configuraciones especificadas.",
+      components: stereoComponents, semanticRole: "stereo" });
   const literalActiveName = (derivation.evidence?.language ?? parent?.language) === language
     && (input.activeName === undefined || input.activeName === derivation.name);
   const esterAlcohol=derivation.principalGroup==="ester" ? substituents.find(c=>c.parentId===suffix?.id) : undefined;
@@ -1464,7 +1467,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       +esterOrder : `Se combinan los localizadores y prefijos con la estructura principal${suffix?" y su sufijo característico":"; no se utiliza sufijo principal"} para obtener ${derivation.name}.`+esterOrder,
     components:[]});
   const steps = stages.map((stage, index) => makeStep({ ...stage, number: String(index + 1).padStart(2, "0"), derivation, language, graph }));
-  addTetrahedralStereoEvidence(steps, graph, derivation, language);
+  addTetrahedralStereoEvidence({ steps, graph, derivation, language, profile: input.profile, source: "FULL" });
   const construction=derivation.evidence?.construction;
   const hierarchical=construction==="acyclic-aryl-amine" || construction==="substituted-alkanamide"
     || construction==="aminoalkyl-benzenediol" || construction==="multifunctional-alcohol";
@@ -1623,20 +1626,27 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   return { name: derivation.name, steps: resultSteps };
 }
 
-function addTetrahedralStereoEvidence(steps: PriorityReasoningStep[], graph: GeneratedMolecule,
-  derivation: ValidatedNameDerivation, language: AppLanguage) {
+export function addTetrahedralStereoEvidence(input: {
+  steps: PriorityReasoningStep[]; graph: GeneratedMolecule; language: AppLanguage;
+  profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
+  derivation?: ValidatedNameDerivation; numberedAtoms?: ReadonlyMap<number, number>; preserveExplanation?: boolean;
+}) {
+  const { steps, graph, derivation, language, source } = input;
+  const normative = input.profile === "blue-book-2013";
+  if (!normative && source !== "FULL") return;
+  const components = derivation?.components ?? [];
   const en = language === "en";
   const assigned = new Map(getTetrahedralStereoCenters(graph).map(center => [center.atomId, center.configuration]));
   const centers = [...new Set([...getPotentialTetrahedralStereoCenterIds(graph), ...assigned.keys()])];
   if (!centers.length) return;
-  let step = steps.find(candidate => candidate.title === (en ? "Stereochemistry" : "Estereoquímica"));
-  if (!step) {
-    const number = String(steps.length + 1).padStart(2, "0");
-    step = { number, title: en ? "Stereochemistry" : "Estereoquímica", explanation: "",
-      fragmentTargets: {}, componentIds: [], source: "FULL" };
-    const construction = steps.findIndex(candidate => candidate.title === (en ? "Constructing the name" : "Construcción del nombre"));
-    steps.splice(construction < 0 ? steps.length : construction, 0, step);
-  }
+  const original = steps.find(candidate => candidate.semanticRole === "stereo" || candidate.componentKind === "stereo");
+  const number = original?.number ?? String(1+Math.max(0,...steps.map(candidate => Number(candidate.number)||0))).padStart(2,"0");
+  const step: PriorityReasoningStep = original ?? {
+    number, title: en ? "Stereochemistry" : "Estereoquímica", explanation: "",
+    fragmentTargets: {}, componentIds: [], source, semanticRole: "stereo",
+  };
+  const targets = { ...step.fragmentTargets };
+  const decisions: PedagogicalDecision[] = [];
   const elementNames: Record<number, [string, string]> = { 1: ["hydrogen", "hidrógeno"], 6: ["carbon", "carbono"],
     7: ["nitrogen", "nitrógeno"], 8: ["oxygen", "oxígeno"], 9: ["fluorine", "flúor"],
     16: ["sulfur", "azufre"], 17: ["chlorine", "cloro"], 35: ["bromine", "bromo"], 53: ["iodine", "yodo"] };
@@ -1645,54 +1655,62 @@ function addTetrahedralStereoEvidence(steps: PriorityReasoningStep[], graph: Gen
   for (const centerId of centers) {
     const evidence = inspectTetrahedralCipPriorities(graph, centerId);
     if (!evidence) continue;
-    const locant = derivation.components.flatMap(component => [
+    const locant = input.numberedAtoms?.get(centerId) ?? components.flatMap(component => [
       ...component.numbering, ...(component.internalNumbering ?? []),
     ]).find(([atomId]) => atomId === centerId)?.[1];
-    const inParent=derivation.components.find(component=>component.id==="parent")?.atomIds.includes(centerId)??false;
-    const containingSubstituent=derivation.components.find(component=>component.role==="substituent"
+    const inParent=components.find(component=>component.id==="parent")?.atomIds.includes(centerId)??false;
+    const containingSubstituent=components.find(component=>component.role==="substituent"
       &&component.parentId==="parent"&&component.atomIds.includes(centerId));
-    const namedSideChain=containingSubstituent&&derivation.components.find(component=>component.parentId===containingSubstituent.id
+    const namedSideChain=containingSubstituent&&components.find(component=>component.parentId===containingSubstituent.id
       &&component.role==="prefix"&&component.atomIds.length>=2
       &&component.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
-    const centerLabel = typeof locant === "number"
-      ? !inParent&&containingSubstituent?en?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,language):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,language):"lateral"} sustituyente`:`C${locant}`
-      : en ? `atom ${centerId}` : `átomo ${centerId}`;
+    const label=(lang:AppLanguage)=>typeof locant === "number"
+      ? !inParent&&containingSubstituent?lang==="en"?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"lateral"} sustituyente`:`C${locant}`
+      : lang==="en"?`Carbon atom ${centerId}`:`Átomo de carbono ${centerId}`;
+    const centerLabel = label(language);
     const configuration = assigned.get(centerId);
+    const verified = normative ? tetrahedralDecision({ graph, evidence, configuration,
+      center: { label: { en: label("en"), es: label("es") }, locant: typeof locant==="number"?locant:undefined,
+        numberingScope: containingSubstituent?.id ?? (inParent||input.numberedAtoms?.has(centerId)?"parent":undefined) },
+      ligandLabel: (ligand,lang) => describeCipLigand(graph,centerId,ligand,lang) }) : undefined;
+    if (!verified && source !== "FULL") continue;
+    if (verified) {
+      decisions.push(verified.decision);
+      explanations.push(verified.decision.explanation[language]);
+    }
+    const priorities = verified?.priorities ?? evidence.priorities;
     const configurationText=configuration
       ?en?`Under the CIP convention, at ${centerLabel}, if priority 4 (hydrogen) points away, the 1→2→3 order is ${configuration==="R"?"clockwise":"counterclockwise"}, giving ${configuration}. The molecular graph specifies ${configuration} at ${centerLabel}; the displayed 2D orientation alone does not assign the descriptor.`
         :`Según la convención CIP, en ${centerLabel}, si la prioridad 4 (hidrógeno) apunta hacia atrás, el recorrido 1→2→3 es ${configuration==="R"?"horario":"antihorario"} y corresponde a ${configuration}. El grafo molecular especifica ${configuration} en ${centerLabel}; la orientación 2D por sí sola no asigna el descriptor.`
       :en?`The molecular graph specifies no configuration at ${centerLabel}, so no R/S descriptor is added there.`
         :`El grafo molecular no especifica una configuración en ${centerLabel}; no se añade allí un descriptor R/S.`;
-    explanations.push(en
-      ? `${centerLabel} is stereogenic: its four ligands have distinct CIP priorities. ${configuration
-        ? configurationText : configurationText}`
-      : `${centerLabel} es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. ${configuration
-        ? configurationText : configurationText}`);
+    if (!verified) explanations.push(en
+      ? `${centerLabel} is stereogenic: its four ligands have distinct CIP priorities. ${configurationText}`
+      : `${centerLabel} es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. ${configurationText}`);
     fragments.push({ text: centerLabel, structuralReference: "stereogenic-center",
       label: en ? `Select stereogenic center ${centerLabel}` : `Seleccionar centro estereogénico ${centerLabel}`,
       kind: "stereo", semanticId: `stereo-center:${centerId}`, atomIds: [centerId], bondIds: [] });
     const centerFragment = fragments.at(-1)!;
     let fragmentId = reasoningFragmentId(step.number, centerFragment);
-    step.fragmentTargets[fragmentId] = { stepNumber: step.number, fragmentId, atomIds: [centerId], bondIds: [], locants: [] };
+    targets[fragmentId] = { stepNumber: step.number, fragmentId, atomIds: [centerId], bondIds: [], locants: [] };
 
-    // Without a specified tetrahedral configuration, CIP ranking does not
-    // contribute to an R/S descriptor. Keep the centre note and omit unused
-    // priority detail and controls.
-    if (!configuration) continue;
+    // Only show priority controls for an unspecified center if the ranking
+    // is backed by the bounded Rule 1a proof.
+    if (!configuration && !verified) continue;
 
-    const prioritySignature=JSON.stringify(evidence.priorities.map(priority=>[
+    const prioritySignature=JSON.stringify(priorities.map(priority=>[
       describeCipLigand(graph,centerId,priority,language),priority.firstDifference?.sphere??null,
       priority.firstDifference?.higherAtomicNumber??null,priority.firstDifference?.lowerAtomicNumber??null,
     ]));
     const previousCenter=repeatedPriorityEvidence.get(prioritySignature);
-    if(previousCenter)explanations.push(en
+    if(!verified && previousCenter)explanations.push(en
       ?`At ${centerLabel}, the ligand descriptions and CIP comparisons match those at ${previousCenter}.`
       :`En ${centerLabel}, las descripciones de los ligandos y las comparaciones CIP coinciden con las de ${previousCenter}.`);
     else repeatedPriorityEvidence.set(prioritySignature,centerLabel);
 
-    for (const priority of evidence.priorities) {
+    for (const priority of priorities) {
       const difference = priority.firstDifference;
-      const next=priority.rank<4?evidence.priorities.find(item=>item.rank===priority.rank+1):undefined;
+      const next=priority.rank<4?priorities.find(item=>item.rank===priority.rank+1):undefined;
       const branchDisplay=describeCipLigand(graph,centerId,priority,language);
       const comparedBranch=next?describeCipLigand(graph,centerId,next,language):undefined;
       let comparisonTarget=comparedBranch;
@@ -1711,7 +1729,7 @@ function addTetrahedralStereoEvidence(steps: PriorityReasoningStep[], graph: Gen
       const englishBranch=/^(?:hydroxyl|carboxyl) group|^aromatic ring/.test(branchDisplay)?`the ${branchDisplay}`:branchDisplay;
       const spanishBranch=branchDisplay.startsWith("grupo ")||branchDisplay.startsWith("anillo aromático")
         ?`al ${branchDisplay}`:branchDisplay==="hidrógeno"?"al hidrógeno":`a ${branchDisplay}`;
-      if(!previousCenter)explanations.push(en ? `Priority ${priority.rank} is ${englishBranch}.${reason}`
+      if(!verified && !previousCenter)explanations.push(en ? `Priority ${priority.rank} is ${englishBranch}.${reason}`
         : `La prioridad ${priority.rank} corresponde ${spanishBranch}.${reason}`);
       if (priority.atomId === null) continue;
       const branchLabel = en ? `Priority ${priority.rank} · ${branchDisplay}`
@@ -1722,26 +1740,40 @@ function addTetrahedralStereoEvidence(steps: PriorityReasoningStep[], graph: Gen
         bondIds: priority.branchBondIds };
       fragments.push(branch);
       fragmentId = reasoningFragmentId(step.number, branch);
-      step.fragmentTargets[fragmentId] = { stepNumber: step.number, fragmentId,
+      targets[fragmentId] = { stepNumber: step.number, fragmentId,
         atomIds: branch.atomIds ?? [], bondIds: branch.bondIds ?? [], locants: [] };
     }
   }
-  for (const component of derivation.components.filter(item => item.id.startsWith("stereo-"))) {
+  for (const component of components.filter(item => item.id.startsWith("stereo-"))) {
     const fragment: ReasoningNameFragment = { text: component.text,
       label: en ? `Select descriptor (${component.text})` : `Seleccionar descriptor (${component.text})`,
       kind: "stereo", semanticId: `stereo-descriptor:${component.id}`, start: component.start,
       language, atomIds: component.atomIds, bondIds: [] };
     fragments.push(fragment);
     const fragmentId = reasoningFragmentId(step.number, fragment);
-    step.fragmentTargets[fragmentId] = { stepNumber: step.number, fragmentId,
+    targets[fragmentId] = { stepNumber: step.number, fragmentId,
       atomIds: component.atomIds, bondIds: [], locants: component.numbering };
   }
-  step.explanation = explanations.join(" ");
-  step.fragments = fragments.length ? { ...fragments[0], additionalFragments: fragments.slice(1) } : undefined;
-  step.target = { stepNumber: step.number,
-    atomIds: [...new Set(fragments.flatMap(fragment => [...fragment.atomIds ?? []]))],
-    bondIds: [...new Map(fragments.flatMap(fragment => [...fragment.bondIds ?? []])
-      .map(([a,b]) => [`${Math.min(a,b)}:${Math.max(a,b)}`, [a,b] as [number,number]])).values()], locants: [] };
+  if (!fragments.length) return;
+  const retained = source!=="FULL" && step.fragments ? [step.fragments,...step.fragments.additionalFragments??[]] : [];
+  const parts = [...retained,...fragments];
+  step.explanation = [input.preserveExplanation ? step.explanation : "",...explanations].filter(Boolean).join(" ");
+  step.fragments = { ...parts[0]!, additionalFragments: parts.slice(1) };
+  step.fragmentTargets = targets;
+  step.target = unionTarget(step.number,[...(step.target?[step.target]:[]),
+    ...parts.flatMap(part => {
+      const target=targets[reasoningFragmentId(step.number,part)];
+      return target ? [target] : [];
+    })]);
+  if (decisions.length) {
+    step.semanticRole = "stereo";
+    step.tetrahedralDecisions = decisions;
+    step.decisionIds = [...step.decisionIds??[],...decisions.map(decision => decision.id)];
+    const references = [...new Set(decisions.flatMap(decision => decision.rule.split("; ")))];
+    step.advancedExplanation = [step.advancedExplanation,...decisions.map(decision=>decision.why?.[language]),
+      `IUPAC ${references.join("; ")}.`].filter(Boolean).join(" ");
+  }
+  if (!original) steps.push(step);
 }
 
 /** Retain additional chemical views available before reconciliation. Never
@@ -2298,6 +2330,7 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
   }
   if(input.graph)applied.push(...structuralDerivedMultiplicityDecisions(derivation,input.graph,steps,language,input.profile));
   if(composition?.citation)applied.push(composition.citation);
+  if(input.graph) addTetrahedralStereoEvidence({ steps, graph: input.graph, language, profile: input.profile, source: "structural" });
   return { name: derivation.name.text, steps, ...(applied.length?{pedagogicalDecisions:applied}:{}) };
 }
 
