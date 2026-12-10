@@ -11,6 +11,8 @@ const cases=[
     es:"2-(dietilamino)-N-(2,6-dimetilfenil)acetamida",fragments:{es:/dietilamino.*→.*dimetilfenil/i,en:/diethylamino.*→.*dimethylphenyl/i}},
   {id:"tnt",smiles:"Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]",en:"2-methyl-1,3,5-trinitrobenzene",
     es:"2-metil-1,3,5-trinitrobenceno",fragments:{es:/metil\s*→\s*nitro/i,en:/methyl\s*→\s*nitro/i}},
+  {id:"branched-amide",smiles:"CCC(C)C(N(CC)CC)C(=O)NCC",en:"2-(diethylamino)-N-ethyl-3-methylpentanamide",
+    es:"2-(dietilamino)-N-etil-3-metilpentanamida",fragments:{es:/dietilamino.*→.*etil.*→.*metil/i,en:/diethylamino.*→.*ethyl.*→.*methyl/i}},
   {id:"methoxy",smiles:"COc1ccc(C)cc1",en:"1-methoxy-4-methylbenzene",es:"1-metil-4-metoxibenceno",
     fragments:{es:/metil\s*→\s*metoxi/i,en:/methoxy\s*→\s*methyl/i}},
 ];
@@ -42,6 +44,24 @@ for(const [index,f] of cases.entries())test(`${f.id} uses the active language ci
       const stage=panel.locator('li').filter({has:page.locator(language==="es"?'strong:text-is("Orden alfabético")':'strong:text-is("Alphabetical order")')});
       await stage.waitFor();assert.equal(await stage.count(),1);
       assert.match(await stage.locator('.reasoning-name-fragment--alphabetical').innerText(),f.fragments[language]);
+      const why=stage.locator("details[data-reasoning-rationale]");
+      assert.equal(await why.count(),1,`${f.id}/${language}`);
+      if(!await why.evaluate(node=>node.open))await why.locator("summary").click();
+      const detail=await why.innerText();
+      const references=detail.match(/P-\d+(?:\.\d+)+/g)??[];
+      const expected=f.id==="lidocaine"?["P-14.5.2"]:["fluoxetine","branched-amide"].includes(f.id)?["P-14.5.1","P-14.5.2"]:
+        f.id==="tnt"?["P-14.5.1"]:["P-14.5.1","P-63.2.2.2"];
+      if(f.id!=="methoxy")assert.equal(await panel.locator("details[data-reasoning-rationale]").filter({hasText:"P-14.2.1"}).count(),1);
+      assert.deepEqual(references.sort(),expected.sort(),detail);
+      if(f.id==="fluoxetine"){
+        assert.match(detail,language==="es"?/conservando tri-.*f antes que m.*m antes que t/s:/retaining internal tri-.*m precedes p.*p precedes t/s);
+      }else if(f.id==="branched-amide"){
+        assert.match(detail,language==="es"?/conservando di-.*d antes que e.*e antes que m/s:/retaining internal di-.*d precedes e.*e precedes m/s);
+      }else if(f.id==="lidocaine"){
+        assert.equal((detail.match(language==="es"?/conservando di-/g:/retaining internal di-/g)??[]).length,2);
+      }else if(f.id==="tnt"){
+        assert.match(detail,language==="es"?/externo tri- cuenta 3 grupos completos y se excluye/:/External tri- counts 3 complete groups and is excluded/);
+      }else assert.match(detail,language==="es"?/i antes que o/:/o precedes y/);
       assert.equal(await panel.getAttribute('data-derivation-support'),"FULL");
       assert.ok(await panel.locator('[data-name-fragment]').count()>0,"existing visual controls remain available");
     }

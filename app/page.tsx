@@ -230,6 +230,7 @@ import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, pa
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
 import { buildReasoningNameLinkParts } from "./reasoning-name-links";
 import { describeAlphabeticalOrder, type AlphabeticalOrderPresentation } from "./reasoning-alphabetical-order";
+import { applyCitationOrder, localCitationPeers } from "./citation-order-pedagogy";
 import { activateReasoningReference, cancelReasoningHover, scheduleReasoningHover, scrollToReasoningStep } from "./reasoning-name-navigation";
 import { buildReasoningVisualReferences, reasoningFragmentId, type ReasoningVisualTarget } from "./reasoning-visual-targets";
 import { functionalizedBranchFragments } from "./reasoning-functionalized-substituents";
@@ -9961,8 +9962,14 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
     const source=localizedReasoningSteps.find(step=>step.nameRole==="substituent");
     const target=localSteps.find(step=>step.number===source?.number);
-    if(target)applyLocalDerivedMultiplicity({derivation:structuralEvidence,graph:molecule,step:target,
-      substituents:activeAnalysis.substituents,numberedAtoms:activeAnalysis.numberedAtoms,language,profile:structuralProfile});
+    const multiplicity=target?applyLocalDerivedMultiplicity({derivation:structuralEvidence,graph:molecule,step:target,
+      substituents:activeAnalysis.substituents,numberedAtoms:activeAnalysis.numberedAtoms,language,profile:structuralProfile}):[];
+    const order=localSteps.find(step=>step.alphabeticalOrder);
+    if(order?.alphabeticalOrder && structuralProfile==="blue-book-2013"){
+      const peers=localCitationPeers(order.alphabeticalOrder.groups,molecule,activeAnalysis.numberedAtoms,activeAnalysis.substituents);
+      applyCitationOrder(order,peers,{graph:molecule,name:activeChemicalName,scope:"parent",anchors:activeAnalysis.mainChain,
+        profile:structuralProfile,multiplicity},language,localSteps);
+    }
   }
   const localRole = localInitialDecision?.kind === "functional-priority" ? "function" : localInitialDecision?.family === "local-alkoxy-prefix" ? "prefix-function" : "parent";
   if (localInitialDecision) {

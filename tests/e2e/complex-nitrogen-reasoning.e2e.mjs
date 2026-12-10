@@ -221,16 +221,20 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
           });
           assert.ok(targetIdentity.fragmentId&&targetIdentity.stepId&&targetIdentity.stepKey,semantic+" has a stable fragment and stage identity");
           // Locator.click re-resolves after React replaces controls during a
-          // representation change. Wait for the overlay for this exact step,
-          // then read its graph evidence from the live molecular stage.
+          // representation change. Read the evidence in the same browser
+          // evaluation that observes the selected control and its overlay.
           await control.click();
-          await page.waitForFunction(({fragmentId,stepId,stepKey})=>{
+          const snapshot=await page.waitForFunction(({fragmentId,stepId,stepKey})=>{
             const panel=document.querySelector("#iupac-reasoning-content");
             const stage=document.querySelector(".molecule-stage");
             const selector='[data-name-fragment="'+CSS.escape(fragmentId)+'"][aria-pressed="true"]';
             const selected=panel?.querySelector(selector),overlay=stage?.querySelector(".reasoning-visual-overlay");
-            return Boolean(selected&&selected.closest("li")?.id===stepId&&overlay
-              &&overlay.getAttribute("data-reasoning-step")===stepKey);
+            if(!selected||selected.closest("li")?.id!==stepId||!overlay
+              ||overlay.getAttribute("data-reasoning-step")!==stepKey)return false;
+            return {
+              atoms:[...overlay.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
+              bonds:[...overlay.querySelectorAll("[data-reasoning-bond]")].map(n=>n.dataset.reasoningBond.split(":").map(Number).sort((a,b)=>a-b).join(":")).sort(),
+            };
           },targetIdentity,{timeout:4000}).catch(async error=>{
             throw Error("No active overlay for "+semantic+"; live controls="
               +await control.count()
@@ -239,10 +243,8 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
               +"; ready="+await panel.getAttribute("data-reasoning-visual-ready")
               +"; button="+JSON.stringify(await control.evaluate(el=>({disabled:el.disabled,label:el.getAttribute("aria-label"),fragment:el.getAttribute("data-name-fragment"),step:el.closest("li")?.id}))),{cause:error});
           });
-          const actual=await stage.locator(".reasoning-visual-overlay").evaluate(el=>({
-            atoms:[...el.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b),
-            bonds:[...el.querySelectorAll("[data-reasoning-bond]")].map(n=>n.dataset.reasoningBond.split(":").map(Number).sort((a,b)=>a-b).join(":")).sort(),
-          }));
+          const actual=await snapshot.jsonValue();
+          await snapshot.dispose();
           assert.deepEqual(actual.atoms,[...atoms].sort((a,b)=>a-b),semantic);
           const bonds=graph.bonds.filter(([a,b])=>atoms.includes(a)&&atoms.includes(b)).concat(extra);
           assert.deepEqual(actual.bonds,[...new Set(bonds.map(([a,b])=>bondKey(a,b)))].sort(),semantic);
