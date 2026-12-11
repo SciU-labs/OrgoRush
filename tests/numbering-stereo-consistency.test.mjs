@@ -67,7 +67,11 @@ for (const [smiles,criteria,tie] of [
     assert.deepEqual(numbered.numberingCriterionComparisons.map(c=>[c.criterion,c.comparison]),criteria);
     assert.equal(numbered.orientationTie,tie);
     if(tie)assert.match(numbered.explanation,language==="en"?/reversal preserves bonds/:/inversión conserva enlaces/);
-    if(criteria.at(-1)[0]==="prefix-citation")assert.match(numbered.explanation,language==="en"?/citation.*ethyl/is:/cita.*etil/is);
+    if(criteria.at(-1)[0]==="prefix-citation") {
+      assert.match(numbered.explanation,language==="en"?/citation.*ethyl/is:/cita.*etil/is);
+      assert.doesNotMatch(steps.find(s=>s.nameRole==="substituent").explanation,
+        /both directions are equivalent|ambos sentidos de numeración son equivalentes/i);
+    }
     if(smiles==="CCC(O)CCCl"){
       assert.doesNotMatch(steps.find(s=>s.nameRole==="substituent").explanation,/principal group.*(?:decide|fix)|función principal.*(?:fija|decid)/i);
       assert.doesNotMatch(numbered.explanation,/orientations are equivalent|orientaciones son equivalentes/);

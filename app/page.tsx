@@ -6746,6 +6746,8 @@ export function buildIupacReasoningSteps(
         : "Al no haber una función de sufijo, los grupos citados como prefijos guían la numeración del anillo."
       : numberingCriterionComparisons.find(item=>item.comparison!==0)?.criterion==="principal-function"
       ? "Se usan los localizadores de la orientación que decidió la función principal."
+      : orientationTie === "equivalent"
+      ? "Ambos sentidos de numeración son equivalentes y dan los mismos localizadores a estos grupos."
       : "Los prefijos se incorporan con los localizadores de la orientación seleccionada.";
     steps.push({
       number: "04",
@@ -7059,6 +7061,7 @@ export function buildEnglishReasoningSteps(
   const substituentLocantsTie = analysis.family === "acyclic" && !primaryLabel
     && !multipleBonds.length && substituentLocants.length > 0
     && compareNumberLists(substituentLocants, reverseAtomLocants(substituentLocants, analysis.mainChain.length)) === 0;
+  const equivalentNumbering = steps.some(step => step.nameRole === "numbering" && step.orientationTie === "equivalent");
 
   return steps.map((step) => {
     let explanation: string;
@@ -7197,7 +7200,7 @@ export function buildEnglishReasoningSteps(
       explanation = unsaturatedSubstituentIdentityReasoning(molecule, analysis, "en");
     } else if (step.number === "04") {
       explanation = substituentList
-        ? `Substituent names and locants follow the selected parent numbering: ${substituentList}. Multiplicative prefixes such as di-, tri-, and tetra- are used when the same substituent occurs more than once.`
+        ? `Substituent names and locants follow the selected parent numbering: ${substituentList}.${equivalentNumbering ? " Both directions are equivalent and give these groups the same locants." : ""} Multiplicative prefixes such as di-, tri-, and tetra- are used when the same substituent occurs more than once.`
         : "No carbon substituents need to be added to the parent name.";
     } else if (alphabeticalOrder) {
       alphabeticalOrder = alphabeticalReasoningPresentation(alphabeticalOrder.groups.map(group => ({
