@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { createServer } from "vite";
+import { createServer, preview } from "vite";
 import { chromium } from "playwright";
+import { readFile } from "node:fs/promises";
 
 let server, browser, origin;
 before(async () => {
-  server = await createServer({ configFile: "vite.pages.config.ts", server: { host: "127.0.0.1", port: 0 } });
-  await server.listen();
+  const host = { host: "127.0.0.1", port: 0 };
+  if (process.env.ORGORUSH_BUILT_PAGES) server = await preview({ configFile: "vite.pages.config.ts", preview: host });
+  else {
+    server = await createServer({ configFile: "vite.pages.config.ts", server: host });
+    await server.listen();
+  }
   origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ headless: true, executablePath: process.env.ORGORUSH_CHROMIUM_EXECUTABLE });
 });
@@ -25,6 +30,15 @@ test("stereochemical indicators follow independent display preferences", async (
     await page.locator('#smiles-interop-panel button[type="submit"]').click();
     await page.locator('[aria-controls="smiles-interop-panel"]').click();
     const selector = page.locator("#semi-developed-stereo-display");
+    const exportSmiles = async () => {
+      await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      const pending = page.waitForEvent("download");
+      await page.locator(".smiles-interop-actions > button").click();
+      const result = (await readFile(await (await pending).path(), "utf8")).trim();
+      await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      return result;
+    };
+    const originalSmiles = await exportSmiles();
     for (const language of ["es", "en"]) {
       await page.getByRole("button", { name: language === "es" ? "Español" : "English", exact: true }).click();
       const name = await page.locator(".iupac-dock-name").innerText();
@@ -40,8 +54,15 @@ test("stereochemical indicators follow independent display preferences", async (
         assert.equal((await ezMarkers.count()) > 0, ez, `E/Z ${value} view ${view}`);
         assert.equal(await page.locator(".iupac-dock-name").innerText(), name);
       }
+      assert.equal(await exportSmiles(), originalSmiles);
       }
     }
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await selector.selectOption("ez");
+    await page.locator(".settings-close").click();
+    await page.reload();
+    await page.getByRole("button", { name: "Open settings" }).click();
+    assert.equal(await selector.inputValue(), "ez");
   } finally {
     await page.close();
   }
