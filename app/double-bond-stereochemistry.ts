@@ -491,6 +491,99 @@ function componentAfterCut(
   return seen;
 }
 
+function rootedLigand(molecule: ReadonlyStereoMolecule, root: number, center: number) {
+  const ids = componentAfterCut(molecule, root, root, center);
+  return {
+    atoms: molecule.atoms.filter(atom => ids.has(atom.id)),
+    bonds: molecule.bonds.filter(([a,b]) => ids.has(a) && ids.has(b)),
+  };
+}
+
+export type DoubleBondLigandEvidence = {
+  atomId: number | null;
+  branchAtomIds: number[];
+  branchBondIds: [number, number][];
+  spheres: [number, number[]];
+  duplicatesInSecondSphere: boolean;
+};
+
+export type DoubleBondEndpointEvidence = {
+  atomId: number;
+  ligands: [DoubleBondLigandEvidence, DoubleBondLigandEvidence];
+  equivalent: boolean;
+  comparison?: { higher: 0 | 1; sphere: 1 | 2; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
+};
+
+export type DoubleBondUnitEvidence = {
+  atomIds: [number, number];
+  ends: [DoubleBondEndpointEvidence, DoubleBondEndpointEvidence];
+  state: "specified" | "unspecified" | "nonstereogenic" | "limited";
+  configuration: StereoConfiguration | null;
+  configurationSpecified: boolean;
+  relationship: "same" | "opposite" | null;
+};
+
+/** Assignment comes from the existing inspection. Import or editing must
+ * explicitly mark the bond before its geometry becomes stereochemical evidence. */
+export function inspectDoubleBondUnit(
+  molecule: ReadonlyStereoMolecule, a: number, b: number,
+): DoubleBondUnitEvidence | undefined {
+  const bond = findBond(molecule, a, b);
+  if (!bond || bondOrder(bond) !== 2 || a === b || isAromaticBond(molecule,a,b)
+    || molecule.rings?.some(ring => ring.atomIds.includes(a) || ring.atomIds.includes(b))) return;
+  const validEnd = (center: number, other: number) =>
+    atomElement(molecule,center) === "C" && !molecule.atoms.find(atom => atom.id === center)?.charge
+    && atomBonds(molecule,center).every(edge => (edge[0] === other || edge[1] === other) || bondOrder(edge) === 1);
+  if (!validEnd(a,b) || !validEnd(b,a) || !isAcyclicBond(molecule,a,b)) return;
+
+  const inspection = inspectDoubleBondStereochemistry(molecule,a,b);
+  const end = (center: number, other: number, index: 0 | 1): DoubleBondEndpointEvidence | undefined => {
+    const candidates = attachedSubstituents(molecule,center,other);
+    if (candidates.length !== 2) return;
+    const ligand = ({atomId,signature}: AttachedSubstituent): DoubleBondLigandEvidence => {
+      const region = atomId === null ? {atomIds: [], bondIds: []} : branchRegion(molecule,center,atomId);
+      return { atomId, branchAtomIds: region.atomIds, branchBondIds: region.bondIds,
+        spheres: [signature.atomicNumber,signature.children.map(child => child.atomicNumber)],
+        duplicatesInSecondSphere: atomId !== null && atomBonds(molecule,atomId).some(edge => bondOrder(edge) > 1) };
+    };
+    const [left,right] = [ligand(candidates[0]!),ligand(candidates[1]!)];
+    if (left.branchAtomIds.some(id => right.branchAtomIds.includes(id))) return;
+    let equivalent = left.atomId === null && right.atomId === null;
+    if (left.atomId !== null && right.atomId !== null
+      && compareCipSignatures(candidates[0]!.signature,candidates[1]!.signature) === 0) {
+      const x = rootedLigand(molecule,left.atomId,center), y = rootedLigand(molecule,right.atomId,center);
+      // The rooted identity verifier is constitutional. Configured branches
+      // require stereo-aware identity before equivalence can be asserted.
+      equivalent = ![x,y].some(branch => branch.atoms.some(atom => atom.tetrahedralParity)
+        || branch.bonds.some(edge => edge[3])) && legacyGraphsIdentical(x,y,new Map([[left.atomId,right.atomId]]));
+    }
+    const value: DoubleBondEndpointEvidence = {atomId:center,ligands:[left,right],equivalent};
+    if (equivalent) return value;
+    const [x,nextX] = left.spheres, [y,nextY] = right.spheres;
+    const sphere = x !== y ? 1 : 2;
+    if (sphere === 2 && [left,right].some(item => item.atomId !== null &&
+      (molecule.rings?.some(ring => ring.kind === "aromatic" && ring.atomIds.includes(item.atomId!))
+      || atomBonds(molecule,item.atomId).some(([u,v]) =>
+        molecule.atoms.some(atom => (atom.id === u || atom.id === v) && atom.charge))))) return value;
+    const position = sphere === 1 ? 0 : nextX.findIndex((n,i) => n !== nextY[i]);
+    const first = sphere === 1 ? x : nextX[position], second = sphere === 1 ? y : nextY[position];
+    if (position < 0 || !first || !second || first === second) return value;
+    const higher = first > second ? 0 : 1;
+    if (inspection.stereogenic && value.ligands[higher].atomId !== inspection.priorityAtomIds[index]) return value;
+    return {...value,comparison:{higher,sphere,position,higherAtomicNumber:Math.max(first,second),
+      lowerAtomicNumber:Math.min(first,second)}};
+  };
+  const left = end(a,b,0), right = end(b,a,1);
+  if (!left || !right) return;
+  const configurationSpecified = bond[3] === true;
+  const configuration = inspection.stereogenic && configurationSpecified ? inspection.configuration : null;
+  const state = left.equivalent || right.equivalent ? "nonstereogenic"
+    : left.comparison && right.comparison && inspection.stereogenic && (!configurationSpecified || configuration)
+      ? configuration ? "specified" : "unspecified" : "limited";
+  return {atomIds:[a,b],ends:[left,right],state,configuration,configurationSpecified,
+    relationship:state === "specified" ? configuration === "Z" ? "same" : "opposite" : null};
+}
+
 function isAcyclicBond(
   molecule: ReadonlyStereoMolecule,
   leftAtomId: number,
@@ -671,17 +764,10 @@ export function setCisTransGeometry<T extends StereoMolecule>(
   };
   const leftGroups = attachedSubstituents(molecule, left, right);
   const rightGroups = attachedSubstituents(molecule, right, left);
-  const branch = (id: number, parent: number) => {
-    const ids = componentAfterCut(molecule, id, id, parent);
-    return {
-      atoms: molecule.atoms.filter(atom => ids.has(atom.id)),
-      bonds: molecule.bonds.filter(([a, b]) => ids.has(a) && ids.has(b)),
-    };
-  };
   const matches = (a: AttachedSubstituent, b: AttachedSubstituent) => {
     if (a.atomId === null || b.atomId === null) return a.atomId === b.atomId;
     if (compareCipSignatures(a.signature, b.signature) !== 0) return false;
-    return legacyGraphsIdentical(branch(a.atomId, left), branch(b.atomId, right),
+    return legacyGraphsIdentical(rootedLigand(molecule,a.atomId,left), rootedLigand(molecule,b.atomId,right),
       new Map([[a.atomId, b.atomId]]));
   };
   // Conventional disubstituted alkenes use the two hydrogens, even when the
