@@ -13,12 +13,17 @@ before(async()=>{
 },{timeout:90000});
 after(async()=>{await browser?.close();await server?.close();});
 
-async function importStructure(page,smiles){
+async function importStructure(page,smiles,externalName){
   await page.addInitScript(()=>localStorage.setItem("hydrocarbonLab.guidedTour.v1","skipped"));
   await page.route("**/*",route=>{
     const url=new URL(route.request().url());
-    return url.origin===origin&&!url.pathname.startsWith("/api/")?route.continue()
-      :route.fulfill({json:{},headers:{"access-control-allow-origin":"*"}});
+    if(url.origin===origin&&!url.pathname.startsWith("/api/"))return route.continue();
+    const cid=900005;
+    const json=externalName && url.hostname==="pubchem.ncbi.nlm.nih.gov"
+      ? url.pathname.includes("/property/") ? {PropertyTable:{Properties:[{CID:cid,IUPACName:externalName,IsomericSMILES:smiles,CanonicalSMILES:smiles}]}}
+        : url.pathname.includes("/description/") ? {InformationList:{Information:[{Title:externalName}]}} : {IdentifierList:{CID:[cid]}}
+      : {};
+    return route.fulfill({json,headers:{"access-control-allow-origin":"*"}});
   });
   await page.goto(origin+"/OrgoRush/es/",{waitUntil:"domcontentloaded",timeout:90000});
   const toggle=page.locator('[aria-controls="smiles-interop-panel"]');
@@ -106,3 +111,84 @@ test(`the decisive numbering comparison stays complete in both languages: ${smil
     }
   }finally{await page.close();}
 },{timeout:150000});
+
+test("an unspecified alkene retains its bond and hydrogen evidence in both languages",async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  try{
+    const panel=await importStructure(page,"CC=CC");
+    for(const language of ["es","en"]){
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      const stereo=panel.locator('li[data-reasoning-role="stereo"]');
+      assert.equal(await stereo.count(),1);
+      assert.match(await stereo.locator("p").first().innerText(),language==="es"?/sin especificar/:/configuration is unspecified/);
+      const rationale=stereo.locator("details[data-reasoning-rationale]");
+      if(!await rationale.evaluate(element=>element.open))await rationale.locator("summary").click();
+      assert.match(await rationale.innerText(),/P-91\.2\.1\.2\.1/);
+      assert.equal(await stereo.locator('[data-name-fragment="stereo:ez:2"]').count(),0);
+      assert.equal(await stereo.locator('[data-name-fragment$=":priority2"]').count(),0);
+      for(const view of [0,2]){
+        await page.locator(".view-mode-switch button").nth(view).click();
+        await page.locator(view===0?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
+        assert.deepEqual(await overlayFor(stereo.locator('[data-name-fragment="stereo:ez:2:3:bond"]')),{atoms:[2,3],bonds:["2:3"]});
+      }
+    }
+  }finally{await page.close();}
+},{timeout:180000});
+
+test("Z-before-E numbering keeps each descriptor and its priority ligands on the correct atoms",async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  try{
+    const panel=await importStructure(page,"CC/C=C/C=C\\CC");
+    for(const language of ["es","en"]){
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      const name=language==="es"?"(3Z,5E)-octa-3,5-dieno":"(3Z,5E)-octa-3,5-diene";
+      await page.waitForFunction(expected=>document.querySelector(".iupac-dock-name")?.textContent?.trim()===expected,name);
+      const numbering=panel.locator('li[data-reasoning-role="numbering"]');
+      const rationale=numbering.locator("details[data-reasoning-rationale]");
+      if(!await rationale.evaluate(element=>element.open))await rationale.locator("summary").click();
+      assert.match(await rationale.innerText(),/P-14\.4\(j\)/);
+      const stereo=panel.locator('li[data-reasoning-role="stereo"]');
+      assert.equal(await stereo.count(),1);
+      assert.match(await stereo.locator("p").first().innerText(),language==="es"?/del mismo lado.*lados opuestos/s:/same side.*opposite sides/s);
+      for(const view of [0,2]){
+        await page.locator(".view-mode-switch button").nth(view).click();
+        await page.locator(view===0?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
+        for(const [id,atoms,bonds] of [
+          ["stereo:ez:3",[5,6],["5:6"]],
+          ["stereo:ez:5",[3,4],["3:4"]],
+          ["stereo:ez:5:locant",[4],[]],
+          ["stereo:ez:5:6:end:6",[6],[]],
+          ["stereo:ez:3:C3:priority1",[7,8],["6:7","7:8"]],
+          ["stereo:ez:3:C4:priority1",[1,2,3,4],["1:2","2:3","3:4","4:5"]],
+        ]) assert.deepEqual(await overlayFor(stereo.locator('[data-name-fragment="'+id+'"]')),{atoms,bonds},id);
+      }
+    }
+  }finally{await page.close();}
+},{timeout:180000});
+
+test("FULL E/Z reasoning uses the reconciled bond and its actual written descriptor",async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  try{
+    const smiles="c1ccccc1/C=C/c1ccccc1", externalName="(E)-1,2-diphenylethene";
+    const panel=await importStructure(page,smiles,externalName);
+    for(const language of ["es","en"]){
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      const name=language==="es"?"(E)-1,2-difenileteno":externalName;
+      await page.waitForFunction(expected=>{
+        const panel=document.querySelector("#iupac-reasoning-content");
+        return panel?.dataset.derivationSupport==="FULL" && document.querySelector(".iupac-dock-name")?.textContent?.trim()===expected;
+      },name);
+      const stereo=panel.locator('li[data-reasoning-role="stereo"]');
+      const rationale=stereo.locator("details[data-reasoning-rationale]");
+      if(!await rationale.evaluate(element=>element.open))await rationale.locator("summary").click();
+      assert.match(await rationale.innerText(),/P-92\.4\.1/);
+      for(const view of [0,2]){
+        await page.locator(".view-mode-switch button").nth(view).click();
+        await page.locator(view===0?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
+        const fragment=stereo.locator('[data-name-fragment="stereo:ez:1"]');
+        assert.equal((await fragment.innerText()).trim(),"E");
+        assert.deepEqual(await overlayFor(fragment),{atoms:[7,8],bonds:["7:8"]});
+      }
+    }
+  }finally{await page.close();}
+},{timeout:180000});

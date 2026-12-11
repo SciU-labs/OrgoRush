@@ -383,11 +383,13 @@ function parseNameStereo(name: string): ParsedNameStereo {
   const geometric: ParsedNameStereo["geometric"] = [];
   const geometricPrefix = /^\(((?:\d+[EZ])(?:,\d+[EZ])*|[EZ])\)-/.exec(baseName);
   if (geometricPrefix) {
-    const tokenStart = baseToOriginal[0] ?? 0;
-    const tokenEnd = (baseToOriginal[geometricPrefix[0].length - 1] ?? (geometricPrefix[0].length - 1)) + 1;
+    let offset = 1;
     for (const item of geometricPrefix[1].split(",")) {
       const descriptor = /^(\d+)?([EZ])$/.exec(item)!;
+      const tokenStart = baseToOriginal[offset]!;
+      const tokenEnd = baseToOriginal[offset + item.length - 1]! + 1;
       geometric.push({ ...(descriptor[1] ? { locant: Number(descriptor[1]) } : {}), configuration: descriptor[2] as "E" | "Z", tokenStart, tokenEnd });
+      offset += item.length + 1;
     }
     baseName = baseName.slice(geometricPrefix[0].length);
     baseToOriginal.splice(0, geometricPrefix[0].length);
@@ -469,7 +471,7 @@ function reconcile(actual: GeneratedMolecule, name: string): ValidatedNameDeriva
   for (let index = 0; index < resolvedGeometric.length; index++) {
     const descriptor = resolvedGeometric[index]!;
     const sourceToken = parsed.geometric[index]!;
-    const start = sourceToken.tokenStart, end = sourceToken.tokenEnd - 1;
+    const start = sourceToken.tokenStart, end = sourceToken.tokenEnd;
     components.push({ id: `geometry-${descriptor.locant}`, role: "unsaturation", text: name.slice(start, end), start, end,
       parentId: "parent", atomIds: descriptor.atomIds, bondIds: [[descriptor.atomIds[0], descriptor.atomIds[1]]],
       numbering: [[descriptor.atomIds[0], descriptor.locant]], locant: descriptor.locant,

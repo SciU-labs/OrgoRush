@@ -49,11 +49,11 @@ import { presentValidatedSystematicName, reconcileSystematicName, selectEquivale
 import { localizeCompositionalExternalName } from "./compositional-external-localization";
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
-import { addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
+import { addDoubleBondEvidence, addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
-import { compareTetrahedralNumbering, numberingDecision, numberingDecisionRationale, numberingDecisionSummary,
-  prefixCitationExplanation, tetrahedralNumberingDecision, type TetrahedralNumberingEvidence } from "./numbering-pedagogy";
+import { compareGeometricNumbering, compareTetrahedralNumbering, geometricNumberingDecision, numberingDecision, numberingDecisionRationale, numberingDecisionSummary,
+  prefixCitationExplanation, tetrahedralNumberingDecision, type GeometricNumberingEvidence, type TetrahedralNumberingEvidence } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -651,6 +651,7 @@ type Analysis = {
   substituents: NamedSubstituent[];
   numberedAtoms: Map<number, number>;
   tetrahedralNumbering?: TetrahedralNumberingEvidence;
+  geometricNumbering?: GeometricNumberingEvidence;
   doubleBondLocants: number[];
   tripleBondLocants: number[];
   functionalGroups: FunctionalGroup[];
@@ -697,6 +698,7 @@ export type IupacReasoningStep = {
   }[];
   orientationTie?: "equivalent" | "unresolved";
   tetrahedralNumberingDecision?: PedagogicalDecision;
+  geometricNumberingDecision?: PedagogicalDecision;
   unsaturationContributions?: UnsaturationNameContribution[];
   stereoDescriptors?: ReturnType<typeof getMainChainStereoDescriptors>;
   tetrahedralStage?: boolean;
@@ -2047,7 +2049,8 @@ function selectParentCandidateWithTrace<T extends AuditableChainCandidate>(
   candidates: T[],
   convention: ParentSelectionConvention,
   molecule: Molecule,
-): { chosen: T; tetrahedralNumbering?: TetrahedralNumberingEvidence; trace: { profile: "blue-book-2013" | "iupac-1979-legacy"; evaluatedCandidateCount: number;
+): { chosen: T; tetrahedralNumbering?: TetrahedralNumberingEvidence; geometricNumbering?: GeometricNumberingEvidence;
+  trace: { profile: "blue-book-2013" | "iupac-1979-legacy"; evaluatedCandidateCount: number;
   candidates: { atomIds: number[]; bondIds: [number, number][]; selected: boolean;
     decisiveCriterion?: string; ruleReference?: string }[] } } {
   const frameworks = new Map<string, T[]>();
@@ -2065,11 +2068,22 @@ function selectParentCandidateWithTrace<T extends AuditableChainCandidate>(
     ? getTetrahedralStereoCenters(molecule) : [];
   const completeStereo=centers.length>1 && centers.length===getPotentialTetrahedralStereoCenterIds(molecule).length;
   const stereoNumbering=new Map<T,TetrahedralNumberingEvidence>();
+  const geometricNumbering = new Map<T,GeometricNumberingEvidence>();
+  const completeGeometricScope = convention === "blue-book-2013" && !molecule.rings?.length
+    && !molecule.atoms.some(atom=>atom.charge || atom.tetrahedralParity)
+    && molecule.bonds.filter(bond=>bond[3]).length>=2 && !getPotentialTetrahedralStereoCenterIds(molecule).length;
   const numbered = [...frameworks.values()].map(variants=>{
     const first=numberParent(variants,numberingCriteria);
-    if(!completeStereo||variants.length!==2)return first;
+    if((!completeStereo && !completeGeometricScope)||variants.length!==2)return first;
     const other=variants.find(candidate=>candidate!==first)!;
     if(compareNumberings(numberingCriteria(first),numberingCriteria(other))!==0)return first;
+    if (completeGeometricScope) {
+      const geometric = compareGeometricNumbering(molecule,first.path,other.path);
+      if (!geometric) return first;
+      const selected = geometric.comparison < 0 ? first : other;
+      geometricNumbering.set(selected,geometric.evidence);
+      return selected;
+    }
     const stereo=compareTetrahedralNumbering(first.path,other.path,centers);
     if(!stereo)return first;
     const selected=stereo.comparison<0?first:other;
@@ -2087,7 +2101,7 @@ function selectParentCandidateWithTrace<T extends AuditableChainCandidate>(
     return { atomIds: [...candidate.path], bondIds, selected: index === 0,
       ...(comparison ? { decisiveCriterion: comparison.criterion, ...(comparison.ruleReference ? { ruleReference: comparison.ruleReference } : {}) } : {}) };
   });
-  return { chosen, tetrahedralNumbering: stereoNumbering.get(chosen),
+  return { chosen, tetrahedralNumbering: stereoNumbering.get(chosen), geometricNumbering:geometricNumbering.get(chosen),
     trace: { profile: convention, evaluatedCandidateCount: numbered.length, candidates: traceCandidates } };
 }
 
@@ -2762,7 +2776,7 @@ function analyzeHydrocarbonMolecule(
     };
   });
 
-  const {chosen,tetrahedralNumbering} = selectParentCandidateWithTrace(candidates, convention, molecule);
+  const {chosen,tetrahedralNumbering,geometricNumbering} = selectParentCandidateWithTrace(candidates, convention, molecule);
   const parentAtoms = new Set(chosen.path);
   const multipleAttachment = methylideneAttachments && molecule.bonds.some(([a, b, order = 1]) =>
     order > 1 && parentAtoms.has(a) !== parentAtoms.has(b));
@@ -2788,6 +2802,7 @@ function analyzeHydrocarbonMolecule(
     substituents: chosen.substituents,
     numberedAtoms,
     tetrahedralNumbering,
+    geometricNumbering,
     doubleBondLocants: chosen.doubleBondLocants,
     tripleBondLocants: chosen.tripleBondLocants,
     functionalGroups: [],
@@ -4753,6 +4768,7 @@ function analyzeFunctionalAcyclic(
     primaryFunctionalLabel: primaryKind ? functionalGroupLabels[primaryKind] : undefined,
     parentSelectionTrace: parentSelection.trace,
     tetrahedralNumbering: parentSelection.tetrahedralNumbering,
+    geometricNumbering: parentSelection.geometricNumbering,
   };
 }
 
@@ -6560,6 +6576,7 @@ export function buildIupacReasoningSteps(
 
   let orientationTie: IupacReasoningStep["orientationTie"];
   let stereoOrientation: PedagogicalDecision | undefined;
+  let geometricOrientation: PedagogicalDecision | undefined;
   let primaryNumberingComparison: IupacReasoningStep["numberingComparison"];
   const numberingCriterionComparisons: NonNullable<IupacReasoningStep["numberingCriterionComparisons"]> = [];
   if (primaryKind || hasMultipleBonds || analysis.substituents.length) {
@@ -6701,6 +6718,9 @@ export function buildIupacReasoningSteps(
         if(analysis.tetrahedralNumbering) {
           stereoOrientation=tetrahedralNumberingDecision(analysis.tetrahedralNumbering);
           explanationParts.push(stereoOrientation.explanation.es);
+        } else if (analysis.geometricNumbering) {
+          geometricOrientation = geometricNumberingDecision(analysis.geometricNumbering);
+          explanationParts.push(geometricOrientation.explanation.es);
         } else {
           const reverse=[...analysis.mainChain].reverse();
           orientationTie=analyzeStructuralEquivalence(molecule,molecule)?.mappings
@@ -6734,6 +6754,7 @@ export function buildIupacReasoningSteps(
       ...(numberingCriterionComparisons.length ? {numberingCriterionComparisons}:{}),
       ...(orientationTie ? { orientationTie } : {}),
       ...(stereoOrientation ? { tetrahedralNumberingDecision:stereoOrientation } : {}),
+      ...(geometricOrientation ? { geometricNumberingDecision:geometricOrientation } : {}),
     });
   }
 
@@ -7179,6 +7200,8 @@ export function buildEnglishReasoningSteps(
         explanation += ` ${prefixCitationExplanation(decisive.citedPrefix!,decisive.selectedLocants,decisive.alternativeLocants).en}`;
       }else if(step.tetrahedralNumberingDecision){
         explanation += ` ${step.tetrahedralNumberingDecision.explanation.en}`;
+      }else if(step.geometricNumberingDecision){
+        explanation += ` ${step.geometricNumberingDecision.explanation.en}`;
       }else if(step.orientationTie){
         explanation += step.orientationTie==="equivalent"
           ? " The two orientations are equivalent: reversal preserves bonds and specified configurations."
@@ -10043,11 +10066,14 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         :step.tetrahedralStage||step.nameRole==="stereo"?"stereo":undefined }));
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
     const effectiveLocalName=applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry),"current",language);
-    if (!reasoningUnsupported) addTetrahedralStereoEvidence({ steps: localSteps, graph: molecule, language,
-      profile: structuralProfile, source: "local",
-      numberedAtoms: !externalNameIsPrimary && !sourceNameOverrideRequiresExternal && activeChemicalName===effectiveLocalName
-        ? activeAnalysis.numberedAtoms : undefined,
-      preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length)) });
+    if (!reasoningUnsupported) {
+      const numberedAtoms = !externalNameIsPrimary && !sourceNameOverrideRequiresExternal && activeChemicalName===effectiveLocalName
+        ? activeAnalysis.numberedAtoms : undefined;
+      addDoubleBondEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
+        numberedAtoms,activeName:activeChemicalName});
+      addTetrahedralStereoEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
+        numberedAtoms,preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length))});
+    }
     const source=localizedReasoningSteps.find(step=>step.nameRole==="substituent");
     const target=localSteps.find(step=>step.number===source?.number);
     const multiplicity=target?applyLocalDerivedMultiplicity({derivation:structuralEvidence,graph:molecule,step:target,
@@ -10155,7 +10181,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         if(decision.result!=="criterion-tie")break;
       }
       const evaluated=evaluatedNumberingDecisions.map(item=>item.decision);
-      const stereo=source.tetrahedralNumberingDecision;
+      const stereo=source.tetrahedralNumberingDecision ?? source.geometricNumberingDecision;
       if(stereo && structuralProfile==="blue-book-2013" && !evaluated.some(item=>item.result==="criterion-decisive")){
         evaluated.push(stereo);
         (step.decisionIds??=[]).push(stereo.id);

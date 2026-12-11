@@ -1,4 +1,5 @@
 import type { PedagogicalDecision } from './pedagogical-decision-model.ts';
+import { getMainChainStereoDescriptors, inspectDoubleBondUnit, type StereoDescriptor } from './double-bond-stereochemistry.ts';
 import type { GeneratedMolecule } from './name-to-molecule.ts';
 import type { NameComponent } from './compositional-name-model.ts';
 import { compareLocantSequences } from './compositional-name-model.ts';
@@ -197,6 +198,43 @@ export function tetrahedralNumberingDecision(evidence:TetrahedralNumberingEviden
     why:{es:"Una vez empatados los criterios anteriores, se asigna el localizador menor a R frente a S. Al invertir la cadena cambian los localizadores de los centros, cuya configuración absoluta se conserva.",
       en:"Once the preceding criteria tie, the lower locant is assigned to R before S. Reversing the chain changes the center locants while preserving each center’s absolute configuration."},
   };
+}
+
+export type GeometricNumberingEvidence = { selected: StereoDescriptor[]; alternative: StereoDescriptor[] };
+
+export function compareGeometricNumbering(graph: GeneratedMolecule, path: number[], reverse: number[]) {
+  if (path.length !== reverse.length || path.some((id,i)=>id!==reverse[path.length-1-i])) return;
+  const selected = getMainChainStereoDescriptors(graph,path,true), alternative = getMainChainStereoDescriptors(graph,reverse,true);
+  if (selected.length < 2 || selected.length !== alternative.length
+    || selected.length !== graph.bonds.filter(bond=>bond[3]).length
+    || selected.some((item,i)=>item.locant!==alternative[i]?.locant)) return;
+  const pathBonds = path.slice(1).flatMap((b,i) => {
+    const a = path[i]!;
+    return graph.bonds.some(([x,y,order])=>order===2 && (x===a&&y===b || y===a&&x===b))
+      ? [inspectDoubleBondUnit(graph,a,b)] : [];
+  });
+  if (pathBonds.some(unit=>unit?.state!=="specified" && unit?.state!=="nonstereogenic")) return;
+  const first = selected.findIndex((item,i)=>item.configuration!==alternative[i]?.configuration);
+  if (first < 0) return;
+  const comparison = selected[first]!.configuration === "Z" ? -1 : 1;
+  return {comparison,evidence:comparison < 0 ? {selected,alternative} : {selected:alternative,alternative:selected}};
+}
+
+export function geometricNumberingDecision(evidence: GeometricNumberingEvidence): PedagogicalDecision {
+  const tokens = (items: StereoDescriptor[]) => items.map(item=>`${item.locant}${item.configuration}`);
+  const selected = tokens(evidence.selected), alternative = tokens(evidence.alternative);
+  const first = selected.findIndex((token,i)=>token!==alternative[i]);
+  const locant = evidence.selected[first]!.locant;
+  return {id:"numbering.double-bond-orientation",kind:"numbering-orientation",family:"numbering",
+    rule:"P-14.4(j); P-93.4.2.1.2",numberingScope:"parent",
+    evidenceSource:"Tied parent orientations and explicitly configured double bonds",
+    atomIds:evidence.selected.flatMap(d=>d.atomIds),bondIds:evidence.selected.map(d=>d.atomIds),
+    locants:evidence.selected.map(d=>d.locant),result:"criterion-decisive",nameFragments:selected,
+    dependsOn:[],verification:"verified",
+    explanation:{es:`Resuelve la configuración de los dobles enlaces: (${selected.join(",")}) frente a (${alternative.join(",")}). En la primera diferencia, el localizador ${locant} recibe Z.`,
+      en:`Double-bond configuration breaks the tie: (${selected.join(",")}) versus (${alternative.join(",")}). At the first difference, locant ${locant} receives Z.`},
+    why:{es:"Una vez empatados los criterios anteriores, Z recibe el menor localizador frente a E. Cada configuración permanece asociada con su enlace.",
+      en:"Once the preceding criteria tie, Z takes the lower locant before E. Each configuration stays attached to the same bond."}};
 }
 
 /** Wrap a previously verified fixed-numbering decision using its own mapped scope. */
