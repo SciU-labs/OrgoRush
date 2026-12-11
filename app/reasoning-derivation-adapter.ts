@@ -16,7 +16,8 @@ import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranc
 import { completeNameAssemblyDecision, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
-import { inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
+import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
+import { doubleBondDecision, doubleBondEndpointLabel, explainDoubleBond, type DoubleBondNumberingScope, type PedagogicalDoubleBond } from "./double-bond-pedagogy.ts";
 import { tetrahedralDecision } from "./tetrahedral-pedagogy.ts";
 import { deriveSteroidPedagogicalDecisions } from "./steroid-pedagogy-engine.ts";
 import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalCoverageDiagnostic, type PedagogicalDecision, type PedagogicalStepPlan } from "./pedagogical-decision-model.ts";
@@ -42,6 +43,7 @@ export type PriorityReasoningStep = {
   decisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];
+  doubleBondUnits?: PedagogicalDoubleBond[];
   numberingDecisions?: PedagogicalDecision[];
 };
 
@@ -643,6 +645,8 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(input, selection);
   const model = integrateValidatedSubstituentComposition(input,stagedModel);
+  const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
+  if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
@@ -1654,6 +1658,137 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   return { name: derivation.name, steps: resultSteps };
 }
 
+export function addDoubleBondEvidence(input: {
+  steps: PriorityReasoningStep[]; graph: GeneratedMolecule; language: AppLanguage;
+  profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
+  derivation?: ValidatedNameDerivation; numberedAtoms?: ReadonlyMap<number, number>; activeName?: string;
+}): PedagogicalDecision[] {
+  const {graph,steps,source,language,derivation} = input;
+  if (input.profile !== "blue-book-2013") return [];
+  const en = language === "en", name = input.activeName ?? derivation?.name ?? "";
+  const components = derivation?.components ?? [];
+  const parent = components.find(component => component.id === "parent");
+  const parentMap = input.numberedAtoms ?? new Map(parent?.numbering);
+  const nameReconciled = !derivation || name === derivation.name || name === presentValidatedSystematicName(derivation,language).name;
+  const prefix = /^(?:ácido |acid )?\(((?:\d*[RSEZ])(?:,\d*[RSEZ])*)\)-/.exec(name);
+  const tokens = prefix?.[1]?.split(",") ?? [];
+  const label = (id: number, ligand: Parameters<typeof describeCipLigand>[2], lang: AppLanguage) =>
+    describeCipLigand(graph,id,ligand,lang);
+  const units = graph.bonds.flatMap(([first,second,order]) => {
+    if (order !== 2) return [];
+    const sameBond = (ids: readonly number[]) => ids.length === 2 && ids.includes(first) && ids.includes(second);
+    const geometry = components.find(component => component.id.startsWith("geometry-") && sameBond(component.atomIds)
+      && component.bondIds.some(sameBond));
+    const owner = geometry && geometry.parentId !== "parent" ? components.find(c => c.id === geometry.parentId) : undefined;
+    const map = owner ? new Map(owner.internalNumbering) : parentMap;
+    const x = map.get(first), y = map.get(second);
+    const positions = typeof x === "number" && typeof y === "number" && Number.isInteger(x) && Number.isInteger(y)
+      && x > 0 && y > 0 && Math.abs(x-y) === 1 && [...map.values()].filter(n=>n===x || n===y).length === 2
+      ? {first:x,second:y} : undefined;
+    const numbered = nameReconciled && positions && (!geometry || geometry.parentId === "parent" || owner)
+      && (!owner || owner.atomIds.includes(first) && owner.atomIds.includes(second)) ? positions : undefined;
+    const [a,b] = numbered && numbered.first > numbered.second ? [second,first] : [first,second];
+    const unit = inspectDoubleBondUnit(graph,a,b);
+    if (!unit) return [];
+    let scope: DoubleBondNumberingScope | undefined;
+    if (numbered) {
+      scope = {id:owner?.id ?? "parent",locant:Math.min(numbered.first,numbered.second)};
+      if (unit.configuration && (!derivation || geometry?.locant === scope.locant)) {
+        const written = `${scope.locant}${unit.configuration}`;
+        if (geometry && derivation?.name === name && [written,unit.configuration].includes(geometry.text)
+          && name.slice(geometry.start,geometry.end) === geometry.text) scope.written = {text:geometry.text,start:geometry.start};
+        else if (!owner) {
+          const token = tokens.includes(written) ? written
+            : tokens.filter(value=>/[EZ]$/.test(value)).length === 1 ? unit.configuration : "";
+          if (token && tokens.filter(value=>value===token).length === 1) {
+            scope.written = {text:token,start:prefix![0].indexOf("(")+1+tokens.slice(0,tokens.indexOf(token))
+              .reduce((length,value)=>length+value.length+1,0)};
+          }
+        }
+      }
+    }
+    return [{unit,scope,decision:doubleBondDecision(unit,label,scope)}];
+  }).sort((left,right) => (left.scope?.locant ?? Infinity) - (right.scope?.locant ?? Infinity));
+  if (!units.length) return [];
+
+  const original = steps.find(candidate => candidate.semanticRole === "stereo" || candidate.componentKind === "stereo");
+  const number = original?.number ?? String(1+Math.max(0,...steps.map(step=>Number(step.number)||0))).padStart(2,"0");
+  const step: PriorityReasoningStep = original ?? {number,title:en?"Stereochemistry":"Estereoquímica",
+    explanation:"",fragmentTargets:{},componentIds:[],source,semanticRole:"stereo"};
+  const previous = [step.fragments,...step.fragments?.additionalFragments ?? []].filter(
+    (fragment):fragment is ReasoningNameFragment => Boolean(fragment && !fragment.semanticId?.startsWith("stereo:ez:")));
+  const targets = {...step.fragmentTargets};
+  const fragments: ReasoningNameFragment[] = [...previous];
+  const add = (fragment: ReasoningNameFragment, locants: ReasoningVisualTarget["locants"] = []) => {
+    const id = reasoningFragmentId(number,fragment);
+    targets[id] = {stepNumber:number,fragmentId:id,atomIds:fragment.atomIds ?? [],bondIds:fragment.bondIds ?? [],locants};
+    fragments.push(fragment);
+  };
+  for (const {unit,scope} of units) {
+    const [a,b] = unit.atomIds;
+    const id = `stereo:ez:${Math.min(a,b)}:${Math.max(a,b)}`;
+    const locant = scope?.locant;
+    const atoms = unit.atomIds, bonds:[number,number][] = [atoms];
+    const endpointLocants: ReasoningVisualTarget["locants"] = locant === undefined ? [] : [[a,locant],[b,locant+1]];
+    const bondLabel = locant === undefined ? `C=C (${a}–${b})` : `C${locant}=C${locant+1}`;
+    add({text:bondLabel,label:en?`Select double bond ${bondLabel}`:`Seleccionar doble enlace ${bondLabel}`,
+      kind:"stereo", semanticId:`${id}:bond`,atomIds:atoms,bondIds:bonds},endpointLocants);
+    if (scope?.written) {
+      const written = scope.written;
+      const descriptorId = scope.id === "parent" ? `stereo:ez:${locant}` : `${id}:descriptor`;
+      add({...written,kind:"stereo",semanticId:descriptorId,
+        label:en?`E/Z descriptor at position ${locant}`:`Descriptor E/Z en la posición ${locant}`,
+        atomIds:atoms,bondIds:bonds},[[a,scope.locant]]);
+      if (written.text.startsWith(String(locant))) add({text:String(locant),start:written.start,kind:"numbering",
+        semanticId:`${descriptorId}:locant`,atomIds:[a],bondIds:[],locant:scope.locant,
+        label:en?`Locant C${locant}`:`Localizador C${locant}`},[[a,scope.locant]]);
+    }
+    for (const [index,end] of unit.ends.entries()) {
+      const location = doubleBondEndpointLabel(unit,index,language,scope);
+      add({text:location,label:en?`Select endpoint ${location}`:`Seleccionar extremo ${location}`,
+        kind:"stereo",semanticId:`${id}:end:${end.atomId}`,atomIds:[end.atomId],bondIds:[]},
+        locant === undefined ? [] : [[end.atomId,locant+index]]);
+      for (const [i,ligand] of end.ligands.entries()) {
+        if (ligand.atomId === null) continue;
+        const rank = end.comparison ? i === end.comparison.higher ? 1 : 2 : undefined;
+        const description = label(end.atomId,ligand,language);
+        const text = rank ? en ? `${location} · ${rank === 1 ? "higher" : "lower"}-priority ligand`
+          : `${location} · ligando de prioridad ${rank === 1 ? "mayor" : "menor"}` : `${location} · ${description}`;
+        add({text,label:en?`Select ${text}`:`Seleccionar ${text}`,kind:"stereo",structuralReference:"cip-priority-branch",
+          semanticId:locant !== undefined && scope?.id === "parent" && rank
+            ? `stereo:ez:${locant}:C${locant+index}:priority${rank}` : `${id}:ligand:${end.atomId}:${ligand.atomId}`,
+          atomIds:ligand.branchAtomIds,bondIds:ligand.branchBondIds});
+      }
+    }
+  }
+  const decisions = units.flatMap(item => item.decision ? [item.decision] : []);
+  const hasTetrahedral = previous.some(fragment => /^(?:stereo-center:|stereo:rs:)/.test(fragment.semanticId ?? ""));
+  step.explanation = [hasTetrahedral && source !== "local" ? step.explanation : "",
+    ...units.map(({unit,scope,decision}) => decision?.explanation[language] ?? explainDoubleBond(unit,language,label,scope))]
+    .filter(Boolean).join(" ");
+  step.doubleBondUnits = units;
+  step.fragments = {...fragments[0]!,additionalFragments:fragments.slice(1)};
+  step.fragmentTargets = targets;
+  step.target = unionTarget(number,fragments.flatMap(fragment => {
+    const target = targets[reasoningFragmentId(number,fragment)];
+    return target ? [target] : [];
+  }));
+  if (decisions.length) {
+    step.decisionIds = [...step.decisionIds ?? [],...decisions.map(decision=>decision.id)];
+    const parentDescriptors = units.flatMap(({scope,decision}) => scope?.id === "parent" && scope.written && decision ? [{scope,decision}] : []);
+    if (parentDescriptors.length > 1 && parentDescriptors.every(({scope},i) => i === 0
+      || scope.written!.start > parentDescriptors[i-1]!.scope.written!.start)) {
+      const first = parentDescriptors[0]!.decision;
+      first.rule += "; P-93.4.2.1.2";
+      first.why!.en += " The parent E/Z descriptors are cited in increasing locant order.";
+      first.why!.es += " Los descriptores E/Z del padre se citan por orden creciente de localizador.";
+    }
+    step.advancedExplanation = numberingDecisionRationale(step.advancedExplanation,decisions,language);
+  }
+  if (!original) steps.push(step);
+  return decisions;
+}
+
 export function addTetrahedralStereoEvidence(input: {
   steps: PriorityReasoningStep[]; graph: GeneratedMolecule; language: AppLanguage;
   profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
@@ -1796,9 +1931,10 @@ export function addTetrahedralStereoEvidence(input: {
       atomIds: component.atomIds, bondIds: [], locants: component.numbering };
   }
   if (!fragments.length) return;
-  const retained = source!=="FULL" && step.fragments ? [step.fragments,...step.fragments.additionalFragments??[]] : [];
+  const retained = (source!=="FULL" || step.doubleBondUnits?.length) && step.fragments
+    ? [step.fragments,...step.fragments.additionalFragments??[]] : [];
   const parts = [...retained,...fragments];
-  step.explanation = [input.preserveExplanation ? step.explanation : "",...explanations].filter(Boolean).join(" ");
+  step.explanation = [input.preserveExplanation || step.doubleBondUnits?.length ? step.explanation : "",...explanations].filter(Boolean).join(" ");
   step.fragments = { ...parts[0]!, additionalFragments: parts.slice(1) };
   step.fragmentTargets = targets;
   step.target = unionTarget(step.number,[...(step.target?[step.target]:[]),
@@ -1811,8 +1947,10 @@ export function addTetrahedralStereoEvidence(input: {
     step.tetrahedralDecisions = decisions;
     step.decisionIds = [...step.decisionIds??[],...decisions.map(decision => decision.id)];
     const references = [...new Set(decisions.flatMap(decision => decision.rule.split("; ")))];
-    step.advancedExplanation = [step.advancedExplanation,...decisions.map(decision=>decision.why?.[language]),
-      `IUPAC ${references.join("; ")}.`].filter(Boolean).join(" ");
+    step.advancedExplanation = step.doubleBondUnits?.length
+      ? numberingDecisionRationale(step.advancedExplanation,decisions,language)
+      : [step.advancedExplanation,...decisions.map(decision=>decision.why?.[language]),
+        `IUPAC ${references.join("; ")}.`].filter(Boolean).join(" ");
   }
   if (!original) steps.push(step);
 }
@@ -2372,6 +2510,7 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
   if(input.graph)applied.push(...structuralDerivedMultiplicityDecisions(derivation,input.graph,steps,language,input.profile));
   if(composition?.citation)applied.push(composition.citation);
   if(input.graph) addTetrahedralStereoEvidence({ steps, graph: input.graph, language, profile: input.profile, source: "structural" });
+  if (input.graph) applied.push(...addDoubleBondEvidence({steps,graph:input.graph,language,profile:input.profile,source:"structural"}));
   return { name: derivation.name.text, steps, ...(applied.length?{pedagogicalDecisions:applied}:{}) };
 }
 

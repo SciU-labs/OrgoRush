@@ -923,7 +923,7 @@ export function deriveReasoningNameFragments(input: FragmentInput): Record<strin
             ? language === "en"
               ? `At the first point where these branches differ, ${cipElement(difference.higherAtomicNumber, language)} outranks ${cipElement(difference.lowerAtomicNumber, language)}.`
               : `En el primer punto donde difieren estas ramas, ${cipElement(difference.higherAtomicNumber, language)} tiene prioridad sobre ${cipElement(difference.lowerAtomicNumber, language)}.`
-            : language === "en" ? "The other ligand at this end is equivalent, so no E/Z descriptor can be assigned." : "El otro ligando de este extremo es equivalente, por lo que no puede asignarse E/Z.";
+            : "";
           if (priority.atomId === null) continue;
           const element = input.analysis.mainChain.includes(priority.atomId)
             ? language === "en" ? "parent-chain carbon" : "carbono de la cadena principal"
