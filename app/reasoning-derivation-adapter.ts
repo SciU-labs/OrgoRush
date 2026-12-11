@@ -106,6 +106,51 @@ function localizedCitationName(text:string,language:AppLanguage) {
 /** A compact chemical label for a CIP ligand, derived only from its mapped
  * graph region. Keep ring branches descriptive when a rooted line formula
  * would hide their topology. */
+function condensedCipLigand(graph: GeneratedMolecule, center: number, root: number, region: ReadonlySet<number>) {
+  if (!region.has(root) || region.has(center) || region.size>12) return;
+  const valence: Record<string,number> = {C:4,N:3,O:2,S:2,F:1,Cl:1,Br:1,I:1};
+  const glyph = {1:"–",2:"=",3:"≡"} as const;
+  const adjacency = new Map([...region].map(id=>[id,[] as {id:number;order:1|2|3}[]]));
+  let attachment: 1|2|3|undefined, internalCount = 0;
+  for (const [a,b,order=1] of graph.bonds) {
+    const left=adjacency.get(a), right=adjacency.get(b);
+    if (left && right) {
+      left.push({id:b,order}); right.push({id:a,order});
+      internalCount++;
+    } else if (left || right) {
+      if (attachment || !(a===center && b===root || b===center && a===root)) return;
+      attachment=order;
+    }
+  }
+  if (!attachment || internalCount!==region.size-1) return;
+  const atomById = new Map(graph.atoms.map(atom=>[atom.id,atom]));
+  const visited = new Set<number>();
+  function render(id:number,parent?:number): { formula:string; depth:number; carbon:boolean }|undefined {
+    if (visited.has(id)) return;
+    visited.add(id);
+    const atom=atomById.get(id), element=atom?.element ?? "C";
+    const edges=adjacency.get(id)!;
+    if (!atom || atom.charge || valence[element]===undefined) return;
+    const hydrogens=valence[element]! - edges.reduce((used,edge)=>used+edge.order,id===root?attachment!:0);
+    if (hydrogens<0) return;
+    const branches: {formula:string; depth:number; carbon:boolean; order:1|2|3}[]=[];
+    for (const edge of edges) if (edge.id!==parent) {
+      const child=render(edge.id,id);
+      if (!child) return;
+      branches.push({...child,order:edge.order});
+    }
+    branches.sort((a,b)=>Number(b.carbon)-Number(a.carbon) || b.depth-a.depth || a.order-b.order
+      || a.formula.localeCompare(b.formula,"en"));
+    const [continuation,...sideBranches]=branches;
+    const hydrogenToken=hydrogens ? "H"+(hydrogens===1?"":"₀₁₂₃₄₅₆₇₈₉"[hydrogens]) : "";
+    const suffix=sideBranches.map(branch=>"("+(branch.order===1?"":glyph[branch.order])+branch.formula+")").join("")
+      +(continuation?glyph[continuation.order]+continuation.formula:"");
+    return {formula:element+hydrogenToken+suffix,depth:1+Math.max(0,...branches.map(branch=>branch.depth)),carbon:element==="C"};
+  }
+  const ligand=render(root);
+  if (ligand && visited.size===region.size && ligand.formula.length<90) return glyph[attachment]+ligand.formula;
+}
+
 function describeCipLigand(graph: GeneratedMolecule, centerId: number, priority: {
   atomId:number|null; branchAtomIds:number[]; branchBondIds:[number,number][];
 }, language:AppLanguage) {
@@ -113,14 +158,19 @@ function describeCipLigand(graph: GeneratedMolecule, centerId: number, priority:
   if(priority.atomId===null)return en?"hydrogen":"hidrógeno";
   const atomById=new Map(graph.atoms.map(atom=>[atom.id,atom]));
   const atom=atomById.get(priority.atomId), element=atom?.element??"C";
-  const branch=new Set(priority.branchAtomIds), bondIds=priority.branchBondIds;
-  if(element==="O"&&bondIds.length===1)return en?"hydroxyl group (–OH)":"grupo hidroxilo (–OH)";
-  if(element==="C") {
-    const carbonylO=graph.bonds.find(([a,b,order])=>order===2&&((a===priority.atomId&&branch.has(b)
-      &&atomById.get(b)?.element==="O")||(b===priority.atomId&&branch.has(a)&&atomById.get(a)?.element==="O")));
-    const singleO=graph.bonds.some(([a,b,order])=>order===1&&((a===priority.atomId&&branch.has(b)
-      &&atomById.get(b)?.element==="O")||(b===priority.atomId&&branch.has(a)&&atomById.get(a)?.element==="O")));
-    if(carbonylO&&singleO)return en?"carboxyl group (–C(=O)OH)":"grupo carboxilo (–C(=O)OH)";
+  const branch=new Set(priority.branchAtomIds);
+  const root=priority.atomId;
+  const rootBonds=graph.bonds.filter(([a,b])=>a===root||b===root);
+  const neutralTerminalOxygen=(id:number)=>atomById.get(id)?.element==="O" && !atomById.get(id)?.charge
+    && graph.bonds.filter(([a,b])=>a===id||b===id).length===1;
+  const outsideCenter=rootBonds.every(([a,b])=>branch.has(a===root?b:a)||(a===root?b:a)===centerId);
+  const attached=rootBonds.some(([a,b,order=1])=>order===1 && (a===root&&b===centerId || b===root&&a===centerId));
+  if(element==="O" && attached && branch.size===1 && rootBonds.length===1 && neutralTerminalOxygen(root))
+    return en?"hydroxyl group (–OH)":"grupo hidroxilo (–OH)";
+  if(element==="C" && !atom?.charge && attached && outsideCenter && branch.size===3 && rootBonds.length===3) {
+    const oxygens=rootBonds.filter(([a,b])=>neutralTerminalOxygen(a===root?b:a));
+    if(oxygens.length===2 && oxygens.some(bond=>bond[2]===2) && oxygens.some(bond=>(bond[2]??1)===1))
+      return en?"carboxyl group (–C(=O)OH)":"grupo carboxilo (–C(=O)OH)";
   }
   const ring=(graph.rings??[]).find(candidate=>candidate.kind==="aromatic"&&candidate.atomIds.includes(priority.atomId!)
     &&candidate.atomIds.every(id=>branch.has(id)));
@@ -133,82 +183,18 @@ function describeCipLigand(graph: GeneratedMolecule, centerId: number, priority:
     return en?`aromatic ring${hydroxylCount?` bearing ${hydroxylCount} hydroxyl groups`:""}`
       :`anillo aromático${hydroxylCount?` con ${hydroxylCount} grupos hidroxilo`:""}`;
   }
-  if(element==="O"){
-    const leadsToRing=bondIds.some(([a,b])=>{const other=a===priority.atomId?b:a;
-      return (graph.rings??[]).some(candidate=>candidate.kind==="aromatic"&&candidate.atomIds.includes(other));});
+  const formula=condensedCipLigand(graph,centerId,root,branch);
+  if(formula)return formula;
+  if(element==="O") {
+    const leadsToRing=rootBonds.some(([a,b,order=1])=> {
+      const other=a===root?b:a;
+      return order===1 && branch.has(other) && graph.rings?.some(ring=>ring.kind==="aromatic" && ring.atomIds.includes(other));
+    });
     return leadsToRing?(en?"ether oxygen leading to an aromatic ring":"oxígeno de éter unido a un anillo aromático")
       :(en?"oxygen-linked branch":"rama unida por oxígeno");
   }
-  // Format short, unbranched, single-bond ligands such as –CH2–NH–CH3.
-  const adjacency=new Map<number,number[]>();
-  for(const [a,b,order] of graph.bonds)if(order===1&&(branch.has(a)&&branch.has(b)||a===centerId&&branch.has(b)||b===centerId&&branch.has(a))){
-    adjacency.set(a,[...(adjacency.get(a)??[]),b]);adjacency.set(b,[...(adjacency.get(b)??[]),a]);
-  }
-  const atoms:number[]=[priority.atomId],previous=new Map<number,number>([[priority.atomId,centerId]]);
-  let current=priority.atomId,linear=true;
-  while(true){
-    const next=(adjacency.get(current)??[]).filter(id=>id!==previous.get(current));
-    if(next.length>1){linear=false;break;}
-    if(!next.length)break;
-    const nextId=next[0]!;if(atoms.includes(nextId)){linear=false;break;}
-    atoms.push(nextId);previous.set(nextId,current);current=nextId;
-  }
-  if(linear&&atoms.length<=4&&atoms.length===branch.size){
-    const valence:Record<string,number>={C:4,N:3,O:2,S:2};
-    const subscript=(n:number)=>n===1?"":String(n).replace(/[0-9]/g,d=>"₀₁₂₃₄₅₆₇₈₉"[Number(d)]!);
-    const formula=atoms.map(id=>{
-      const item=atomById.get(id),symbol=item?.element??"C",degree=(adjacency.get(id)??[]).length;
-      const hydrogens=Math.max(0,(valence[symbol]??0)-degree);
-      return `${symbol}${hydrogens?`H${subscript(hydrogens)}`:""}`;
-    }).join("–");
-    return `–${formula}`;
-  }
-  if(element==="C"&&branch.size<=12&&[...branch].every(id=>atomById.get(id)?.element==="C"||atomById.get(id)?.element==="O"||atomById.get(id)?.element==="N")) {
-    const carbons=[...branch].filter(id=>atomById.get(id)?.element==="C");
-    const carbonAdj=new Map(carbons.map(id=>[id,[] as number[]]));
-    for(const [a,b,order] of graph.bonds)if((order??1)===1&&carbonAdj.has(a)&&carbonAdj.has(b)){
-      carbonAdj.get(a)!.push(b);carbonAdj.get(b)!.push(a);
-    }
-    const paths:number[][]=[];
-    const walk=(id:number,path:number[])=>{
-      paths.push(path);
-      for(const next of carbonAdj.get(id)??[])if(!path.includes(next))walk(next,[...path,next]);
-    };
-    walk(priority.atomId, [priority.atomId]);
-    const main=paths.sort((a,b)=>b.length-a.length)[0]??[];
-    const valence:Record<string,number>={C:4,N:3,O:2};
-    const hCount=(id:number)=>{
-      const used=graph.bonds.filter(([a,b])=>a===id||b===id).reduce((sum,bond)=>sum+(bond[2]??1),0);
-      return Math.max(0,(valence[atomById.get(id)?.element??"C"]??0)-used);
-    };
-    const subscript=(n:number)=>n===1?"":String(n).replace(/[0-9]/g,d=>"₀₁₂₃₄₅₆₇₈₉"[Number(d)]!);
-    const tokens=main.map((id,index)=>{
-      const h=hCount(id), branches:string[]=[];let carbonyl=false,hydroxySuffix=false;
-      for(const [a,b,order] of graph.bonds){
-        const other=a===id?b:b===id?a:undefined;
-        if(other===undefined||!branch.has(other)||other===main[index-1]||other===main[index+1])continue;
-        const otherElement=atomById.get(other)?.element??"C";
-        if(otherElement==="O"){
-          if(order===2)carbonyl=true;
-          else if(graph.bonds.filter(([x,y])=>x===other||y===other).length===1)hydroxySuffix=true;
-          else branches.push("OH");
-        }
-        else if(otherElement==="N")branches.push("NH");
-        else if(otherElement==="C"){
-          const sideH=hCount(other);branches.push(`CH${subscript(sideH)}`);
-        }
-      }
-      return `C${h?`H${subscript(h)}`:""}${carbonyl?"(=O)":""}${branches.map(item=>`(${item})`).join("")}${hydroxySuffix?"OH":""}`;
-    });
-    const links=main.slice(0,-1).map((id,index)=>{
-      const next=main[index+1];const bond=graph.bonds.find(([a,b])=>a===id&&b===next||a===next&&b===id);
-      return (bond?.[2]??1)===3?"≡":(bond?.[2]??1)===2?"=":"–";
-    });
-    const formula=tokens.map((token,index)=>index?`${links[index-1]}${token}`:token).join("");
-    if(formula.length<90)return `–${formula}`;
-  }
   return element==="C"?(en?"carbon branch":"rama carbonada")
-    :en?`${element}-containing branch`:`rama con ${element}`;
+    :en?element+"-containing branch":"rama con "+element;
 }
 
 function localTerm(text: string, language: AppLanguage) {
