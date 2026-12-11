@@ -1,6 +1,8 @@
 import type { PedagogicalDecision } from './pedagogical-decision-model.ts';
 import type { GeneratedMolecule } from './name-to-molecule.ts';
 import type { NameComponent } from './compositional-name-model.ts';
+import { compareLocantSequences } from './compositional-name-model.ts';
+import type { MainChainTetrahedralDescriptor, TetrahedralStereoCenter } from './tetrahedral-stereochemistry.ts';
 
 /** A comparison is local to a numbering scope; it never establishes FULL. */
 export type NumberingComparisonEvidence = {
@@ -158,6 +160,43 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
             ?'If the complete set ties, the first cited prefix with differing locants receives the lower locant.'
             :'After higher-priority criteria tie, the substituent-group locants are compared.'},
     nameFragments:[],dependsOn:[],verification:'verified'};
+}
+
+export type TetrahedralNumberingEvidence = {
+  selected: MainChainTetrahedralDescriptor[];
+  alternative: MainChainTetrahedralDescriptor[];
+};
+
+/** Compare R/S only on numbering variants of a single parent. The caller
+ * must have exhausted the earlier applicable criteria. */
+export function compareTetrahedralNumbering(path:readonly number[], reverse:readonly number[],
+  centers:readonly TetrahedralStereoCenter[]) {
+  if(centers.length<2 || !centers.some(c=>c.configuration==="R") || !centers.some(c=>c.configuration==="S")
+    || centers.some(c=>!path.includes(c.atomId)) || path.length!==reverse.length
+    || path.some((id,i)=>id!==reverse[path.length-1-i]))return;
+  const position=(order:readonly number[])=>centers.map(center=>({...center,locant:order.indexOf(center.atomId)+1}))
+    .sort((a,b)=>a.locant-b.locant);
+  const selected=position(path),alternative=position(reverse);
+  if(selected.some((center,i)=>center.locant!==alternative[i]!.locant))return;
+  const comparison=compareLocantSequences(selected.filter(c=>c.configuration==="R").map(c=>c.locant),
+    alternative.filter(c=>c.configuration==="R").map(c=>c.locant));
+  if(comparison)return {comparison,evidence:comparison<0?{selected,alternative}:{selected:alternative,alternative:selected}};
+}
+
+export function tetrahedralNumberingDecision(evidence:TetrahedralNumberingEvidence):PedagogicalDecision {
+  const written=(centers:TetrahedralNumberingEvidence["selected"])=>centers.map(c=>`${c.locant}${c.configuration}`);
+  const chosen=written(evidence.selected),opposite=written(evidence.alternative);
+  const first=evidence.selected.findIndex((center,i)=>center.configuration!==evidence.alternative[i]?.configuration);
+  const position=evidence.selected[first]!.locant;
+  return {id:"numbering.tetrahedral-orientation",kind:"numbering-orientation",family:"numbering",
+    rule:"P-14.4(j)",numberingScope:"parent",evidenceSource:"tied parent orientations and configured graph centers",
+    atomIds:evidence.selected.map(c=>c.atomId),bondIds:[],locants:evidence.selected.map(c=>c.locant),
+    result:"criterion-decisive",nameFragments:chosen,dependsOn:[],verification:"verified",
+    explanation:{es:`Resuelve la configuración: (${chosen.join(",")}) frente a (${opposite.join(",")}). En la primera diferencia, C${position} recibe R en la orientación elegida.`,
+      en:`Configuration breaks the tie: (${chosen.join(",")}) versus (${opposite.join(",")}). At the first difference, the selected orientation gives R to C${position}.`},
+    why:{es:"Una vez empatados los criterios anteriores, se asigna el localizador menor a R frente a S. Al invertir la cadena cambian los localizadores de los centros, cuya configuración absoluta se conserva.",
+      en:"Once the preceding criteria tie, the lower locant is assigned to R before S. Reversing the chain changes the center locants while preserving each center’s absolute configuration."},
+  };
 }
 
 /** Wrap a previously verified fixed-numbering decision using its own mapped scope. */

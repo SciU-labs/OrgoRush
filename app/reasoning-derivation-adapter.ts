@@ -1680,15 +1680,26 @@ export function addTetrahedralStereoEvidence(input: {
     16: ["sulfur", "azufre"], 17: ["chlorine", "cloro"], 35: ["bromine", "bromo"], 53: ["iodine", "yodo"] };
   const explanations: string[] = [], fragments: ReasoningNameFragment[] = [];
   const repeatedPriorityEvidence=new Map<string,string>();
+  const parent=components.find(component=>component.id==="parent");
+  const parentMap=new Map(parent?.numbering);
+  const outerLocant=(id:number)=>input.numberedAtoms?.get(id)??parentMap.get(id);
+  centers.sort((a,b)=>(Number(outerLocant(a))||Infinity)-(Number(outerLocant(b))||Infinity));
   for (const centerId of centers) {
     const evidence = inspectTetrahedralCipPriorities(graph, centerId);
-    if (!evidence) continue;
-    const locant = input.numberedAtoms?.get(centerId) ?? components.flatMap(component => [
-      ...component.numbering, ...(component.internalNumbering ?? []),
-    ]).find(([atomId]) => atomId === centerId)?.[1];
-    const inParent=components.find(component=>component.id==="parent")?.atomIds.includes(centerId)??false;
+    if (!evidence && !normative) continue;
+    const configuration = assigned.get(centerId);
+    const inParent=parent?.atomIds.includes(centerId)??false;
     const containingSubstituent=components.find(component=>component.role==="substituent"
       &&component.parentId==="parent"&&component.atomIds.includes(centerId));
+    const descriptor=configuration&&components.find(component=>component.id.startsWith("stereo-")
+      &&component.atomIds.length===1&&component.atomIds[0]===centerId
+      &&component.numbering.some(([id,n])=>id===centerId&&component.text===`${n}${configuration}`));
+    const internalLocants=[...new Set(components.filter(component=>containingSubstituent
+      &&(component.id===containingSubstituent.id||component.parentId===containingSubstituent.id))
+      .flatMap(component=>component.internalNumbering??[]).filter(([id])=>id===centerId).map(([,n])=>n))];
+    const locant=outerLocant(centerId) ?? (!inParent&&containingSubstituent
+      ? (descriptor ? descriptor.numbering[0]?.[1] : undefined) ?? (internalLocants.length===1?internalLocants[0]:undefined)
+      : undefined);
     const namedSideChain=containingSubstituent&&components.find(component=>component.parentId===containingSubstituent.id
       &&component.role==="prefix"&&component.atomIds.length>=2
       &&component.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
@@ -1696,31 +1707,33 @@ export function addTetrahedralStereoEvidence(input: {
       ? !inParent&&containingSubstituent?lang==="en"?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"lateral"} sustituyente`:`C${locant}`
       : lang==="en"?`Carbon atom ${centerId}`:`Átomo de carbono ${centerId}`;
     const centerLabel = label(language);
-    const configuration = assigned.get(centerId);
-    const verified = normative ? tetrahedralDecision({ graph, evidence, configuration,
+    const verified = normative && evidence ? tetrahedralDecision({ graph, evidence, configuration,
       center: { label: { en: label("en"), es: label("es") }, locant: typeof locant==="number"?locant:undefined,
-        numberingScope: containingSubstituent?.id ?? (inParent||input.numberedAtoms?.has(centerId)?"parent":undefined) },
+        numberingScope: inParent||input.numberedAtoms?.has(centerId)?"parent":containingSubstituent?.id },
       ligandLabel: (ligand,lang) => describeCipLigand(graph,centerId,ligand,lang) }) : undefined;
-    if (!verified && source !== "FULL") continue;
     if (verified) {
+      if(descriptor)verified.decision.nameFragments=[descriptor.text];
       decisions.push(verified.decision);
       explanations.push(verified.decision.explanation[language]);
     }
-    const priorities = verified?.priorities ?? evidence.priorities;
+    const priorities = verified?.priorities ?? evidence?.priorities ?? [];
     const configurationText=configuration
-      ?en?`Under the CIP convention, at ${centerLabel}, if priority 4 (hydrogen) points away, the 1→2→3 order is ${configuration==="R"?"clockwise":"counterclockwise"}, giving ${configuration}. The molecular graph specifies ${configuration} at ${centerLabel}; the displayed 2D orientation alone does not assign the descriptor.`
-        :`Según la convención CIP, en ${centerLabel}, si la prioridad 4 (hidrógeno) apunta hacia atrás, el recorrido 1→2→3 es ${configuration==="R"?"horario":"antihorario"} y corresponde a ${configuration}. El grafo molecular especifica ${configuration} en ${centerLabel}; la orientación 2D por sí sola no asigna el descriptor.`
+      ?en?`Under the CIP convention, at ${centerLabel}, if priority 4 points away, the 1→2→3 order is ${configuration==="R"?"clockwise":"counterclockwise"}, giving ${configuration}. The molecular graph specifies ${configuration} at ${centerLabel}; the displayed 2D orientation alone does not assign the descriptor.`
+        :`Según la convención CIP, en ${centerLabel}, si la prioridad 4 apunta hacia atrás, el recorrido 1→2→3 es ${configuration==="R"?"horario":"antihorario"} y corresponde a ${configuration}. El grafo molecular especifica ${configuration} en ${centerLabel}; la orientación 2D por sí sola no asigna el descriptor.`
       :en?`The molecular graph specifies no configuration at ${centerLabel}, so no R/S descriptor is added there.`
         :`El grafo molecular no especifica una configuración en ${centerLabel}; no se añade allí un descriptor R/S.`;
-    if (!verified) explanations.push(en
-      ? `${centerLabel} is stereogenic: its four ligands have distinct CIP priorities. ${configurationText}`
-      : `${centerLabel} es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. ${configurationText}`);
+    if (!verified) explanations.push(normative
+      ? en ? `${centerLabel} is stereogenic${configuration?` with specified configuration ${configuration}`:" with unspecified configuration"}. The available evidence does not establish a complete CIP priority explanation within two spheres.`
+        : `${centerLabel} es estereogénico${configuration?` y tiene configuración ${configuration} especificada`:" y su configuración está sin especificar"}. La evidencia disponible no permite fundamentar todas las prioridades CIP en dos esferas.`
+      : en ? `${centerLabel} is stereogenic: its four ligands have distinct CIP priorities. ${configurationText}`
+        : `${centerLabel} es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. ${configurationText}`);
     fragments.push({ text: centerLabel, structuralReference: "stereogenic-center",
       label: en ? `Select stereogenic center ${centerLabel}` : `Seleccionar centro estereogénico ${centerLabel}`,
       kind: "stereo", semanticId: `stereo-center:${centerId}`, atomIds: [centerId], bondIds: [] });
     const centerFragment = fragments.at(-1)!;
     let fragmentId = reasoningFragmentId(step.number, centerFragment);
-    targets[fragmentId] = { stepNumber: step.number, fragmentId, atomIds: [centerId], bondIds: [], locants: [] };
+    targets[fragmentId] = { stepNumber: step.number, fragmentId, atomIds: [centerId], bondIds: [],
+      locants: typeof locant==="number"?[[centerId,locant]]:[] };
 
     // Only show priority controls for an unspecified center if the ranking
     // is backed by the bounded Rule 1a proof.
@@ -1731,7 +1744,7 @@ export function addTetrahedralStereoEvidence(input: {
       priority.firstDifference?.higherAtomicNumber??null,priority.firstDifference?.lowerAtomicNumber??null,
     ]));
     const previousCenter=repeatedPriorityEvidence.get(prioritySignature);
-    if(!verified && previousCenter)explanations.push(en
+    if(!normative && previousCenter)explanations.push(en
       ?`At ${centerLabel}, the ligand descriptions and CIP comparisons match those at ${previousCenter}.`
       :`En ${centerLabel}, las descripciones de los ligandos y las comparaciones CIP coinciden con las de ${previousCenter}.`);
     else repeatedPriorityEvidence.set(prioritySignature,centerLabel);
@@ -1757,10 +1770,10 @@ export function addTetrahedralStereoEvidence(input: {
       const englishBranch=/^(?:hydroxyl|carboxyl) group|^aromatic ring/.test(branchDisplay)?`the ${branchDisplay}`:branchDisplay;
       const spanishBranch=branchDisplay.startsWith("grupo ")||branchDisplay.startsWith("anillo aromático")
         ?`al ${branchDisplay}`:branchDisplay==="hidrógeno"?"al hidrógeno":`a ${branchDisplay}`;
-      if(!verified && !previousCenter)explanations.push(en ? `Priority ${priority.rank} is ${englishBranch}.${reason}`
+      if(!normative && !previousCenter)explanations.push(en ? `Priority ${priority.rank} is ${englishBranch}.${reason}`
         : `La prioridad ${priority.rank} corresponde ${spanishBranch}.${reason}`);
       if (priority.atomId === null) continue;
-      const branchLabel = en ? `Priority ${priority.rank} · ${branchDisplay}`
+      const branchLabel = normative && !verified ? branchDisplay : en ? `Priority ${priority.rank} · ${branchDisplay}`
         : `Prioridad ${priority.rank} · ${branchDisplay}`;
       const branch: ReasoningNameFragment = { text: branchLabel, structuralReference: "cip-priority-branch",
         label: en ? `Select ${branchLabel}` : `Seleccionar ${branchLabel}`, kind: "stereo",

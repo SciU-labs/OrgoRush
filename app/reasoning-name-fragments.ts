@@ -58,12 +58,16 @@ type FragmentInput = {
   convention?: string;
 };
 
-/** The existing CIP inspection supplies E/Z. Text only verifies its written span;
- * an arbitrary descriptor, R/S or a different local name supplies no evidence. */
+/** Stereo is established by the graph and the effective parent map. The
+ * visible name is used only to verify the written intervals. */
 function verifiedStereoPrefix(input: FragmentInput) {
-  const descriptors = input.steps.find(step => step.nameRole === "stereo")?.stereoDescriptors;
-  const tetrahedralDescriptors = input.steps.find(step => step.nameRole === "stereo")?.tetrahedralDescriptors ?? [];
-  if (!descriptors?.length) return;
+  const stage=input.steps.find(step=>step.nameRole==="stereo");
+  const descriptors = stage?.stereoDescriptors ?? [];
+  const tetrahedralDescriptors = stage?.tetrahedralDescriptors ?? [];
+  const legacy=input.convention==="iupac-1979-es" || input.convention==="iupac-1979-legacy-en" || input.convention==="legacy";
+  if (!descriptors.length && (!tetrahedralDescriptors.length || legacy)) return;
+  if(tetrahedralDescriptors.some(center=>input.analysis.mainChain[center.locant-1]!==center.atomId
+    ||input.molecule?.atoms.find(atom=>atom.id===center.atomId)?.tetrahedralParity!==center.configuration))return;
   const name = input.displayedName.trim();
   if (descriptors.some(descriptor => descriptor.atomIds.length !== 2
     || !input.analysis.doubleBondLocants.includes(descriptor.locant)
@@ -73,12 +77,12 @@ function verifiedStereoPrefix(input: FragmentInput) {
   const prefixStart = name.startsWith("ácido ") ? "ácido ".length : name.startsWith("acid ") ? "acid ".length : 0;
   const match = /^\(((?:\d+[EZRS])(?:,\d+[EZRS])*)\)-/.exec(name.slice(prefixStart));
   if (!match) return;
-  const tokens = new Set(match[1].split(","));
+  const tokens = match[1].split(",").sort();
   const expected = [...descriptors.map(descriptor => `${descriptor.locant}${descriptor.configuration}`),
     ...tetrahedralDescriptors.map(descriptor => `${descriptor.locant}${descriptor.configuration}`)].sort();
-  if (expected.length !== tokens.size || expected.some(token => !tokens.has(token))) return;
+  if (expected.length !== tokens.length || expected.some((token,i) => token!==tokens[i])) return;
   const text = name.slice(prefixStart, prefixStart + match[0].length - 1);
-  return { descriptors: [...descriptors], text, prefixStart };
+  return { descriptors, tetrahedralDescriptors:legacy?[]:tetrahedralDescriptors, text, prefixStart };
 }
 
 function cipElement(number: number, language: AppLanguage) {
@@ -879,7 +883,13 @@ export function deriveReasoningNameFragments(input: FragmentInput): Record<strin
   const evidence = functionalNameEvidence(analysis, name, language);
   const stereoStep = steps.find(step => step.nameRole === "stereo");
   if (stereo && stereoStep) {
-    const fragmentsForStereo: ReasoningNameEvidence[] = [];
+    const fragmentsForStereo: ReasoningNameEvidence[] = stereo.tetrahedralDescriptors.map(center=>{
+      const text=`${center.locant}${center.configuration}`;
+      return {text,start:stereo.prefixStart+stereo.text.indexOf(text),kind:"stereo",semanticId:`stereo:rs:${center.atomId}`,
+        label:language==="en"?`R/S descriptor at C${center.locant}`:`Descriptor R/S en C${center.locant}`,
+        atomIds:[center.atomId],bondIds:[],locant:center.locant,
+        explicitTarget:{atomIds:[center.atomId],bondIds:[],locants:[[center.atomId,center.locant]]}};
+    });
     for (const descriptor of stereo.descriptors) {
       const alkeneEvidence = input.molecule
         ? inspectDoubleBondCipPriorities(input.molecule, descriptor.atomIds[0], descriptor.atomIds[1]) : null;

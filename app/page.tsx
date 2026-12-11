@@ -52,7 +52,8 @@ import { resolveDerivationConsistency } from "./derivation-consistency";
 import { addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
-import { numberingDecision, numberingDecisionRationale, numberingDecisionSummary } from "./numbering-pedagogy";
+import { compareTetrahedralNumbering, numberingDecision, numberingDecisionRationale, numberingDecisionSummary,
+  prefixCitationExplanation, tetrahedralNumberingDecision, type TetrahedralNumberingEvidence } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
 import { selectedAromaticCarboxylCarbonContext } from "./selected-atom-context";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes";
@@ -159,6 +160,7 @@ import {
   getMainChainTetrahedralDescriptors,
   getTetrahedralAssignmentSummary,
   getTetrahedralCandidatesForBond,
+  getPotentialTetrahedralStereoCenterIds,
   layoutTetrahedralBadgePositions,
   getTetrahedralStereoBonds,
   getTetrahedralStereoCenters,
@@ -269,6 +271,7 @@ import {
 } from "./formula-candidate-resolver";
 import {
   compareParentCandidates,
+  compareNumberings,
   FUNCTIONAL_GROUP_FORMS,
   generateLegacyEnglishName,
   englishStructuralSubstituentName,
@@ -647,6 +650,7 @@ type Analysis = {
   chainName: string;
   substituents: NamedSubstituent[];
   numberedAtoms: Map<number, number>;
+  tetrahedralNumbering?: TetrahedralNumberingEvidence;
   doubleBondLocants: number[];
   tripleBondLocants: number[];
   functionalGroups: FunctionalGroup[];
@@ -692,6 +696,7 @@ export type IupacReasoningStep = {
     attachmentBonds?: [number, number, number][];
   }[];
   orientationTie?: "equivalent" | "unresolved";
+  tetrahedralNumberingDecision?: PedagogicalDecision;
   unsaturationContributions?: UnsaturationNameContribution[];
   stereoDescriptors?: ReturnType<typeof getMainChainStereoDescriptors>;
   tetrahedralStage?: boolean;
@@ -2041,7 +2046,8 @@ function compareParentCandidateFrameworks(left: AuditableChainCandidate, right: 
 function selectParentCandidateWithTrace<T extends AuditableChainCandidate>(
   candidates: T[],
   convention: ParentSelectionConvention,
-): { chosen: T; trace: { profile: "blue-book-2013" | "iupac-1979-legacy"; evaluatedCandidateCount: number;
+  molecule: Molecule,
+): { chosen: T; tetrahedralNumbering?: TetrahedralNumberingEvidence; trace: { profile: "blue-book-2013" | "iupac-1979-legacy"; evaluatedCandidateCount: number;
   candidates: { atomIds: number[]; bondIds: [number, number][]; selected: boolean;
     decisiveCriterion?: string; ruleReference?: string }[] } } {
   const frameworks = new Map<string, T[]>();
@@ -2053,9 +2059,23 @@ function selectParentCandidateWithTrace<T extends AuditableChainCandidate>(
     variants.push(candidate);
     frameworks.set(key, variants);
   });
-  const numbered = [...frameworks.values()].map((variants) =>
-    numberParent(variants, numberingCriteria),
-  );
+  const centers=convention==="blue-book-2013" && !molecule.rings?.length
+    && !molecule.bonds.some(bond=>bond[3]) && !molecule.atoms.some(atom=>atom.charge)
+    && molecule.atoms.filter(atom=>atom.tetrahedralParity).length>=2
+    ? getTetrahedralStereoCenters(molecule) : [];
+  const completeStereo=centers.length>1 && centers.length===getPotentialTetrahedralStereoCenterIds(molecule).length;
+  const stereoNumbering=new Map<T,TetrahedralNumberingEvidence>();
+  const numbered = [...frameworks.values()].map(variants=>{
+    const first=numberParent(variants,numberingCriteria);
+    if(!completeStereo||variants.length!==2)return first;
+    const other=variants.find(candidate=>candidate!==first)!;
+    if(compareNumberings(numberingCriteria(first),numberingCriteria(other))!==0)return first;
+    const stereo=compareTetrahedralNumbering(first.path,other.path,centers);
+    if(!stereo)return first;
+    const selected=stereo.comparison<0?first:other;
+    stereoNumbering.set(selected,stereo.evidence);
+    return selected;
+  });
   const ranked = [...numbered].sort((left, right) => compareParentCandidateFrameworks(left, right, convention));
   const chosen = ranked[0];
   const traceCandidates = ranked.slice(0, 4).map((candidate, index) => {
@@ -2067,11 +2087,8 @@ function selectParentCandidateWithTrace<T extends AuditableChainCandidate>(
     return { atomIds: [...candidate.path], bondIds, selected: index === 0,
       ...(comparison ? { decisiveCriterion: comparison.criterion, ...(comparison.ruleReference ? { ruleReference: comparison.ruleReference } : {}) } : {}) };
   });
-  return { chosen, trace: { profile: convention, evaluatedCandidateCount: numbered.length, candidates: traceCandidates } };
-}
-
-function selectParentCandidate<T extends AuditableChainCandidate>(candidates: T[], convention: ParentSelectionConvention) {
-  return selectParentCandidateWithTrace(candidates, convention).chosen;
+  return { chosen, tetrahedralNumbering: stereoNumbering.get(chosen),
+    trace: { profile: convention, evaluatedCandidateCount: numbered.length, candidates: traceCandidates } };
 }
 
 function stripForAlphabetizing(name: string) {
@@ -2745,7 +2762,7 @@ function analyzeHydrocarbonMolecule(
     };
   });
 
-  const chosen = selectParentCandidate(candidates, convention);
+  const {chosen,tetrahedralNumbering} = selectParentCandidateWithTrace(candidates, convention, molecule);
   const parentAtoms = new Set(chosen.path);
   const multipleAttachment = methylideneAttachments && molecule.bonds.some(([a, b, order = 1]) =>
     order > 1 && parentAtoms.has(a) !== parentAtoms.has(b));
@@ -2770,6 +2787,7 @@ function analyzeHydrocarbonMolecule(
     chainName,
     substituents: chosen.substituents,
     numberedAtoms,
+    tetrahedralNumbering,
     doubleBondLocants: chosen.doubleBondLocants,
     tripleBondLocants: chosen.tripleBondLocants,
     functionalGroups: [],
@@ -4669,7 +4687,7 @@ function analyzeFunctionalAcyclic(
     };
   });
 
-  const parentSelection = selectParentCandidateWithTrace(candidates, convention);
+  const parentSelection = selectParentCandidateWithTrace(candidates, convention, molecule);
   const chosen = parentSelection.chosen;
   const baseHydrocarbonName = makeChainName(
     chosen.path.length,
@@ -4734,6 +4752,7 @@ function analyzeFunctionalAcyclic(
     primaryFunctionalGroup: primaryKind,
     primaryFunctionalLabel: primaryKind ? functionalGroupLabels[primaryKind] : undefined,
     parentSelectionTrace: parentSelection.trace,
+    tetrahedralNumbering: parentSelection.tetrahedralNumbering,
   };
 }
 
@@ -5982,19 +6001,24 @@ function unsaturatedSubstituentIdentityReasoning(molecule: Molecule, analysis: A
     : [`Con la cadena principal ya seleccionada, se identifica ${joinSpanishList(items)}.`, arylOrigin].filter(Boolean).join(" ");
 }
 
+function principalLocantOccurrences(analysis:Analysis) {
+  return analysis.functionalGroups.filter(group=>group.kind===analysis.primaryFunctionalGroup)
+    .flatMap(group=>{
+      const locant=locantForGroup(group,analysis.mainChain);
+      return locant===undefined?[]:[locant];
+    }).sort((a,b)=>a-b);
+}
+
 /** Compare the two directions of the selected parent; never select a new parent. */
 function selectedParentNumberingReasoning(analysis: Analysis, language: "es" | "en") {
   const en = language === "en";
   const size = analysis.mainChain.length;
-  const primary = normalizeLocants(analysis.functionalGroups
-    .filter((group) => group.kind === analysis.primaryFunctionalGroup)
-    .flatMap((group) => group.carbonIds.map((id) => analysis.numberedAtoms.get(id)))
-    .filter((value): value is number => value !== undefined));
+  const primary=principalLocantOccurrences(analysis);
   const ring = analysis.family === "cycloalkane";
   // A single suffix-bearing ring atom fixes C1; reverse only the sense around it.
   if (analysis.family !== "acyclic" && !(ring && primary.length === 1 && primary[0] === 1)) return;
   const reverseAtom = (locant: number) => ring ? locant === 1 ? 1 : size + 2 - locant : size + 1 - locant;
-  const reverseAtoms = (locants: number[]) => normalizeLocants(locants.map(reverseAtom));
+  const reverseAtoms = (locants: number[]) => locants.map(reverseAtom).sort((a,b)=>a-b);
   const reverseBonds = (locants: number[]) => normalizeLocants(locants.map((locant) => {
     if (!ring) return size - locant;
     const ends = [reverseAtom(locant), reverseAtom(locant % size + 1)];
@@ -6007,7 +6031,7 @@ function selectedParentNumberingReasoning(analysis: Analysis, language: "es" | "
       : "Se comparan los extremos de la cadena seleccionada: primero la función principal de sufijo, después los enlaces múltiples y por último los sustituyentes.";
   const multiple = normalizeLocants([...analysis.doubleBondLocants, ...analysis.tripleBondLocants]);
   const reverseMultiple = normalizeLocants([...reverseBonds(analysis.doubleBondLocants), ...reverseBonds(analysis.tripleBondLocants)]);
-  const substituents = normalizeLocants(analysis.substituents.map((item) => item.locant));
+  const substituents = analysis.substituents.map(item=>item.locant).sort((a,b)=>a-b);
   const criteria = [
     { label: en ? "principal group" : "función principal", selected: primary, reverse: reverseAtoms(primary) },
     { label: en ? "multiple bonds" : "enlaces múltiples", selected: multiple, reverse: reverseMultiple },
@@ -6431,9 +6455,7 @@ export function buildIupacReasoningSteps(
   const primaryGroups = primaryKind
     ? analysis.functionalGroups.filter((group) => group.kind === primaryKind)
     : [];
-  const primaryLocants = normalizeLocants(primaryGroups.flatMap((group) => group.carbonIds
-    .map((atomId) => analysis.numberedAtoms.get(atomId))
-    .filter((locant): locant is number => Boolean(locant))));
+  const primaryLocants=principalLocantOccurrences(analysis);
   const terminalCarbonFunctions = new Set<FunctionalGroupKind>([
     "carboxylicAcid",
     "ester",
@@ -6537,6 +6559,7 @@ export function buildIupacReasoningSteps(
   });
 
   let orientationTie: IupacReasoningStep["orientationTie"];
+  let stereoOrientation: PedagogicalDecision | undefined;
   let primaryNumberingComparison: IupacReasoningStep["numberingComparison"];
   const numberingCriterionComparisons: NonNullable<IupacReasoningStep["numberingCriterionComparisons"]> = [];
   if (primaryKind || hasMultipleBonds || analysis.substituents.length) {
@@ -6675,12 +6698,17 @@ export function buildIupacReasoningSteps(
 
       if (!isLegacyExplanation && numberingCriterionComparisons.length
         && numberingCriterionComparisons.every(item=>item.comparison===0)) {
-        const reverse=[...analysis.mainChain].reverse();
-        orientationTie=analyzeStructuralEquivalence(molecule,molecule)?.mappings
-          .some(mapping=>analysis.mainChain.every((id,i)=>mapping.get(id)===reverse[i])) ? "equivalent" : "unresolved";
-        explanationParts.push(orientationTie==="equivalent"
-          ? "Las dos orientaciones son equivalentes: la inversión conserva enlaces y configuraciones especificadas."
-          : "Los criterios comparados empatan. La evidencia disponible no establece la equivalencia de las orientaciones.");
+        if(analysis.tetrahedralNumbering) {
+          stereoOrientation=tetrahedralNumberingDecision(analysis.tetrahedralNumbering);
+          explanationParts.push(stereoOrientation.explanation.es);
+        } else {
+          const reverse=[...analysis.mainChain].reverse();
+          orientationTie=analyzeStructuralEquivalence(molecule,molecule)?.mappings
+            .some(mapping=>analysis.mainChain.every((id,i)=>mapping.get(id)===reverse[i])) ? "equivalent" : "unresolved";
+          explanationParts.push(orientationTie==="equivalent"
+            ? "Las dos orientaciones son equivalentes: la inversión conserva enlaces y configuraciones especificadas."
+            : "Los criterios comparados empatan. La evidencia disponible no establece la equivalencia de las orientaciones.");
+        }
       }
     }
     if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name
@@ -6705,6 +6733,7 @@ export function buildIupacReasoningSteps(
       ...(primaryNumberingComparison ? { numberingComparison: primaryNumberingComparison } : {}),
       ...(numberingCriterionComparisons.length ? {numberingCriterionComparisons}:{}),
       ...(orientationTie ? { orientationTie } : {}),
+      ...(stereoOrientation ? { tetrahedralNumberingDecision:stereoOrientation } : {}),
     });
   }
 
@@ -6761,7 +6790,7 @@ export function buildIupacReasoningSteps(
       title: "Estereoquímica (E/Z o R/S)",
       tetrahedralStage: tetrahedralDescriptors.length>0,
       explanation: `Se aplican las reglas CIP. ${descriptorDetails.join("; ")}.`,
-      ...(stereoDescriptors.length
+      ...(stereoDescriptors.length || !isLegacyExplanation && tetrahedralDescriptors.length
         ? { nameRole: "stereo" as const, stereoDescriptors, tetrahedralDescriptors } : {}),
     });
   }
@@ -7014,10 +7043,7 @@ export function buildEnglishReasoningSteps(
   const primaryLabel = analysis.primaryFunctionalLabel
     ? uiText("en", analysis.primaryFunctionalLabel)
     : undefined;
-  const primaryLocants = normalizeLocants(analysis.functionalGroups
-    .filter((group) => group.kind === analysis.primaryFunctionalGroup)
-    .flatMap((group) => group.carbonIds.map((atomId) => analysis.numberedAtoms.get(atomId))
-      .filter((locant): locant is number => Boolean(locant))));
+  const primaryLocants=principalLocantOccurrences(analysis);
   const detectedNitroGroups = analysis.functionalGroups.filter((group) => group.kind === "nitro");
   const substituentList = analysis.substituents
     .map((item) => {
@@ -7147,7 +7173,9 @@ export function buildEnglishReasoningSteps(
         const first=decisive.selectedLocants.findIndex((n,i)=>n!==decisive.alternativeLocants[i]);
         explanation += ` The substituents decide the orientation: ${decisive.selectedLocants.join(",")} is lower than ${decisive.alternativeLocants.join(",")} from the opposite end. At position ${first+1}, ${decisive.selectedLocants[first]} is lower than ${decisive.alternativeLocants[first]}.`;
       }else if(decisive?.criterion==="prefix-citation"){
-        explanation += ` Citation order breaks the tie. “${decisive.citedPrefix?.en}” is the first prefix whose locants differ: ${decisive.selectedLocants.join(", ")} versus ${decisive.alternativeLocants.join(", ")}.`;
+        explanation += ` ${prefixCitationExplanation(decisive.citedPrefix!,decisive.selectedLocants,decisive.alternativeLocants).en}`;
+      }else if(step.tetrahedralNumberingDecision){
+        explanation += ` ${step.tetrahedralNumberingDecision.explanation.en}`;
       }else if(step.orientationTie){
         explanation += step.orientationTie==="equivalent"
           ? " The two orientations are equivalent: reversal preserves bonds and specified configurations."
@@ -10011,8 +10039,11 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent"
         :step.tetrahedralStage||step.nameRole==="stereo"?"stereo":undefined }));
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
+    const effectiveLocalName=applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry),"current",language);
     if (!reasoningUnsupported) addTetrahedralStereoEvidence({ steps: localSteps, graph: molecule, language,
-      profile: structuralProfile, source: "local", numberedAtoms: activeAnalysis.numberedAtoms,
+      profile: structuralProfile, source: "local",
+      numberedAtoms: !externalNameIsPrimary && !sourceNameOverrideRequiresExternal && activeChemicalName===effectiveLocalName
+        ? activeAnalysis.numberedAtoms : undefined,
       preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length)) });
     const source=localizedReasoningSteps.find(step=>step.nameRole==="substituent");
     const target=localSteps.find(step=>step.number===source?.number);
@@ -10120,10 +10151,18 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         (step.decisionIds??=[]).push(decision.id);
         if(decision.result!=="criterion-tie")break;
       }
-      if(evaluatedNumberingDecisions.length){
-        const summary=source.orientationTie ? "" : numberingDecisionSummary(evaluatedNumberingDecisions,language,step.explanation);
+      const evaluated=evaluatedNumberingDecisions.map(item=>item.decision);
+      const stereo=source.tetrahedralNumberingDecision;
+      if(stereo && structuralProfile==="blue-book-2013" && !evaluated.some(item=>item.result==="criterion-decisive")){
+        evaluated.push(stereo);
+        (step.decisionIds??=[]).push(stereo.id);
+        if(!step.explanation.includes(stereo.explanation[language]))step.explanation+=` ${stereo.explanation[language]}`;
+      }
+      if(evaluated.length){
+        const summary=source.orientationTie || stereo ? "" : numberingDecisionSummary(evaluatedNumberingDecisions,language,step.explanation);
         if(summary&&!step.explanation.includes(summary))step.explanation=[step.explanation,summary].filter(Boolean).join(" ");
-        step.advancedExplanation=numberingDecisionRationale(step.advancedExplanation,evaluatedNumberingDecisions.map(item=>item.decision),language);
+        step.numberingDecisions=[...step.numberingDecisions??[],...evaluated];
+        step.advancedExplanation=numberingDecisionRationale(step.advancedExplanation,evaluated,language);
       }
     }
   }
