@@ -14541,7 +14541,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                         })}
                       </g>
                     )}
-                    {tetrahedralStereoBond && tetrahedralMarkerPosition && (
+                    {tetrahedralStereoBond && tetrahedralMarkerPosition && (semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "rs") && (
                       <g
                         className="tetrahedral-center-marker"
                         transform={`translate(${tetrahedralMarkerPosition.x} ${tetrahedralMarkerPosition.y})`}
@@ -14567,7 +14567,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                             className="tetrahedral-center-hit-target"
                             r={TETRAHEDRAL_BADGE_HIT_RADIUS * Math.max(1, tetrahedralBadgeScale)}
                           />
-                          {semiDevelopedStereoDisplay === "labels" && (
+                          {(semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "rs") && (
                             <g transform={`scale(${tetrahedralBadgeScale})`}>
                               <circle className="tetrahedral-center-badge" r={TETRAHEDRAL_BADGE_RADIUS} />
                               <text textAnchor="middle" dominantBaseline="central">
@@ -14578,9 +14578,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                         </g>
                       </g>
                     )}
-                    {stereoInteractionEnabled && (
+                    {stereoInteractionEnabled && (semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "ez") && (
                       <g
-                        className={`stereo-bond-marker${semiDevelopedStereoDisplay === "hidden" ? " stereo-labels-hidden" : ""}`}
+                        className="stereo-bond-marker"
                         transform={`translate(${markerX} ${markerY})`}
                         role="button"
                         tabIndex={0}
@@ -14600,7 +14600,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                         }}
                       >
                         <rect x="-16" y="-10" width="32" height="20" rx="10" />
-                        {semiDevelopedStereoDisplay === "labels" && (
+                        {(semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "ez") && (
                           <text textAnchor="middle" dominantBaseline="central">
                             {stereoConfiguration ?? "E/Z"}
                           </text>
@@ -16111,6 +16111,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                   onChange={(event) => setSemiDevelopedStereoDisplay(normalizeSemiDevelopedStereoDisplay(event.target.value))}>
                   <option value="hidden">{t("Ocultar R/S y E/Z")}</option>
                   <option value="labels">{t("Mostrar R/S y E/Z")}</option>
+                  <option value="rs">{t("Mostrar solo R/S")}</option>
+                  <option value="ez">{t("Mostrar solo E/Z")}</option>
                 </select>
                 <small id="semi-developed-stereo-help">{t("Las etiquetas R/S y E/Z se ocultan en las vistas esquelética y semidesarrollada. Los enlaces estereoquímicos permanecen visibles.")}</small>
                 <button type="button" disabled={semiDevelopedStereoDisplay === DEFAULT_SEMI_DEVELOPED_STEREO_DISPLAY}

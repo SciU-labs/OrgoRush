@@ -3,12 +3,12 @@ import { getTetrahedralStereoCenters, type TetrahedralStereoCenter } from "./tet
 
 export const SEMI_DEVELOPED_STEREO_STORAGE_KEY = "hydrocarbonLab.semiDevelopedStereoDisplay.v1";
 export const DEFAULT_SEMI_DEVELOPED_STEREO_DISPLAY = "labels";
-export type SemiDevelopedStereoDisplay = "hidden" | "labels";
+export type SemiDevelopedStereoDisplay = "hidden" | "labels" | "rs" | "ez";
 
 // Advanced bonds are deliberately unavailable until label clipping and all
 // carrier geometries can be certified. Unsupported saved values recover labels.
 export function normalizeSemiDevelopedStereoDisplay(value: unknown): SemiDevelopedStereoDisplay {
-  return value === "hidden" ? "hidden" : DEFAULT_SEMI_DEVELOPED_STEREO_DISPLAY;
+  return value === "hidden" || value === "rs" || value === "ez" ? value : DEFAULT_SEMI_DEVELOPED_STEREO_DISPLAY;
 }
 
 export function readSemiDevelopedStereoDisplay(storage?: Pick<Storage, "getItem">): SemiDevelopedStereoDisplay {
@@ -27,7 +27,7 @@ export function getSemiDevelopedStereoCenters(
   stereochemistryEnabled: boolean,
   display: SemiDevelopedStereoDisplay,
 ): TetrahedralStereoCenter[] {
-  return viewMode === "semi-developed" && stereochemistryEnabled && display === "labels"
+  return viewMode === "semi-developed" && stereochemistryEnabled && (display === "labels" || display === "rs")
     ? getTetrahedralStereoCenters(molecule) : [];
 }
 

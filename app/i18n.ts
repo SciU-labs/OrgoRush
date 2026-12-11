@@ -253,6 +253,8 @@ const ENGLISH_UI: Record<string, string> = {
   "Etiquetas de estereoquímica": "Stereochemistry labels",
   "Ocultar R/S y E/Z": "Hide R/S and E/Z labels",
   "Mostrar R/S y E/Z": "Show R/S and E/Z labels",
+  "Mostrar solo R/S": "Show R/S only",
+  "Mostrar solo E/Z": "Show E/Z only",
   "Las etiquetas R/S y E/Z se ocultan en las vistas esquelética y semidesarrollada. Los enlaces estereoquímicos permanecen visibles.": "R/S and E/Z labels are hidden in skeletal and semi-developed views. Stereochemical bonds remain visible.",
   "Mantener nombre IUPAC visible al desplazarse": "Keep IUPAC name visible while scrolling",
   "Muestra una versión compacta del nombre IUPAC mientras trabajas más abajo en el canvas.": "Shows a compact version of the IUPAC name while you work lower down on the canvas.",

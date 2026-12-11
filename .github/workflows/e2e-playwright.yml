@@ -65,6 +65,8 @@ jobs:
         run: node --test --test-concurrency=1 tests/tetrahedral-normative-pedagogy.test.mjs tests/numbering-stereo-consistency.test.mjs tests/e2e/stereochemistry-reasoning.e2e.mjs tests/e2e/aminoalcohol-nested-stereo.e2e.mjs tests/e2e/numbering-stereo-consistency.e2e.mjs
       - name: Verificar evidencia normativa E/Z
         run: node --test --test-concurrency=1 tests/double-bond-normative-pedagogy.test.mjs tests/cis-trans-name-builder.test.mjs tests/stereo-evidence-integrity.test.mjs
+      - name: Verificar visibilidad estereoquímica
+        run: node --test --test-concurrency=1 tests/e2e/stereo-visibility.e2e.mjs
       - name: Ejecutar regresiones pedagógicas existentes
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
