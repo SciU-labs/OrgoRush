@@ -89,10 +89,21 @@ test("priority 4 need not be hydrogen", () => {
   assert.match(decision.explanation.en,/4 –CH₃.*priority 4 pointing away/);
 });
 
-test("identical groups, unresolved comparisons and the legacy profile do not receive a 2013 decision", () => {
-  for (const [smiles,activeProfile] of [["CCC(CC)O",profile],["CCC(O)CCCl",profile],["CCC(C)O","iupac-1979-legacy"]]){
+test("identical groups and the legacy profile do not receive a 2013 decision", () => {
+  for (const [smiles,activeProfile] of [["CCC(CC)O",profile],["CCC(C)O","iupac-1979-legacy"]]){
     const steps=[];
     addTetrahedralStereoEvidence({steps,graph:graph(smiles),language:"en",profile:activeProfile,source:"local"});
     assert.deepEqual(steps,[]);
   }
+});
+
+test("a stereogenic center with an unresolved comparison has no normative CIP ranking",()=>{
+  const structure=graph("CCC(O)CCCl"),steps=[];
+  addTetrahedralStereoEvidence({steps,graph:structure,language:"en",profile,source:"local"});
+  const step=stereoStep(steps);
+  assert.match(step.explanation,/stereogenic.*unspecified.*does not establish a complete CIP priority explanation/);
+  assert.equal(step.tetrahedralDecisions,undefined);
+  assert.equal(step.advancedExplanation,undefined);
+  assert.equal(step.fragments.structuralReference,"stereogenic-center");
+  assert.deepEqual(step.fragments.additionalFragments,[]);
 });

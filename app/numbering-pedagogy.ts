@@ -1,11 +1,14 @@
 import type { PedagogicalDecision } from './pedagogical-decision-model.ts';
 import type { GeneratedMolecule } from './name-to-molecule.ts';
 import type { NameComponent } from './compositional-name-model.ts';
+import { compareLocantSequences } from './compositional-name-model.ts';
+import type { MainChainTetrahedralDescriptor, TetrahedralStereoCenter } from './tetrahedral-stereochemistry.ts';
 
 /** A comparison is local to a numbering scope; it never establishes FULL. */
 export type NumberingComparisonEvidence = {
   scope: 'parent' | 'substituent' | 'ring' | 'heteroatom';
-  criterion: 'principal-function' | 'multiple-bonds' | 'substituent-groups';
+  criterion: 'principal-function' | 'multiple-bonds' | 'substituent-groups' | 'prefix-citation';
+  citedPrefix?: { en: string; es: string };
   selectedLocants: readonly number[];
   alternativeLocants: readonly number[];
   comparison: -1 | 0 | 1;
@@ -22,7 +25,13 @@ const criterionLabels: Record<NumberingComparisonEvidence['criterion'], {es:stri
   'principal-function': {es:'función principal',en:'principal function',esPhrase:'la función principal',enPhrase:'the principal function'},
   'multiple-bonds': {es:'enlaces múltiples',en:'multiple bonds',esPhrase:'los enlaces múltiples',enPhrase:'multiple bonds'},
   'substituent-groups': {es:'grupos sustituyentes',en:'substituent groups',esPhrase:'los grupos sustituyentes',enPhrase:'substituent groups'},
+  'prefix-citation': {es:'orden de cita',en:'citation order',esPhrase:'los prefijos en orden de cita',enPhrase:'prefixes in citation order'},
 };
+
+export function prefixCitationExplanation(prefix:{es:string;en:string},selected:readonly number[],alternative:readonly number[]) {
+  return {es:`El orden de cita resuelve el empate. «${prefix.es}» es el primer prefijo cuyos localizadores difieren: ${selected.join(', ')} frente a ${alternative.join(', ')}.`,
+    en:`Citation order breaks the tie. “${prefix.en}” is the first prefix whose locants differ: ${selected.join(', ')} versus ${alternative.join(', ')}.`};
+}
 
 function criterionLabel(id:string,language:'es'|'en') {
   const criterion=id.replace(/^numbering\./,'') as NumberingComparisonEvidence['criterion'];
@@ -44,6 +53,8 @@ export function numberingDecisionSummary(evaluated:readonly {decision:Pedagogica
   const tieText=tieNames.length
     ? language==='es'?`El criterio de ${tieNames.map(label=>label==='función principal'?'la función principal':`los ${label}`).join(' y ')} empata.`:`The ${tieNames.join(' and ')} criterion ties.`
     : '';
+  if(decisive?.id==='numbering.prefix-citation')return existingExplanation.includes(decisive.explanation[language])
+    ? "" : [tieText,decisive.explanation[language]].filter(Boolean).join(' ');
   if(!decisive||!decisiveLabel) return [tieText,language==='es'
     ?'Este empate de criterio no demuestra equivalencia estructural.'
     :'A criterion tie alone does not demonstrate structural equivalence.'].filter(Boolean).join(' ');
@@ -92,8 +103,8 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
   if (ordered.some(([id,n],i)=>n!==i+1 || (i>0 && !graph.bonds.some(([a,b])=>
     a===ordered[i-1][0]&&b===id || b===ordered[i-1][0]&&a===id)))) return;
   const selected=[...e.selectedLocants].sort((a,b)=>a-b), alternative=[...e.alternativeLocants].sort((a,b)=>a-b);
-  const comparison=Math.sign(selected.find((n,i)=>n!==alternative[i])! - alternative[selected.findIndex((n,i)=>n!==alternative[i])]);
-  const actual=Number.isNaN(comparison)?0:comparison;
+  const difference=selected.findIndex((n,i)=>n!==alternative[i]);
+  const actual=difference<0?0:Math.sign(selected[difference]! - alternative[difference]!);
   if (actual !== e.comparison || actual > 0 || e.locantAtoms.length !== selected.length
     || e.locantAtoms.some(([id,n])=>!graph.atoms.some(a=>a.id===id)||!selected.includes(n))
     || [...e.locantAtoms].map(([,n])=>n).sort((a,b)=>a-b).some((n,i)=>n!==selected[i])) return;
@@ -105,9 +116,13 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
         ||!selected.includes(locant)||!e.numberingMap.some(([id,n])=>id===a&&n===locant);
     }))return;
   }
-  if(e.criterion==='substituent-groups'&&e.locantAtoms.some(([id])=>!e.scopeAtomIds.includes(id)))return;
-  if(e.criterion==='substituent-groups'){
-    if(e.attachmentBonds?.length!==selected.length||e.attachmentBonds.some(([parent,external,locant])=>{
+  if(e.criterion==='prefix-citation'&&(!e.citedPrefix?.es||!e.citedPrefix.en))return;
+  if(e.criterion==='substituent-groups'||e.criterion==='prefix-citation'){
+    if(e.attachmentBonds?.length!==selected.length
+      ||new Set(e.attachmentBonds.map(([a,b])=>`${a}:${b}`)).size!==selected.length
+      ||e.attachmentBonds.map(([, ,n])=>n).sort((a,b)=>a-b).some((n,i)=>n!==selected[i])
+      ||selected.map(n=>ordered.length+1-n).sort((a,b)=>a-b).some((n,i)=>n!==alternative[i])
+      ||e.attachmentBonds.some(([parent,external,locant])=>{
       const actual=graph.bonds.some(([a,b])=>a===parent&&b===external||a===external&&b===parent);
       return !actual||!e.scopeAtomIds.includes(parent)||e.scopeAtomIds.includes(external)||!selected.includes(locant)
         ||!e.numberingMap.some(([id,n])=>id===parent&&n===locant);
@@ -116,28 +131,72 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
   const tied=actual===0;
   const criterionName=criterionLabels[e.criterion];
   const rule=e.criterion==='principal-function'?'P-14.4(c); P-14.3.5'
-    :e.criterion==='multiple-bonds'?'P-14.4(e)(ii); P-14.3.5':'P-14.4(f)–(g); P-14.3.5';
+    :e.criterion==='multiple-bonds'?'P-14.4(e)(ii); P-14.3.5'
+    :e.criterion==='prefix-citation'?'P-14.4(g); P-14.3.5':'P-14.4(f); P-14.3.5';
   return {id:`numbering.${e.criterion}`,kind:'numbering-orientation',family:'numbering',rule,
     evidenceSource:'recorded parent-orientation comparison',atomIds:[...new Set([...e.locantAtoms.map(([id])=>id),
       ...(e.locantBonds??[]).flatMap(([a,b])=>[a,b]),...(e.attachmentBonds??[]).flatMap(([a,b])=>[a,b])])],
     bondIds:[...(e.locantBonds??[]).map(([a,b])=>[a,b] as [number,number]),
       ...(e.attachmentBonds??[]).map(([a,b])=>[a,b] as [number,number])],
     locants:selected,numberingScope:e.scope,result:tied?'criterion-tie':'criterion-decisive',
-    explanation:tied?{es:`Los localizadores de ${criterionName.esPhrase} coinciden en ambas orientaciones; este criterio queda empatado.`,
+    explanation:e.citedPrefix&&e.criterion==='prefix-citation'&&!tied
+      ? prefixCitationExplanation(e.citedPrefix,selected,alternative)
+      :tied?{es:`Los localizadores de ${criterionName.esPhrase} coinciden en ambas orientaciones; este criterio queda empatado.`,
       en:`The locants for ${criterionName.enPhrase} are the same in both orientations; this criterion is tied.`}
-      :{es:`La comparación de los localizadores de ${criterionName.esPhrase} da ${selected.join(', ')} frente a ${alternative.join(', ')}; decide el primer punto de diferencia.`,
-        en:`Comparison of locants for ${criterionName.enPhrase} gives ${selected.join(', ')} versus ${alternative.join(', ')}; the first point of difference decides.`},
+      :{es:`La comparación de los localizadores de ${criterionName.esPhrase} da ${selected.join(', ')} frente a ${alternative.join(', ')}. En la posición ${difference+1}, ${selected[difference]} es menor que ${alternative[difference]}.`,
+        en:`Comparison of locants for ${criterionName.enPhrase} gives ${selected.join(', ')} versus ${alternative.join(', ')}. At position ${difference+1}, ${selected[difference]} is lower than ${alternative[difference]}.`},
     why:{es:e.criterion==='principal-function'
         ?'Se compara primero el conjunto de localizadores de la función principal.'
         :e.criterion==='multiple-bonds'
           ?'Si los criterios anteriores empatan, se comparan los localizadores de los enlaces múltiples antes que los de los sustituyentes.'
-          :'Tras los criterios de prioridad superior, se comparan los localizadores de los grupos sustituyentes.' ,
+          :e.criterion==='prefix-citation'
+            ?'Si el conjunto total empata, se da el menor localizador al primer prefijo en orden de cita cuyos localizadores difieren.'
+            :'Tras los criterios de prioridad superior, se comparan los localizadores de los grupos sustituyentes.' ,
       en:e.criterion==='principal-function'
         ?'The principal-function locant set is compared first.'
         :e.criterion==='multiple-bonds'
           ?'When preceding criteria tie, multiple-bond locants are compared before substituent locants.'
-          :'After higher-priority criteria tie, the substituent-group locants are compared.'},
+          :e.criterion==='prefix-citation'
+            ?'If the complete set ties, the first cited prefix with differing locants receives the lower locant.'
+            :'After higher-priority criteria tie, the substituent-group locants are compared.'},
     nameFragments:[],dependsOn:[],verification:'verified'};
+}
+
+export type TetrahedralNumberingEvidence = {
+  selected: MainChainTetrahedralDescriptor[];
+  alternative: MainChainTetrahedralDescriptor[];
+};
+
+/** Compare R/S only on numbering variants of a single parent. The caller
+ * must have exhausted the earlier applicable criteria. */
+export function compareTetrahedralNumbering(path:readonly number[], reverse:readonly number[],
+  centers:readonly TetrahedralStereoCenter[]) {
+  if(centers.length<2 || !centers.some(c=>c.configuration==="R") || !centers.some(c=>c.configuration==="S")
+    || centers.some(c=>!path.includes(c.atomId)) || path.length!==reverse.length
+    || path.some((id,i)=>id!==reverse[path.length-1-i]))return;
+  const position=(order:readonly number[])=>centers.map(center=>({...center,locant:order.indexOf(center.atomId)+1}))
+    .sort((a,b)=>a.locant-b.locant);
+  const selected=position(path),alternative=position(reverse);
+  if(selected.some((center,i)=>center.locant!==alternative[i]!.locant))return;
+  const comparison=compareLocantSequences(selected.filter(c=>c.configuration==="R").map(c=>c.locant),
+    alternative.filter(c=>c.configuration==="R").map(c=>c.locant));
+  if(comparison)return {comparison,evidence:comparison<0?{selected,alternative}:{selected:alternative,alternative:selected}};
+}
+
+export function tetrahedralNumberingDecision(evidence:TetrahedralNumberingEvidence):PedagogicalDecision {
+  const written=(centers:TetrahedralNumberingEvidence["selected"])=>centers.map(c=>`${c.locant}${c.configuration}`);
+  const chosen=written(evidence.selected),opposite=written(evidence.alternative);
+  const first=evidence.selected.findIndex((center,i)=>center.configuration!==evidence.alternative[i]?.configuration);
+  const position=evidence.selected[first]!.locant;
+  return {id:"numbering.tetrahedral-orientation",kind:"numbering-orientation",family:"numbering",
+    rule:"P-14.4(j)",numberingScope:"parent",evidenceSource:"tied parent orientations and configured graph centers",
+    atomIds:evidence.selected.map(c=>c.atomId),bondIds:[],locants:evidence.selected.map(c=>c.locant),
+    result:"criterion-decisive",nameFragments:chosen,dependsOn:[],verification:"verified",
+    explanation:{es:`Resuelve la configuración: (${chosen.join(",")}) frente a (${opposite.join(",")}). En la primera diferencia, C${position} recibe R en la orientación elegida.`,
+      en:`Configuration breaks the tie: (${chosen.join(",")}) versus (${opposite.join(",")}). At the first difference, the selected orientation gives R to C${position}.`},
+    why:{es:"Una vez empatados los criterios anteriores, se asigna el localizador menor a R frente a S. Al invertir la cadena cambian los localizadores de los centros, cuya configuración absoluta se conserva.",
+      en:"Once the preceding criteria tie, the lower locant is assigned to R before S. Reversing the chain changes the center locants while preserving each center’s absolute configuration."},
+  };
 }
 
 /** Wrap a previously verified fixed-numbering decision using its own mapped scope. */
