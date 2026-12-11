@@ -20,6 +20,10 @@ const english = "3-(1-aminoethyl)-2-methylphenol";
 const spanish = "3-(1-aminoetil)-2-metilfenol";
 let server, browser, origin;
 
+function queriedSmiles(url) {
+  return url.searchParams.get("smiles") ?? decodeURIComponent(url.pathname.split("/smiles/")[1]?.split("/cids/")[0] ?? "");
+}
+
 before(async () => {
   server = await createServer({ configFile: fileURLToPath(new URL("../../vite.pages.config.ts", import.meta.url)), server: { host: "localhost", port: 0 } });
   await server.listen();
@@ -121,7 +125,7 @@ test("PubChem dopamine and fentanyl names appear compositionally localized in Sp
     if (url.origin === origin) return route.continue();
     if (url.hostname === "pubchem.ncbi.nlm.nih.gov") {
       if (url.pathname.includes("/smiles/") && url.pathname.includes("/cids/")) {
-        latestLookupSmiles = decodeURIComponent(url.pathname.split("/smiles/")[1].split("/cids/")[0]);
+        latestLookupSmiles = queriedSmiles(url);
         served.push({ kind: "cid", title: active.title, url: url.href });
         const activeGraph = moleculeFromSmiles(active.smiles);
         const lookupGraph = moleculeFromSmiles(latestLookupSmiles);
@@ -226,7 +230,7 @@ test("all representable P2 PubChem structures retain bilingual names and molecul
     if (url.origin === origin) return route.continue();
     if (url.hostname === "pubchem.ncbi.nlm.nih.gov") {
       if (url.pathname.includes("/smiles/") && url.pathname.includes("/cids/")) {
-        latestLookupSmiles = decodeURIComponent(url.pathname.split("/smiles/")[1].split("/cids/")[0]);
+        latestLookupSmiles = queriedSmiles(url);
         const matches = structuralIdentity(active.isomeric_smiles_pubchem) === structuralIdentity(latestLookupSmiles);
         served.push({ title: active.title, kind: "cid", matches, url: url.href });
         return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
@@ -356,8 +360,7 @@ test("functional parents and R/S and E/Z names round-trip in Chromium through Pu
     }
     if (url.hostname === "pubchem.ncbi.nlm.nih.gov") {
       if (url.pathname.includes("/smiles/") && url.pathname.includes("/cids/")) {
-        const encodedSmiles = url.pathname.split("/smiles/")[1]?.split("/cids/")[0] ?? "";
-        const queried = decodeURIComponent(encodedSmiles);
+        const queried = queriedSmiles(url);
         const canonical = inspectSmilesStructure(queried);
         const row = canonical.ok ? cases.find(value => value.formula === canonical.formula && sameReferenceGraph(queried, value)) : undefined;
         served.push({ kind: "cid", canonical: canonical.ok ? `${canonical.canonicalConnectivity}|${canonical.formula}` : queried, id: row?.id ?? null });
@@ -485,8 +488,7 @@ test("PubChem records for another constitution or absolute configuration never b
     if (url.origin === origin) return route.continue();
     if (url.hostname === "pubchem.ncbi.nlm.nih.gov") {
       if (url.pathname.includes("/smiles/") && url.pathname.includes("/cids/")) {
-        const encoded = url.pathname.split("/smiles/")[1]?.split("/cids/")[0] ?? "";
-        const inspection = inspectSmilesStructure(decodeURIComponent(encoded));
+        const inspection = inspectSmilesStructure(queriedSmiles(url));
         const row = inspection.ok ? byFormula.get(inspection.formula) : undefined;
         return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
           body: JSON.stringify({ IdentifierList: { CID: row ? [row.cid] : [] } }) });

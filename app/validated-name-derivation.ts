@@ -12,6 +12,7 @@ import type { NameComponent, PrincipalGroup, NameRuleEvidence, ValidatedComposit
 import { getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { getMainChainStereoDescriptors } from "./double-bond-stereochemistry.ts";
 import { normalizeChemicalNameForParser } from "./iupac-name-normalization.ts";
+import { translateSimpleSubstitutiveChain } from "./compositional-external-localization.ts";
 import { nameRetainedFused1979 } from "./iupac1979-retained-fused.ts";
 import { parseFusedDecalinName } from "./fused-decalin-grammar.ts";
 import { parseFusedTricyclicStereoName, reconcileFusedTricyclicStereoName } from "./fused-tricyclic-stereo-grammar.ts";
@@ -158,6 +159,17 @@ export function presentValidatedSystematicName(model: ValidatedNameDerivation, l
       return {name:localized,language:"es",localized:true};
   }
   if (model.evidence?.language === "en" && model.evidence.reconstructedGraph) {
+    const base = model.stereochemicalBaseName;
+    if (base && model.name.endsWith(base)
+      && (model.evidence.stereo === "specified-geometric" || model.evidence.stereo === "specified-tetrahedral-and-geometric")) {
+      const translated = translateSimpleSubstitutiveChain(base);
+      if (translated) {
+        const name = model.name.slice(0, model.name.length - base.length) + translated;
+        if (reconcileSystematicName(model.evidence.reconstructedGraph, name)?.evidence?.language === "es") {
+          return { name, language: "es", localized: true };
+        }
+      }
+    }
     const localized = localizeAromaticNitrogenAcidName(model.name);
     if (localized && reconcileSystematicName(model.evidence.reconstructedGraph, localized)?.evidence?.language === "es")
       return { name: localized, language: "es", localized: true };
@@ -309,6 +321,22 @@ export function reconcileSystematicName(actual: GeneratedMolecule, name: string)
   if (entries.size >= 16) entries.clear();
   entries.set(name, result);
   return result;
+}
+
+/** Accept only alternatives that independently reconcile their written E/Z
+ * descriptor and entire structure. The caller supplies a verified CID's names. */
+export function reconcileGeometricNameAlternative(graph:GeneratedMolecule,names:readonly string[]) {
+  if (!graph.bonds.some(bond=>bond[3]===true)) return null;
+  for (const value of names) {
+    const name=value.trim();
+    const prefix=/^\((?:\d*[EZ])(?:,\d+[EZ])*\)-/.exec(name);
+    if (!prefix) continue;
+    const standardized=name.replace(/^(\([\d,EZ]+\)-(?:\d+(?:,\d+)*-)?)(([A-Z])(?=[a-z]))/,
+      (_,lead:string,letter:string)=>lead+letter.toLocaleLowerCase("en"));
+    const model=reconcileSystematicName(graph,standardized);
+    if (model?.components.some(component=>component.id.startsWith("geometry-"))) return model;
+  }
+  return null;
 }
 
 function reconcileDecalin(actual: GeneratedMolecule, name: string): ValidatedNameDerivation | null {
@@ -480,16 +508,21 @@ function reconcile(actual: GeneratedMolecule, name: string): ValidatedNameDeriva
       label: `${descriptor.configuration} at C${descriptor.locant}=C${descriptor.locant + 1}`,
       labelEs: `${descriptor.configuration} en C${descriptor.locant}=C${descriptor.locant + 1}` });
   }
-  const actualParity = new Map(actual.atoms.filter(atom => atom.tetrahedralParity).map(atom => [atom.id, atom.tetrahedralParity!]));
+  const atomMapping = new Map(proof.evidence?.atomMapping);
+  const actualAtoms = new Map(actual.atoms.map(atom => [atom.id, atom]));
   const mappedReconstruction = proof.evidence ? { ...proof.evidence.reconstructedGraph,
     atoms: proof.evidence.reconstructedGraph.atoms.map(atom => {
-      const sourceId = proof.evidence!.atomMapping.find(([constructed]) => constructed === atom.id)?.[1];
-      const parity = sourceId === undefined ? undefined : actualParity.get(sourceId);
-      return { ...atom, ...(parity ? { tetrahedralParity: parity } : {}) };
+      const sourceId = atomMapping.get(atom.id);
+      const source = sourceId === undefined ? undefined : actualAtoms.get(sourceId);
+      if (!source) return atom;
+      return { ...atom,
+        ...(source.tetrahedralParity ? { tetrahedralParity: source.tetrahedralParity } : {}),
+        // Explicit double-bond geometry is read from the mapped coordinates.
+        ...(resolvedGeometric.length ? { x: source.x, y: source.y } : {}),
+      };
     }),
     bonds: proof.evidence.reconstructedGraph.bonds.map(([a,b,order]) => {
-      const map = new Map(proof.evidence!.atomMapping);
-      const sourceA = map.get(a), sourceB = map.get(b);
+      const sourceA = atomMapping.get(a), sourceB = atomMapping.get(b);
       const marked = sourceA !== undefined && sourceB !== undefined && actual.bonds.some(([left,right,,explicit]) => explicit === true
         && (left === sourceA && right === sourceB || left === sourceB && right === sourceA));
       const reconstructedBond = [a,b,order] as typeof proof.evidence.reconstructedGraph.bonds[number];

@@ -2,7 +2,7 @@ import type { AppLanguage } from "./i18n";
 import { inspectSmilesStructure, moleculeFromSmiles, moleculeToSmiles } from "./openchemlib-adapter.ts";
 import { findApprovedWikipediaChemistryPage } from "./wikipedia-chemistry.ts";
 import { createWikidataArticleResolver } from "./wikidata-article-resolver.ts";
-import { mapStructuralRegions } from "./structural-derivation.ts";
+import { hasStereochemicalCorrespondence } from "./structural-derivation.ts";
 
 export type CompoundIdentity = {
   /** A PubChem compound identifier retained when it is already known. */
@@ -407,7 +407,10 @@ async function resolvePubChemCids(
   const path = inchiKey
     ? `inchikey/${encodeURIComponent(inchiKey)}/cids/JSON`
     : smiles
-      ? `smiles/${encodeURIComponent(smiles)}/cids/JSON`
+      // Slash directions in isomeric SMILES must travel in the PUG REST query parameter.
+      ? /[/\\]/.test(smiles)
+        ? `smiles/cids/JSON?smiles=${encodeURIComponent(smiles)}`
+        : `smiles/${encodeURIComponent(smiles)}/cids/JSON`
       : undefined;
   if (!path) return [];
   const payload = await fetchJson<PubChemCidPayload>(fetchImpl, `${PUBCHEM_BASE_URL}/${path}`, signal);
@@ -448,11 +451,11 @@ function pubChemPropertiesMatchIdentity(
   if (expectedSmiles && actualSmiles) {
     if (expectedSmiles === actualSmiles) return true;
     // Equivalent aromatic traversals need not serialize to the same text even
-    // after an import/export round trip. Verify full graph identity instead;
-    // stereo outside the correspondence engine's scope still fails closed.
+    // after an import/export round trip. Require a full correspondence,
+    // including the configuration of every specified double bond.
     const expected = moleculeFromSmiles(identity.canonicalSmiles!);
     const actual = moleculeFromSmiles(propertySmiles(properties)!);
-    return expected.ok && actual.ok && mapStructuralRegions(expected.molecule, actual.molecule, []) !== null;
+    return expected.ok && actual.ok && hasStereochemicalCorrespondence(expected.molecule, actual.molecule);
   }
 
   // A caller that supplies a CID without a second identifier explicitly

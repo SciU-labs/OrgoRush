@@ -1,6 +1,7 @@
 import { Molecule } from "openchemlib";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { buildOpenChemLibStereoGraph } from "./tetrahedral-stereochemistry.ts";
+import { inspectDoubleBondStereochemistry } from "./double-bond-stereochemistry.ts";
 import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
 import { editableValencesValid } from "./editable-valence.ts";
 import { recognizeCarbohydrate, type CarbohydrateStructure } from "./carbohydrate-structure.ts";
@@ -201,13 +202,32 @@ export type StructuralEquivalence = {
   atomOrbits: number[][];
 };
 
-function correspondences(source: GeneratedMolecule, target: GeneratedMolecule, regions: readonly (readonly number[])[], collect: boolean, firstOnly=false): StructuralEquivalence | null {
+function configuredDoubleBonds(graph: GeneratedMolecule) {
+  const configurations = new Map<string, "E"|"Z">();
+  for (const [a,b,,specified] of graph.bonds) {
+    if (!specified) continue;
+    const inspection=inspectDoubleBondStereochemistry(graph,a,b);
+    if (!inspection.stereogenic || !inspection.configuration) return null;
+    configurations.set(key(a,b),inspection.configuration);
+  }
+  return configurations;
+}
+
+function correspondences(source: GeneratedMolecule, target: GeneratedMolecule, regions: readonly (readonly number[])[], collect: boolean,
+  firstOnly=false, stereo?: { required: ReadonlyMap<number,number> }): StructuralEquivalence | null {
   try {
     if (source.atoms.length !== target.atoms.length || source.bonds.length !== target.bonds.length
-      || [...source.bonds, ...target.bonds].some(b => b[3] !== undefined)) return null;
+      || !stereo && [...source.bonds, ...target.bonds].some(b => b[3] !== undefined)) return null;
     const a = normalized(source), b = normalized(target);
+    const sourceConfigurations = stereo && configuredDoubleBonds(source);
+    const targetConfigurations = stereo && configuredDoubleBonds(target);
+    if (stereo && (!sourceConfigurations || !targetConfigurations || sourceConfigurations.size!==targetConfigurations.size)) return null;
     if (regions.some(r => r.some(id => !a.labels.has(id)))) return null;
-    const options = new Map(source.atoms.map(atom => [atom.id, target.atoms.filter(t => a.labels.get(atom.id) === b.labels.get(t.id)).map(t => t.id)]));
+    const options = new Map(source.atoms.map(atom => {
+      const required=stereo?.required.get(atom.id);
+      return [atom.id,target.atoms.filter(t => (required===undefined || required===t.id)
+        && a.labels.get(atom.id) === b.labels.get(t.id)).map(t => t.id)];
+    }));
     const order = source.atoms.map(atom => atom.id).sort((x, y) => options.get(x)!.length - options.get(y)!.length);
     const assigned = new Map<number, number>(), used = new Set<number>();
     let visits = 0, exhausted = false, ambiguous = false;
@@ -227,7 +247,10 @@ function correspondences(source: GeneratedMolecule, target: GeneratedMolecule, r
       }
       const id = order[depth];
       for (const other of options.get(id)!) {
-        if (used.has(other) || [...assigned].some(([x, y]) => a.edges.get(key(id, x)) !== b.edges.get(key(other, y)))) continue;
+        if (used.has(other) || [...assigned].some(([x,y]) => {
+          const from=key(id,x), to=key(other,y);
+          return a.edges.get(from)!==b.edges.get(to) || sourceConfigurations?.get(from)!==targetConfigurations?.get(to);
+        })) continue;
         assigned.set(id, other); used.add(other); visit(depth + 1); used.delete(other); assigned.delete(id);
         if (exhausted || ambiguous || firstOnly&&answer) return;
       }
@@ -256,6 +279,13 @@ export function mapStructuralRepresentative(source:GeneratedMolecule,target:Gene
  * automorphism of the same chemical graph, not a tautomer or partial match. */
 export function analyzeStructuralEquivalence(source: GeneratedMolecule, target: GeneratedMolecule): StructuralEquivalence | null {
   return correspondences(source,target,[],true);
+}
+
+/** A complete mapping must preserve each explicitly configured double bond
+ * as well as the absolute tetrahedral states already in the atom labels. */
+export function hasStereochemicalCorrespondence(source:GeneratedMolecule,target:GeneratedMolecule,
+  required:ReadonlyMap<number,number>=new Map()): boolean {
+  return correspondences(source,target,[],false,true,{required})!==null;
 }
 
 /** Full graph automorphisms must permute the proposed set transitively. */

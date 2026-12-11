@@ -376,13 +376,9 @@ const simplePrefixEs: Record<string, string> = {
   acetyloxy: "acetiloxi", phenyl: "fenil", nitro: "nitro", cyano: "ciano",
 };
 
-/**
- * A conservative acyclic/carbocyclic parent bridge for families already parsed
- * by the local name builder. Each component has an explicit morpheme mapping;
- * the translated result is independently reparsed by that builder and checked
- * against the active molecular graph. No free-form word replacement is used.
- */
-function localizeBuilderSupportedChain(actual: GeneratedMolecule, name: string): string | null {
+/** Translate a complete simple substitutive chain. Callers must reparse and
+ * verify the result against their molecular evidence before displaying it. */
+export function translateSimpleSubstitutiveChain(name: string): string | null {
   const parentPattern = new RegExp(`(?<parent>cyclo)?(?<stem>${[...chainStems].reverse().join("|")})(?<ending>an-\\d+-ol|an-\\d+-one|an-al|anal|an-\\d+-al|-\\d+-ene|-\\d+-yne|ane|ene|yne)$`);
   const parent = parentPattern.exec(name);
   if (!parent?.groups || parent.index === undefined) return null;
@@ -422,7 +418,12 @@ function localizeBuilderSupportedChain(actual: GeneratedMolecule, name: string):
   else return null;
   // English and Spanish retain the same connecting -an- for suffix parents.
   const spanishParent = `${prefix}${stem}${localizedEnding}`;
-  const localized = `${translatedPrefixes.join("-")}${spanishParent}`;
+  return `${translatedPrefixes.join("-")}${spanishParent}`;
+}
+
+function localizeBuilderSupportedChain(actual: GeneratedMolecule, name: string): string | null {
+  const localized = translateSimpleSubstitutiveChain(name);
+  if (!localized) return null;
   const sourceBuild = buildHydrocarbonFromIupacName(name), spanishBuild = buildHydrocarbonFromIupacName(localized);
   const expected = identity(actual);
   if (!sourceBuild.ok || !spanishBuild.ok || !expected

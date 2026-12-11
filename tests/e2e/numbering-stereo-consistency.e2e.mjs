@@ -1,27 +1,39 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
-import { createServer } from "vite";
+import { createServer, preview } from "vite";
 import { moleculeFromSmiles } from "../../app/openchemlib-adapter.ts";
 import { getTetrahedralStereoCenters } from "../../app/tetrahedral-stereochemistry.ts";
 
 let server,browser,origin;
 before(async()=>{
-  server=await createServer({configFile:"vite.pages.config.ts",server:{host:"127.0.0.1",port:0}});
-  await server.listen();origin=`http://127.0.0.1:${server.httpServer.address().port}`;
+  const host={host:"127.0.0.1",port:0};
+  if (process.env.ORGORUSH_BUILT_PAGES) {
+    server=await preview({configFile:"vite.pages.config.ts",preview:host});
+  } else {
+    server=await createServer({configFile:"vite.pages.config.ts",server:host});
+    await server.listen();
+  }
+  origin=`http://127.0.0.1:${server.httpServer.address().port}`;
   browser=await chromium.launch({headless:true,executablePath:process.env.ORGORUSH_CHROMIUM_EXECUTABLE});
 },{timeout:90000});
 after(async()=>{await browser?.close();await server?.close();});
 
-async function importStructure(page,smiles,externalName){
+async function importStructure(page,smiles,externalName,synonyms=[]){
   await page.addInitScript(()=>localStorage.setItem("hydrocarbonLab.guidedTour.v1","skipped"));
   await page.route("**/*",route=>{
     const url=new URL(route.request().url());
     if(url.origin===origin&&!url.pathname.startsWith("/api/"))return route.continue();
     const cid=900005;
+    if (synonyms.length && url.hostname==="pubchem.ncbi.nlm.nih.gov" && url.pathname.endsWith("/cids/JSON")
+      && (url.pathname!=="/rest/pug/compound/smiles/cids/JSON" || !/[/\\]/.test(url.searchParams.get("smiles")??""))) {
+      return route.fulfill({status:400,json:{},headers:{"access-control-allow-origin":"*"}});
+    }
     const json=externalName && url.hostname==="pubchem.ncbi.nlm.nih.gov"
-      ? url.pathname.includes("/property/") ? {PropertyTable:{Properties:[{CID:cid,IUPACName:externalName,IsomericSMILES:smiles,CanonicalSMILES:smiles}]}}
-        : url.pathname.includes("/description/") ? {InformationList:{Information:[{Title:externalName}]}} : {IdentifierList:{CID:[cid]}}
+      ? url.pathname.includes("/property/") ? {PropertyTable:{Properties:[{CID:cid,IUPACName:externalName,SMILES:smiles}]}}
+        : url.pathname.includes("/description/") ? {InformationList:{Information:[{Title:externalName}]}}
+        : url.pathname.includes("/synonyms/") ? {InformationList:{Information:[{CID:cid,Synonym:synonyms}]}}
+        : {IdentifierList:{CID:[cid]}}
       : {};
     return route.fulfill({json,headers:{"access-control-allow-origin":"*"}});
   });
@@ -187,6 +199,84 @@ test("FULL E/Z reasoning uses the reconciled bond and its actual written descrip
         await page.locator(view===0?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
         const fragment=stereo.locator('[data-name-fragment="stereo:ez:1"]');
         assert.equal((await fragment.innerText()).trim(),"E");
+        assert.deepEqual(await overlayFor(fragment),{atoms:[7,8],bonds:["7:8"]});
+      }
+    }
+  }finally{await page.close();}
+},{timeout:180000});
+
+for(const [smiles,role,atoms,bonds,previousLocant,independentAtom] of [
+  ["C/C=C(C)/CC","multiple-bonds",[2,3],["2:3"],"3"],
+  ["CC/C(CCC)=C/C","multiple-bonds",[3,7],["3:7"],"3"],
+  ["C/C=C(C)/C(=O)O","principal-function",[5],[],"2"],
+  ["C[C@H](O)C(=O)O","principal-function",[4],[],"2",2],
+])test("the deciding locant selects its own feature: "+smiles,async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  try {
+    const panel=await importStructure(page,smiles);
+    for(const language of ["es","en"]) {
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      const step=panel.locator('li[data-reasoning-role="numbering"]');
+      const fragment=step.locator('[data-name-fragment="numbering:decision:'+role+'"]');
+      const principal=role==="principal-function";
+      assert.match(await fragment.innerText(),principal
+        ? /(?:función principal|Principal-function).*C1/i : /(?:enlaces múltiples|Multiple-bond).*C2/i);
+      const other=step.locator(".reasoning-name-fragment-control").filter({hasText:new RegExp(`^${previousLocant}$`)});
+      const otherIds=await other.evaluateAll(controls=>controls.map(control=>control.dataset.nameFragment));
+      if (independentAtom!==undefined && otherIds.length) {
+        assert.deepEqual(otherIds,[`locant:parent:${independentAtom}:${previousLocant}`]);
+      } else assert.deepEqual(otherIds,[]);
+      for(const view of [0,2]) {
+        await page.locator(".view-mode-switch button").nth(view).click();
+        await page.locator(view===0?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
+        assert.deepEqual(await overlayFor(fragment),{atoms,bonds});
+        if (otherIds.length) assert.deepEqual(await overlayFor(other),{atoms:[independentAtom],bonds:[]});
+      }
+    }
+  }finally{await page.close();}
+},{timeout:180000});
+
+for(const smiles of ["CC/C=C/C=C\\CC","CC/C=C\\C=C\\CC"])
+test("equivalent diene has content in its collapsed and opened CIP rationale: "+smiles,async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  try {
+    const panel=await importStructure(page,smiles);
+    for(const language of ["es","en"]) {
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      const stereo=panel.locator('li[data-reasoning-role="stereo"]');
+      assert.match(await stereo.locator("p").first().innerText(),/–CH=CH–CH₂–CH₃.*–CH=CH–CH₂–CH₃/);
+      const rationale=stereo.locator("details[data-reasoning-rationale]");
+      if(await rationale.evaluate(element=>element.open))await rationale.locator("summary").click();
+      assert.match(await rationale.locator(":scope > div p").first().textContent(),/P-92\.4\.1/);
+      assert.doesNotMatch(await rationale.innerText(),/P-92\.4\.1/);
+      await rationale.locator("summary").click();
+      const visible=await rationale.innerText();
+      assert.match(visible,/P-92\.4\.1/);
+      assert.match(visible,/C3.*C4.*C5.*C6/s);
+    }
+  }finally{await page.close();}
+},{timeout:180000});
+
+for(const [smiles,configuration] of [["c1ccccc1/C=C/c1ccccc1","E"],["c1ccccc1/C=C\\c1ccccc1","Z"]])
+test("a structurally verified PubChem synonym reaches bilingual FULL for "+configuration,async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  try {
+    const other=configuration==="E"?"Z":"E";
+    const panel=await importStructure(page,smiles,"("+configuration+")-stilbene",
+      ["("+other+")-1,2-Diphenylethene","("+configuration+")-1,2-Diphenylethene"]);
+    for(const language of ["es","en"]) {
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      await page.waitForFunction(name=>{
+        const panel=document.querySelector("#iupac-reasoning-content");
+        return panel?.getAttribute("data-derivation-support")==="FULL"
+          && document.querySelector(".iupac-dock-name")?.textContent?.trim()===name;
+      },"("+configuration+")-1,2-"+(language==="es"?"difenileteno":"diphenylethene"),{timeout:30000});
+      const stereo=panel.locator('li[data-reasoning-role="stereo"]');
+      const fragment=stereo.locator('[data-name-fragment="stereo:ez:1"]');
+      assert.equal((await fragment.innerText()).trim(),configuration);
+      for(const view of [0,2]){
+        await page.locator(".view-mode-switch button").nth(view).click();
+        await page.locator(view===0?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
         assert.deepEqual(await overlayFor(fragment),{atoms:[7,8],bonds:["7:8"]});
       }
     }

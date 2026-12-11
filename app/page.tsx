@@ -44,8 +44,8 @@ import { findExactDecalinFusion, type FusedRingJunctionStereo } from "./fused-ju
 import type { FusedTricyclicStereochemistry } from "./fused-tricyclic-stereochemistry.ts";
 import type { FusedPolycyclicStereochemistry } from "./fused-polycyclic-stereochemistry.ts";
 import { inspectHydroxyalkyl, inspectAminoalkyl, inspectOxoalkyl, type HydroxyalkylEvidence, type AminoalkylEvidence, type OxoalkylEvidence } from "./hydroxyalkyl-substituent";
-import { analyzeStructuralEquivalence, deriveStructuralComponents } from "./structural-derivation";
-import { presentValidatedSystematicName, reconcileSystematicName, selectEquivalentAssignment, selectVerifiedLocalizedPresentation } from "./validated-name-derivation";
+import { deriveStructuralComponents, hasStereochemicalCorrespondence } from "./structural-derivation";
+import { presentValidatedSystematicName, reconcileGeometricNameAlternative, reconcileSystematicName, selectEquivalentAssignment, selectVerifiedLocalizedPresentation } from "./validated-name-derivation";
 import { localizeCompositionalExternalName } from "./compositional-external-localization";
 import { classifyValidatedStructureColors, structuralBondKey } from "./structural-color-classification";
 import { resolveDerivationConsistency } from "./derivation-consistency";
@@ -6722,9 +6722,8 @@ export function buildIupacReasoningSteps(
           geometricOrientation = geometricNumberingDecision(analysis.geometricNumbering);
           explanationParts.push(geometricOrientation.explanation.es);
         } else {
-          const reverse=[...analysis.mainChain].reverse();
-          orientationTie=analyzeStructuralEquivalence(molecule,molecule)?.mappings
-            .some(mapping=>analysis.mainChain.every((id,i)=>mapping.get(id)===reverse[i])) ? "equivalent" : "unresolved";
+          const reverse = new Map(analysis.mainChain.map((id,i)=>[id,analysis.mainChain[analysis.mainChain.length-1-i]!]));
+          orientationTie=hasStereochemicalCorrespondence(molecule,molecule,reverse) ? "equivalent" : "unresolved";
           explanationParts.push(orientationTie==="equivalent"
             ? "Las dos orientaciones son equivalentes: la inversión conserva enlaces y configuraciones especificadas."
             : "Los criterios comparados empatan. La evidencia disponible no establece la equivalencia de las orientaciones.");
@@ -9544,9 +9543,12 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   );
   // Validation always uses the original source string. A localized display
   // name is produced only when the FULL grammar proves the complete construction.
-  const verifiedSystematicModel = (pubChemIupacName
-    ? reconcileSystematicName(molecule, pubChemIupacName) : null)
-    ?? (reasoningSourceName ? reconcileSystematicName(molecule, reasoningSourceName) : null)
+  const directlyVerifiedName = (pubChemIupacName ? reconcileSystematicName(molecule,pubChemIupacName) : null)
+    ?? (reasoningSourceName ? reconcileSystematicName(molecule,reasoningSourceName) : null);
+  const verifiedExternalAlternative = !directlyVerifiedName && externalNameIsPrimary
+    && currentCompoundContext?.pubchemStatus==="verified" && currentCompoundContext.pubchem?.cid===namingPubChemIdentity?.cid
+    ? reconcileGeometricNameAlternative(molecule,currentCompoundContext.pubchem?.synonyms ?? []) : null;
+  const verifiedSystematicModel = directlyVerifiedName ?? verifiedExternalAlternative
     ?? reconcileSystematicName(molecule, "17β-hydroxyandrost-4-en-3-one");
   let verifiedSystematicPresentation = verifiedSystematicModel
     ? presentValidatedSystematicName(verifiedSystematicModel, language) : null;
@@ -9572,7 +9574,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         ?? localizeChemicalNameForDisplay(pubChemIupacName!, language, { source: "external" })
       : verifiedSystematicPresentation?.name
         ?? applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry), "current", language));
-  const externalNameSource = externalNameIsPrimary ? pubChemIupacName
+  const externalNameSource = externalNameIsPrimary ? verifiedExternalAlternative?.name ?? pubChemIupacName
     : sourceNameOverrideRequiresExternal ? sourceNameOverride : undefined;
   const unlocalizedVerifiedSystematicName = language === "es" && verifiedSystematicPresentation
     && !verifiedSystematicPresentation.localized && !compositionalExternalSpanishName ? verifiedSystematicPresentation.name : undefined;
@@ -9670,8 +9672,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       ? "IUPAC Blue Book retained-name example + OrgoRush graph"
       : displayedCompositionalExternalName
       ? "PubChem IUPACName + OrgoRush compositional localization"
+      : verifiedExternalAlternative ? "PubChem synonym + OrgoRush verified derivation"
       : externalNameIsPrimary ? "PubChem IUPACName" : "OrgoRush local structure engine",
-    verification: displayedCompositionalExternalName ? "structure-roundtrip"
+    verification: displayedCompositionalExternalName || verifiedExternalAlternative ? "structure-roundtrip"
       : externalNameIsPrimary ? "exact-identity" : "local-graph-generation",
     pinStatus: "not-verified",
   });
@@ -10163,20 +10166,40 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
           const first=numberingMap.find(([,n])=>n===locant)?.[0],second=numberingMap.find(([,n])=>n===locant+1)?.[0];
           if(first===undefined||second===undefined)return [];
           const bond=molecule.bonds.find(([a,b,order])=>(a===first&&b===second||a===second&&b===first)&&(order??1)>1);
-          return bond?[[bond[0],bond[1],locant] as const]:[];
+          return bond?[[first,second,locant] as const]:[];
         });
         const decision=numberingDecision({graph:molecule,profile:structuralProfile,evidence:{scope:"parent",
           criterion:comparison.criterion,selectedLocants:comparison.selectedLocants,alternativeLocants:comparison.alternativeLocants,
           comparison:comparison.comparison,locantAtoms,locantBonds,attachmentBonds:comparison.attachmentBonds,
           citedPrefix:"citedPrefix" in comparison?comparison.citedPrefix:undefined,
           scopeAtomIds:activeAnalysis.mainChain,numberingMap}});
-        if(!decision||!step.target)continue;
+        if (!decision) continue;
         evaluatedNumberingDecisions.push({decision,alternativeLocants:comparison.alternativeLocants});
-        step.target={...step.target,
-          atomIds:[...new Set([...step.target.atomIds,...decision.atomIds])],
-          bondIds:[...new Map([...step.target.bondIds,...decision.bondIds].map(([a,b])=>[`${Math.min(a,b)}:${Math.max(a,b)}`,[a,b] as [number,number]])).values()],
-          locants:[...new Map([...step.target.locants,...decision.locants.map(n=>[decision.atomIds.find(id=>numberingMap.some(([atom,locant])=>atom===id&&locant===n))!,n] as [number,number])]
-            .filter(([id])=>Number.isInteger(id)).map(([id,n])=>[`${id}:${n}`,[id,n] as [number,number|string]])).values()]};
+        const target:ReasoningVisualTarget={stepNumber:step.number,atomIds:decision.atomIds,bondIds:decision.bondIds,
+          locants:numberingMap.filter(([id,n])=>decision.atomIds.includes(id)&&decision.locants.includes(n))};
+        const decisiveLocants=decision.result==="criterion-decisive"
+          && (comparison.criterion==="principal-function" || comparison.criterion==="multiple-bonds");
+        if (decisiveLocants) {
+          const principal=comparison.criterion==="principal-function";
+          const positions=decision.locants.map(n=>`C${n}`).join(", ");
+          const label=language==="en" ? `${principal?"Principal-function locants":"Multiple-bond locants"} · ${positions}`
+            : `${principal?"Localizadores de la función principal":"Localizadores de los enlaces múltiples"} · ${positions}`;
+          const fragment:ReasoningNameFragment={text:label,label,kind:"numbering",
+            semanticId:`numbering:decision:${comparison.criterion}`,explicitTarget:target};
+          const fragmentId=reasoningFragmentId(step.number,fragment);
+          step.fragmentTargets={...step.fragmentTargets,[fragmentId]:{...target,fragmentId}};
+          // Preserve independent, mapped locants. Omit only generic written
+          // numbers that do not refer to this decisive feature.
+          const existing = step.fragments
+            ? [step.fragments, ...step.fragments.additionalFragments ?? []].filter(item =>
+                item.kind !== "numbering" || item.semanticId || item.explicitTarget || item.atomIds?.length
+                || !/^\d+(?:,\d+)*$/.test(item.text)
+                || item.text.split(",").every(value => decision.locants.includes(Number(value))))
+            : [];
+          const [primary, ...additionalFragments] = [...existing, fragment];
+          step.fragments = { ...primary!, additionalFragments };
+          if (!fullPriorityReasoning || !step.target) step.target=target;
+        } else if (!step.target) step.target=target;
         (step.decisionIds??=[]).push(decision.id);
         if(decision.result!=="criterion-tie")break;
       }
