@@ -7,7 +7,7 @@ import { localizeChemicalNameForDisplay } from "../app/iupac-name-normalization.
 import { applyNomenclatureConvention, selectableNomenclatureConventions, nomenclatureConventionLabel } from "../app/nomenclature-conventions.ts";
 import { legacyProfileDisplayName, selectedNomenclatureExportName } from "../app/legacy-profile-display.ts";
 import { verifiedPubChemSystematicDisplayName } from "../app/verified-common-name-equivalences.ts";
-import { presentValidatedSystematicName, reconcileSystematicName } from "../app/validated-name-derivation.ts";
+import { presentValidatedSystematicName, reconcileGeometricNameAlternative, reconcileSystematicName } from "../app/validated-name-derivation.ts";
 import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
 import { localizeCompositionalExternalName } from "../app/compositional-external-localization.ts";
 
@@ -27,7 +27,8 @@ function findNode(predicate, node = page) {
 }
 const variants = findNode(node => ts.isVariableDeclaration(node) && node.name.getText(page) === "nomenclatureVariants");
 assert.ok(variants?.initializer);
-const initializationNames = ["compositionalExternalSpanishName", "verifiedSystematicModel", "verifiedSystematicPresentation", "suggestedName", "legacyDisplay", "nomenclatureVariants"];
+const initializationNames = ["compositionalExternalSpanishName", "directlyVerifiedName", "verifiedExternalAlternative",
+  "verifiedSystematicModel", "verifiedSystematicPresentation", "suggestedName", "legacyDisplay", "nomenclatureVariants"];
 const initializations = initializationNames.map(name => {
   const declaration = findNode(node => ts.isVariableDeclaration(node) && node.name.getText(page) === name);
   assert.ok(declaration?.initializer, `production initialization ${name} exists`);
@@ -38,9 +39,9 @@ const variantCode = ts.transpileModule(`result = (() => { ${initializations.join
 }).outputText;
 function displayedVariants(language, identity, legacy = { spanishResolution: { name: "-" }, englishName: "-" }, molecule = {atoms:[],bonds:[]}) {
   const context = { language, externalNameIsPrimary: true, namingPubChemIdentity: identity, pubChemIupacName: identity.iupacName,
-    currentMoleculeSmiles: { ok: false, smiles: "" },
+    currentMoleculeSmiles: { ok: false, smiles: "" }, currentCompoundContext: null,
     localizeCompositionalExternalName,
-    molecule,reasoningSourceName:null,reconcileSystematicName,presentValidatedSystematicName,
+    molecule,reasoningSourceName:null,reconcileSystematicName,reconcileGeometricNameAlternative,presentValidatedSystematicName,
     verifiedPubChemSystematicDisplayName, localizeChemicalNameForDisplay, applyNomenclatureConvention,
     selectableNomenclatureConventions, nomenclatureConventionLabel, legacyProfileDisplayName, legacyResolution: legacy,
     currentNameDisplay: language === "es"
