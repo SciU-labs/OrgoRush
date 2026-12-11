@@ -44,6 +44,13 @@ for (const [smiles,formula,count] of [
         || edge([a,b])===edge([end.atomId,ligand.atomId]));
       assert.deepEqual(ligand.branchBondIds.map(edge).sort(),physical.map(edge).sort());
       assert.ok(ligand.branchBondIds.every(bond=>keys.has(edge(bond))));
+      const [a,b]=unit.unit.atomIds;
+      const semanticId=`stereo:ez:${Math.min(a,b)}:${Math.max(a,b)}:ligand:${end.atomId}:${ligand.atomId}`;
+      const fragments=[stage.fragments,...stage.fragments.additionalFragments];
+      const fragment=fragments.find(item=>item.semanticId===semanticId);
+      assert.ok(fragment,semanticId);
+      assert.deepEqual([...fragment.atomIds].sort((x,y)=>x-y),[end.atomId,...ligand.branchAtomIds].sort((x,y)=>x-y));
+      assert.deepEqual(fragment.bondIds.map(edge).sort(),physical.map(edge).sort());
     }
   }
 });

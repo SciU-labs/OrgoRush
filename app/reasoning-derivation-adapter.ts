@@ -1743,7 +1743,7 @@ export function addDoubleBondEvidence(input: {
         add({text,label:en?`Select ${text}`:`Seleccionar ${text}`,kind:"stereo",structuralReference:"cip-priority-branch",
           semanticId:locant !== undefined && scope?.id === "parent" && rank
             ? `stereo:ez:${locant}:C${locant+index}:priority${rank}` : `${id}:ligand:${end.atomId}:${ligand.atomId}`,
-          atomIds:ligand.branchAtomIds,bondIds:ligand.branchBondIds});
+          atomIds:[end.atomId,...ligand.branchAtomIds],bondIds:ligand.branchBondIds});
       }
     }
   }
