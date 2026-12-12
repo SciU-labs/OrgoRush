@@ -7275,6 +7275,7 @@ export function buildActiveIupacReasoning(input: {
   canHighlight: boolean;
   enabledAliases?: readonly string[];
   sourceName?: string | null;
+  verifiedUnlocantedAlkene?: boolean;
 }) {
   const { molecule, convention, language, displayedName, generatedNames, canHighlight } = input;
   const analysis = convention === "current" ? input.analyses.current : input.analyses.legacy;
@@ -7318,6 +7319,7 @@ export function buildActiveIupacReasoning(input: {
   }
   const fragments = deriveReasoningNameFragments({
     analysis, molecule, convention, language, displayedName, generatedNames, canHighlight, steps,
+    verifiedUnlocantedAlkene: input.verifiedUnlocantedAlkene,
   });
   if (canHighlight && convention === "current" && analysis.substituents.some(item => item.hydroxyAlkyl || item.aminoAlkyl || item.oxoAlkyl)
     && !localNamerCannotSafelyName(molecule, analysis)) {
@@ -7849,6 +7851,23 @@ export function resolveLegacyNomenclature(molecule: Molecule, analysis: Analysis
       retainedFused:{...analysis.retainedFused,locants}};
   }
   return {chemicallyAvailable,nativeSpanishName,englishName,englishModel,spanishResolution,spanishAnalysis,englishAnalysis};
+}
+
+/** A single explicitly configured parent alkene may omit its descriptor locant.
+ * The remaining name must match the locally generated name exactly. */
+export function compatibleUnlocantedAlkeneName(molecule: Molecule, analysis: Analysis, activeName: string, localName: string): boolean {
+  const stereogenicBonds = molecule.bonds.filter(([a, b, order = 1]) =>
+    order === 2 && isDoubleBondEZToggleAvailable(molecule, a, b));
+  if (stereogenicBonds.length !== 1) return false;
+  const descriptors = getMainChainStereoDescriptors(molecule, analysis.mainChain, true);
+  if (descriptors.length !== 1) return false;
+  const descriptor = descriptors[0]!;
+  if (analysis.numberedAtoms.get(descriptor.atomIds[0]) !== descriptor.locant
+    || analysis.numberedAtoms.get(descriptor.atomIds[1]) !== descriptor.locant + 1) return false;
+  const prefix = /^(ácido )?\((\d+)([EZ])\)-/.exec(localName);
+  if (!prefix || Number(prefix[2]) !== descriptor.locant || prefix[3] !== descriptor.configuration) return false;
+  const unlocanted = `${prefix[1] ?? ""}(${descriptor.configuration})-${localName.slice(prefix[0].length)}`;
+  return activeName === unlocanted;
 }
 
 export function externalCandidateLocalDisplayName(molecule: Molecule, analysis: Analysis, language: AppLanguage) {
@@ -9957,6 +9976,13 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setPanelPositions(resetPositions);
     persistPanelPositions(resetPositions);
   };
+  const effectiveLocalName = applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry), "current", language);
+  const verifiedCompound = currentCompoundContext?.pubchemStatus === "verified" ? currentCompoundContext.pubchem : undefined;
+  const verifiedUnlocantedAlkene = activeNomenclatureConvention === "current" && Boolean(verifiedCompound
+    && verifiedCompound.cid === namingPubChemIdentity?.cid && verifiedCompound.iupacName === pubChemIupacName
+    && compositionalExternalSpanishName && !localSuggestedNameUnavailable && !externalNameIsPrimary
+    && !sourceNameOverrideRequiresExternal && activeChemicalName === displayedIupacName
+    && compatibleUnlocantedAlkeneName(molecule, analysis, activeChemicalName, effectiveLocalName));
   const { analysis: activeAnalysis, steps: localizedReasoningSteps, fragments: reasoningNameFragments, links: reasoningNameLinkParts } = buildActiveIupacReasoning({
     molecule,
     analyses: { current: analysis, legacy: language==="es"?legacyResolution.spanishAnalysis:legacyResolution.englishAnalysis },
@@ -9964,6 +9990,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     sourceName: reasoningSourceName,
     displayedName: displayedIupacName,
     generatedNames: nomenclatureVariants.filter((variant) => variant.available).map((variant) => variant.name),
+    verifiedUnlocantedAlkene,
     convention: activeNomenclatureConvention,
     language,
     canHighlight: showIupacName && displayedNameCopyable
@@ -10068,12 +10095,14 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent"
         :step.tetrahedralStage||step.nameRole==="stereo"?"stereo":undefined }));
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
-    const effectiveLocalName=applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry),"current",language);
     if (!reasoningUnsupported) {
-      const numberedAtoms = !externalNameIsPrimary && !sourceNameOverrideRequiresExternal && activeChemicalName===effectiveLocalName
+      const numberedAtoms = !externalNameIsPrimary && !sourceNameOverrideRequiresExternal
+        && (activeChemicalName === effectiveLocalName || verifiedUnlocantedAlkene)
         ? activeAnalysis.numberedAtoms : undefined;
+      const parentUnsaturation = numberedAtoms && verifiedUnlocantedAlkene
+        ? deriveUnsaturationNameContributions(activeAnalysis, activeChemicalName, language) : undefined;
       addDoubleBondEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
-        numberedAtoms,activeName:activeChemicalName});
+        numberedAtoms,activeName:activeChemicalName,parentUnsaturation});
       addTetrahedralStereoEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
         numberedAtoms,preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length))});
     }

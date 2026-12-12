@@ -7,7 +7,7 @@ import type { AlphabeticalOrderPresentation } from "./reasoning-alphabetical-ord
 import { describeAlphabeticalOrder } from "./reasoning-alphabetical-order.ts";
 import { applyCitationOrder, structuralHalogenCounts } from "./citation-order-pedagogy.ts";
 import { resolveAcyloxyRegions } from "./reasoning-acyloxy-regions.ts";
-import type { ReasoningNameFragment } from "./reasoning-name-fragments.ts";
+import type { ReasoningNameFragment, UnsaturationNameContribution } from "./reasoning-name-fragments.ts";
 import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
 import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
 import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type parentSelectionPedagogy } from "./reasoning-parent-selection.ts";
@@ -1648,6 +1648,7 @@ export function addDoubleBondEvidence(input: {
   steps: PriorityReasoningStep[]; graph: GeneratedMolecule; language: AppLanguage;
   profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
   derivation?: ValidatedNameDerivation; numberedAtoms?: ReadonlyMap<number, number>; activeName?: string;
+  parentUnsaturation?: readonly UnsaturationNameContribution[];
 }): PedagogicalDecision[] {
   const {graph,steps,source,language,derivation} = input;
   if (input.profile !== "blue-book-2013") return [];
@@ -1725,7 +1726,13 @@ export function addDoubleBondEvidence(input: {
       add({...written,kind:"stereo",semanticId:descriptorId,
         label:en?`E/Z descriptor at position ${locant}`:`Descriptor E/Z en la posición ${locant}`,
         atomIds:atoms,bondIds:bonds},[[a,scope.locant]]);
-      if (written.text.startsWith(String(locant))) add({text:String(locant),start:written.start,kind:"numbering",
+      const parentContribution = scope.id === "parent" ? input.parentUnsaturation?.find(item =>
+        item.bondType === "double" && item.locant === scope.locant && item.atomIds[0] === a && item.atomIds[1] === b
+        && (item.text === String(locant) || item.text.startsWith(`${locant}-`))
+        && name.slice(item.start, item.start + item.text.length) === item.text) : undefined;
+      const locantStart = written.text.startsWith(String(locant)) ? written.start
+        : parentContribution?.start;
+      if (locantStart !== undefined) add({text:String(locant),start:locantStart,kind:"numbering",
         semanticId:`${descriptorId}:locant`,atomIds:[a],bondIds:[],locant:scope.locant,
         label:en?`Locant C${locant}`:`Localizador C${locant}`},[[a,scope.locant]]);
     }

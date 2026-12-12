@@ -56,6 +56,7 @@ type FragmentInput = {
     tetrahedralDescriptors?: readonly MainChainTetrahedralDescriptor[] }[];
   canHighlight: boolean;
   convention?: string;
+  verifiedUnlocantedAlkene?: boolean;
 };
 
 /** Stereo is established by the graph and the effective parent map. The
@@ -75,14 +76,16 @@ function verifiedStereoPrefix(input: FragmentInput) {
     || !["E", "Z"].includes(descriptor.configuration))
     || name !== input.analysis.name && !input.generatedNames?.includes(name)) return;
   const prefixStart = name.startsWith("ácido ") ? "ácido ".length : name.startsWith("acid ") ? "acid ".length : 0;
-  const match = /^\(((?:\d+[EZRS])(?:,\d+[EZRS])*)\)-/.exec(name.slice(prefixStart));
+  const unlocanted = !legacy && input.verifiedUnlocantedAlkene && descriptors.length === 1 && !tetrahedralDescriptors.length
+    ? /^\(([EZ])\)-/.exec(name.slice(prefixStart)) : null;
+  const match = unlocanted ?? /^\(((?:\d+[EZRS])(?:,\d+[EZRS])*)\)-/.exec(name.slice(prefixStart));
   if (!match) return;
   const tokens = match[1].split(",").sort();
-  const expected = [...descriptors.map(descriptor => `${descriptor.locant}${descriptor.configuration}`),
+  const expected = [...descriptors.map(descriptor => unlocanted ? descriptor.configuration : `${descriptor.locant}${descriptor.configuration}`),
     ...tetrahedralDescriptors.map(descriptor => `${descriptor.locant}${descriptor.configuration}`)].sort();
   if (expected.length !== tokens.length || expected.some((token,i) => token!==tokens[i])) return;
   const text = name.slice(prefixStart, prefixStart + match[0].length - 1);
-  return { descriptors, tetrahedralDescriptors:legacy?[]:tetrahedralDescriptors, text, prefixStart };
+  return { descriptors, tetrahedralDescriptors:legacy?[]:tetrahedralDescriptors, text, prefixStart, unlocanted: Boolean(unlocanted) };
 }
 
 function cipElement(number: number, language: AppLanguage) {
@@ -895,20 +898,22 @@ export function deriveReasoningNameFragments(input: FragmentInput): Record<strin
         ? inspectDoubleBondCipPriorities(input.molecule, descriptor.atomIds[0], descriptor.atomIds[1]) : null;
       if (alkeneEvidence && alkeneEvidence.configuration !== descriptor.configuration) continue;
       const locant = descriptor.locant;
-      const descriptorText = `${locant}${descriptor.configuration}`;
+      const [firstAtom, secondAtom] = descriptor.atomIds;
+      const bondIds: [number, number][] = [[Math.min(firstAtom, secondAtom), Math.max(firstAtom, secondAtom)]];
+      const descriptorText = stereo.unlocanted ? descriptor.configuration : `${locant}${descriptor.configuration}`;
       const descriptorFragment: ReasoningNameEvidence = { text: descriptorText,
         start: stereo.prefixStart + stereo.text.indexOf(descriptorText),
         kind: "stereo", semanticId: `stereo:ez:${locant}`,
         label: language === "en" ? `E/Z descriptor at position ${locant}` : `Descriptor E/Z en la posición ${locant}`,
-        bondType: "double", locant, atomIds: descriptor.atomIds, bondIds: [[...descriptor.atomIds] as [number, number]],
-        explicitTarget: { atomIds: descriptor.atomIds, bondIds: [[...descriptor.atomIds] as [number, number]],
+        bondType: "double", locant, atomIds: descriptor.atomIds, bondIds,
+        explicitTarget: { atomIds: descriptor.atomIds, bondIds,
           locants: [[descriptor.atomIds[0], locant]] },
         explanation: language === "en"
           ? `The double bond C${locant}=C${locant + 1} is stereogenic. At each end the two ligands have different CIP priorities; the higher-priority ligands are ${descriptor.configuration === "E" ? "on opposite sides" : "on the same side"}, so the descriptor is ${descriptor.configuration}. The locant is C${locant} in the parent chain.`
           : `El enlace doble C${locant}=C${locant + 1} es estereogénico. En cada extremo, los ligandos tienen prioridades CIP distintas; los de mayor prioridad quedan ${descriptor.configuration === "E" ? "en lados opuestos" : "del mismo lado"}, por lo que el descriptor es ${descriptor.configuration}. El localizador C${locant} pertenece a la cadena principal.` };
       fragmentsForStereo.push(descriptorFragment);
       const locantText = String(locant);
-      fragmentsForStereo.push({ text: locantText, start: stereo.prefixStart + stereo.text.indexOf(locantText),
+      if (!stereo.unlocanted) fragmentsForStereo.push({ text: locantText, start: stereo.prefixStart + stereo.text.indexOf(locantText),
         kind: "numbering", semanticId: `stereo:ez:${locant}:locant`, locant, atomIds: [descriptor.atomIds[0]], bondIds: [],
         explicitTarget: { atomIds: [descriptor.atomIds[0]], bondIds: [], locants: [[descriptor.atomIds[0], locant]] },
         label: language === "en" ? `Parent-chain locant C${locant}` : `Localizador de la cadena principal C${locant}`,
