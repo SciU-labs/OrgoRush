@@ -16,7 +16,8 @@
     "depth": 1,
     "witness": "Br > Cl > F > H",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": []
   },
   {
     "id": "alcohol",
@@ -35,7 +36,8 @@
     "depth": 2,
     "witness": "O first; CH2(C,H,H) > CH3(H,H,H)",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": []
   },
   {
     "id": "reverse",
@@ -55,7 +57,8 @@
     "witness": "Same absolute arrangement after ligand permutation",
     "rule": "1a",
     "gate": true,
-    "equivalentTo": "alcohol"
+    "equivalentTo": "alcohol",
+    "tags": []
   },
   {
     "id": "explicit-h",
@@ -75,7 +78,8 @@
     "witness": "Hydrogen written as a separate atom; even permutation of SMILES neighbors",
     "rule": "1a",
     "gate": true,
-    "equivalentTo": "alcohol"
+    "equivalentTo": "alcohol",
+    "tags": []
   },
   {
     "id": "enantiomer",
@@ -94,7 +98,8 @@
     "depth": 2,
     "witness": "Opposite tetrahedral arrangement",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": []
   },
   {
     "id": "th-third",
@@ -113,7 +118,8 @@
     "depth": 3,
     "witness": "Propyl and ethyl tie at CH2; C > H in sphere III",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": []
   },
   {
     "id": "th-fourth",
@@ -132,7 +138,8 @@
     "depth": 4,
     "witness": "Butyl outranks propyl at sphere IV",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": []
   },
   {
     "id": "hierarchy",
@@ -151,7 +158,10 @@
     "depth": 3,
     "witness": "O,C,H tie; the O branch sees C versus H before comparing the carbon branches",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": [
+      "deep-branching"
+    ]
   },
   {
     "id": "breadth",
@@ -170,7 +180,10 @@
     "depth": 2,
     "witness": "O,N,H outranks O,C,H before looking past oxygen",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": [
+      "deep-branching"
+    ]
   },
   {
     "id": "vinyl",
@@ -189,7 +202,10 @@
     "depth": 2,
     "witness": "C,(C),H outranks C,H,H",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": [
+      "multiple-bond-duplication"
+    ]
   },
   {
     "id": "carbonyl",
@@ -208,7 +224,10 @@
     "depth": 2,
     "witness": "O,(O),H outranks O,H,H",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": [
+      "multiple-bond-duplication"
+    ]
   },
   {
     "id": "cycle",
@@ -227,7 +246,10 @@
     "depth": 3,
     "witness": "Ring CH2 paths continue to C whereas terminal methyls continue only to H",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": [
+      "cyclic-ligand"
+    ]
   },
   {
     "id": "aryl",
@@ -246,7 +268,10 @@
     "depth": 2,
     "witness": "Aryl carbon has carbon successors; methyl has only H",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": [
+      "cyclic-ligand"
+    ]
   },
   {
     "id": "kekule",
@@ -266,7 +291,10 @@
     "witness": "Equivalent Kekulé form",
     "rule": "1a",
     "gate": false,
-    "equivalentTo": "aryl"
+    "equivalentTo": "aryl",
+    "tags": [
+      "cyclic-ligand"
+    ]
   },
   {
     "id": "ez-one",
@@ -288,7 +316,8 @@
     "depth": 1,
     "witness": "C > H at each end",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": []
   },
   {
     "id": "ez-opposite",
@@ -310,7 +339,8 @@
     "depth": 1,
     "witness": "One directional bond reversed",
     "rule": "1a",
-    "gate": true
+    "gate": true,
+    "tags": []
   },
   {
     "id": "ez-deep",
@@ -332,7 +362,8 @@
     "depth": 3,
     "witness": "Propyl > ethyl at C versus H in sphere III; methyl > H at the other end",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": []
   },
   {
     "id": "ez-reverse",
@@ -355,7 +386,8 @@
     "witness": "Reverse traversal of the same alkene",
     "rule": "1a",
     "gate": false,
-    "equivalentTo": "ez-deep"
+    "equivalentTo": "ez-deep",
+    "tags": []
   },
   {
     "id": "ez-fourth",
@@ -377,7 +409,8 @@
     "depth": 4,
     "witness": "Butyl > propyl at sphere IV",
     "rule": "1a",
-    "gate": false
+    "gate": false,
+    "tags": []
   },
   {
     "id": "equivalent",
@@ -390,7 +423,10 @@
     "depth": null,
     "witness": "Two identical rooted methyl graphs at the same endpoint",
     "rule": null,
-    "gate": true
+    "gate": true,
+    "tags": [
+      "rooted-equivalence"
+    ]
   },
   {
     "id": "isotope",
@@ -409,6 +445,32 @@
     "depth": null,
     "witness": "D > H by mass after constitutional comparison",
     "rule": "2",
-    "gate": false
+    "gate": false,
+    "tags": [
+      "isotope"
+    ]
+  },
+  {
+    "id": "ez-long-tie",
+    "smiles": "CCCCCCCCCCC/C(CCCCCCCCCCCC)=C/C",
+    "unit": [
+      12,
+      25
+    ],
+    "priorities": [
+      [
+        13,
+        11
+      ],
+      [
+        26,
+        0
+      ]
+    ],
+    "depth": 12,
+    "witness": "Linear C11 and C12 paths tie through sphere XI; carbon replaces hydrogen at sphere XII.",
+    "rule": "1a",
+    "gate": false,
+    "tags": []
   }
 ]

@@ -17,6 +17,8 @@
     "witness": "Br > Cl > F > H",
     "rule": "1a",
     "gate": true,
+    "tags": [],
+    "identity": "F[C@H](Cl)Br",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -63,6 +65,8 @@
     "witness": "O first; CH2(C,H,H) > CH3(H,H,H)",
     "rule": "1a",
     "gate": true,
+    "tags": [],
+    "identity": "CC[C@@H](C)O",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -116,6 +120,8 @@
     "rule": "1a",
     "gate": true,
     "equivalentTo": "alcohol",
+    "tags": [],
+    "identity": "CC[C@@H](C)O",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -169,6 +175,8 @@
     "rule": "1a",
     "gate": true,
     "equivalentTo": "alcohol",
+    "tags": [],
+    "identity": "CC[C@@H](C)O",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -221,6 +229,8 @@
     "witness": "Opposite tetrahedral arrangement",
     "rule": "1a",
     "gate": true,
+    "tags": [],
+    "identity": "CC[C@H](C)O",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -273,6 +283,8 @@
     "witness": "Propyl and ethyl tie at CH2; C > H in sphere III",
     "rule": "1a",
     "gate": false,
+    "tags": [],
+    "identity": "CCC[C@H](O)CC",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -337,6 +349,8 @@
     "witness": "Butyl outranks propyl at sphere IV",
     "rule": "1a",
     "gate": false,
+    "tags": [],
+    "identity": "CCCC[C@H](O)CCC",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -413,6 +427,10 @@
     "witness": "O,C,H tie; the O branch sees C versus H before comparing the carbon branches",
     "rule": "1a",
     "gate": false,
+    "tags": [
+      "deep-branching"
+    ],
+    "identity": "CCC(O)[C@H](F)C(C)OC",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -495,6 +513,10 @@
     "witness": "O,N,H outranks O,C,H before looking past oxygen",
     "rule": "1a",
     "gate": false,
+    "tags": [
+      "deep-branching"
+    ],
+    "identity": "COC(C)[C@@H](F)C(N)O",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -571,6 +593,10 @@
     "witness": "C,(C),H outranks C,H,H",
     "rule": "1a",
     "gate": true,
+    "tags": [
+      "multiple-bond-duplication"
+    ],
+    "identity": "C=C[C@@H](O)CC",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -629,6 +655,10 @@
     "witness": "O,(O),H outranks O,H,H",
     "rule": "1a",
     "gate": true,
+    "tags": [
+      "multiple-bond-duplication"
+    ],
+    "identity": "O=C[C@@H](F)CO",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -687,6 +717,10 @@
     "witness": "Ring CH2 paths continue to C whereas terminal methyls continue only to H",
     "rule": "1a",
     "gate": false,
+    "tags": [
+      "cyclic-ligand"
+    ],
+    "identity": "CC(C)[C@H](O)C1CC1",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -762,6 +796,10 @@
     "witness": "Aryl carbon has carbon successors; methyl has only H",
     "rule": "1a",
     "gate": false,
+    "tags": [
+      "cyclic-ligand"
+    ],
+    "identity": "C[C@H](F)c1ccccc1",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -840,10 +878,14 @@
       ]
     ],
     "depth": 2,
-    "witness": "Equivalent KekulÃ© form",
+    "witness": "Equivalent Kekulé form",
     "rule": "1a",
     "gate": false,
     "equivalentTo": "aryl",
+    "tags": [
+      "cyclic-ligand"
+    ],
+    "identity": "C[C@H](F)c1ccccc1",
     "expected": "S",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -928,6 +970,8 @@
     "witness": "C > H at each end",
     "rule": "1a",
     "gate": true,
+    "tags": [],
+    "identity": "C/C=C/C",
     "expected": "E",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -977,6 +1021,8 @@
     "witness": "One directional bond reversed",
     "rule": "1a",
     "gate": true,
+    "tags": [],
+    "identity": "C/C=C\\C",
     "expected": "Z",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -1026,6 +1072,8 @@
     "witness": "Propyl > ethyl at C versus H in sphere III; methyl > H at the other end",
     "rule": "1a",
     "gate": false,
+    "tags": [],
+    "identity": "C/C=C(/CC)CCC",
     "expected": "Z",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -1100,6 +1148,8 @@
     "rule": "1a",
     "gate": false,
     "equivalentTo": "ez-deep",
+    "tags": [],
+    "identity": "C/C=C(/CC)CCC",
     "expected": "Z",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -1173,6 +1223,8 @@
     "witness": "Butyl > propyl at sphere IV",
     "rule": "1a",
     "gate": false,
+    "tags": [],
+    "identity": "C/C=C(/CCC)CCCC",
     "expected": "Z",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -1249,6 +1301,10 @@
     "witness": "Two identical rooted methyl graphs at the same endpoint",
     "rule": null,
     "gate": true,
+    "tags": [
+      "rooted-equivalence"
+    ],
+    "identity": "CC=C(C)C",
     "expected": "nonstereogenic",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -1293,7 +1349,7 @@
       [
         3,
         2,
-        null,
+        "2H@1",
         null
       ]
     ],
@@ -1301,6 +1357,10 @@
     "witness": "D > H by mass after constitutional comparison",
     "rule": "2",
     "gate": false,
+    "tags": [
+      "isotope"
+    ],
+    "identity": "[2H][C@H](C)F",
     "expected": "R",
     "oracle": "RDKit 2025.09.6",
     "topology": {
@@ -1318,6 +1378,189 @@
         [
           1,
           3,
+          1
+        ]
+      ]
+    }
+  },
+  {
+    "id": "ez-long-tie",
+    "smiles": "CCCCCCCCCCC/C(CCCCCCCCCCCC)=C/C",
+    "unit": [
+      12,
+      25
+    ],
+    "priorities": [
+      [
+        13,
+        11
+      ],
+      [
+        26,
+        null
+      ]
+    ],
+    "depth": 12,
+    "witness": "Linear C11 and C12 paths tie through sphere XI; carbon replaces hydrogen at sphere XII.",
+    "rule": "1a",
+    "gate": false,
+    "tags": [],
+    "identity": "C/C=C(/CCCCCCCCCCC)CCCCCCCCCCCC",
+    "expected": "Z",
+    "oracle": "RDKit 2025.09.6",
+    "topology": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          3,
+          1
+        ],
+        [
+          3,
+          4,
+          1
+        ],
+        [
+          4,
+          5,
+          1
+        ],
+        [
+          5,
+          6,
+          1
+        ],
+        [
+          6,
+          7,
+          1
+        ],
+        [
+          7,
+          8,
+          1
+        ],
+        [
+          8,
+          9,
+          1
+        ],
+        [
+          9,
+          10,
+          1
+        ],
+        [
+          10,
+          11,
+          1
+        ],
+        [
+          11,
+          12,
+          1
+        ],
+        [
+          12,
+          13,
+          1
+        ],
+        [
+          13,
+          14,
+          1
+        ],
+        [
+          14,
+          15,
+          1
+        ],
+        [
+          15,
+          16,
+          1
+        ],
+        [
+          16,
+          17,
+          1
+        ],
+        [
+          17,
+          18,
+          1
+        ],
+        [
+          18,
+          19,
+          1
+        ],
+        [
+          19,
+          20,
+          1
+        ],
+        [
+          20,
+          21,
+          1
+        ],
+        [
+          21,
+          22,
+          1
+        ],
+        [
+          22,
+          23,
+          1
+        ],
+        [
+          23,
+          24,
+          1
+        ],
+        [
+          12,
+          25,
+          2
+        ],
+        [
+          25,
+          26,
           1
         ]
       ]
