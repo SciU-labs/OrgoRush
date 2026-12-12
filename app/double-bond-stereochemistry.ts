@@ -288,6 +288,7 @@ function branchRegion(molecule: ReadonlyStereoMolecule, centerAtomId: number, fi
 export function inspectTetrahedralCipPriorities(
   molecule: ReadonlyStereoMolecule,
   centerAtomId: number,
+  normative = false,
 ): TetrahedralCipPriorityEvidence {
   const candidates: AttachedSubstituent[] = atomBonds(molecule, centerAtomId).flatMap(bond => {
     const atomId = bond[0] === centerAtomId ? bond[1] : bond[0];
@@ -296,14 +297,24 @@ export function inspectTetrahedralCipPriorities(
   for (let hydrogen = 0; hydrogen < implicitHydrogens(molecule, centerAtomId); hydrogen += 1)
     candidates.push({ atomId: null, signature: hydrogenSignature });
   if (candidates.length !== 4) return null;
-  candidates.sort((left, right) => compareCipSignatures(right.signature, left.signature));
+  // For the 2013 pedagogical inspector, exhaust the proximal spheres before
+  // descending into a subtree. OpenChemLib owns the absolute assignment.
+  const proximal = (a:CipSignature,b:CipSignature) => {
+    if (!normative || a.atomicNumber!==b.atomicNumber) return;
+    for (let i=0;i<Math.max(a.children.length,b.children.length);i++) {
+      const x=a.children[i]?.atomicNumber ?? 0, y=b.children[i]?.atomicNumber ?? 0;
+      if (x!==y) return {delta:x-y,sphere:2,higherAtomicNumber:Math.max(x,y),lowerAtomicNumber:Math.min(x,y)};
+    }
+  };
+  candidates.sort((left,right)=>proximal(right.signature,left.signature)?.delta ??
+    compareCipSignatures(right.signature,left.signature));
   for (let index = 1; index < candidates.length; index += 1)
     if (compareCipSignatures(candidates[index - 1].signature, candidates[index].signature) === 0) return null;
   const priorities = candidates.map((candidate, index): TetrahedralCipPriority => {
     const region = candidate.atomId === null ? { atomIds: [], bondIds: [] as [number, number][] }
       : branchRegion(molecule, centerAtomId, candidate.atomId);
     const comparison = index < candidates.length - 1
-      ? firstCipDifference(candidate.signature, candidates[index + 1].signature) : undefined;
+      ? proximal(candidate.signature,candidates[index + 1].signature) ?? firstCipDifference(candidate.signature, candidates[index + 1].signature) : undefined;
     return { atomId: candidate.atomId, rank: index + 1, branchAtomIds: region.atomIds,
       branchBondIds: region.bondIds,
       sphereAtomicNumbers: [candidate.signature.atomicNumber,

@@ -1813,7 +1813,7 @@ export function addTetrahedralStereoEvidence(input: {
   const outerLocant=(id:number)=>input.numberedAtoms?.get(id)??parentMap.get(id);
   centers.sort((a,b)=>(Number(outerLocant(a))||Infinity)-(Number(outerLocant(b))||Infinity));
   for (const centerId of centers) {
-    const evidence = inspectTetrahedralCipPriorities(graph, centerId);
+    const evidence = inspectTetrahedralCipPriorities(graph, centerId, normative);
     if (!evidence && !normative) continue;
     const configuration = assigned.get(centerId);
     const inParent=parent?.atomIds.includes(centerId)??false;

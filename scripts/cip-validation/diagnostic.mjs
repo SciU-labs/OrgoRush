@@ -39,7 +39,7 @@ export function observeUnit(graph, unit) {
   }
   const centerId = unit[0];
   const obtained = getTetrahedralStereoCenters(graph).find(c => c.atomId === centerId)?.configuration ?? null;
-  const evidence = inspectTetrahedralCipPriorities(graph, centerId);
+  const evidence = inspectTetrahedralCipPriorities(graph, centerId, true);
   const explained = evidence && tetrahedralDecision({graph, evidence, configuration: obtained ?? undefined,
     center: {label:{en:"center", es:"centro"}}, ligandLabel:label});
   const depths = explained?.priorities.slice(0,-1).map((p,i) =>

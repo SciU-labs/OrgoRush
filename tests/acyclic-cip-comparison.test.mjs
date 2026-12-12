@@ -46,7 +46,7 @@ test("earlier spheres precede subtrees; parent block precedence breaks a global 
       assert.deepEqual(...multisets);
     }
   }
-  assert.equal(rows.find(r=>r.id==="breadth").proof,null);
+  assert.equal(rows.find(r=>r.id==="breadth").status,"correct-sufficient");
 });
 
 test("distal duplicate oxygen points back to the actual carbonyl bond",()=>{
