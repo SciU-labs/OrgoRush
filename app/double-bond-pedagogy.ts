@@ -1,3 +1,4 @@
+import { describeAcyclicPriority } from "./acyclic-cip-comparison.ts";
 import type { DoubleBondLigandEvidence, DoubleBondUnitEvidence } from "./double-bond-stereochemistry.ts";
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 
@@ -31,8 +32,8 @@ export function explainDoubleBond(unit: DoubleBondUnitEvidence, language: Langua
     : `${title} no presenta estereogenicidad E/Z.`, ...sides].join(" ");
   if (unit.state === "limited") {
     const priorityLimit = unit.ends.some(end => !end.comparison) ? en
-      ? "The available evidence within the first two CIP spheres does not establish both priorities."
-      : "La evidencia disponible en las dos primeras esferas CIP no permite fundamentar ambas prioridades." : "";
+      ? "The available evidence does not establish both ligand priorities."
+      : "La evidencia disponible no permite fundamentar ambas prioridades." : "";
     const geometry = unit.configuration
       ? en ? `The specified molecular geometry gives the existing assignment ${unit.configuration}.`
         : `La geometría molecular está especificada y la asignación disponible es ${unit.configuration}.`
@@ -54,9 +55,9 @@ export function explainDoubleBond(unit: DoubleBondUnitEvidence, language: Langua
 export function doubleBondDecision(unit: DoubleBondUnitEvidence, label: LigandLabel,
   scope?: DoubleBondNumberingScope): PedagogicalDecision | undefined {
   if (unit.state !== "specified" && unit.state !== "unspecified") return;
-  const duplicates = unit.ends.some(end => end.comparison?.sphere === 2 && end.ligands.some(ligand => ligand.duplicatesInSecondSphere));
+  const duplicates = unit.ends.some(end => end.comparison?.deep?.duplicates || end.comparison?.sphere === 2 && end.ligands.some(ligand => ligand.duplicatesInSecondSphere));
   const hydrogenPair = unit.ends.every(end => end.ligands.some(ligand => ligand.atomId === null));
-  const rules = ["P-92.2.1", ...(duplicates ? ["P-92.1.4.2"] : []),
+  const rules = ["P-92.2.1", ...(unit.ends.some(end=>end.comparison?.deep) ? ["P-92.1.4","P-92.1.5","P-92.1.6"] : []), ...(duplicates ? ["P-92.1.4.2"] : []),
     unit.state === "specified" ? "P-92.4.1" : "P-91.2.1.2.1", "P-93.4.2.1.1"];
   const why = (language: Language) => {
     const en = language === "en";
@@ -66,6 +67,7 @@ export function doubleBondDecision(unit: DoubleBondUnitEvidence, label: LigandLa
       const lists = pairs.map(item => "[" + item.spheres[1].map(n => symbols[n]).join(", ") + "]");
       const atoms = `${symbols[higherAtomicNumber]} (${higherAtomicNumber}) > ${symbols[lowerAtomicNumber]} (${lowerAtomicNumber})`;
       const endpoint = doubleBondEndpointLabel(unit,i,language,scope);
+      if (end.comparison?.deep) return `${endpoint}. ${describeAcyclicPriority(end.comparison.deep,language)}`;
       return en ? `At ${endpoint}, ${sphere === 1 ? "the directly attached atoms differ" :
         `the directly attached atoms tie, so the second sphere compares ${lists.join(" with ")} and first differs at position ${position+1}`}. The atomic numbers decide: ${atoms}.`
         : `En ${endpoint}, ${sphere === 1 ? "difieren los átomos unidos directamente" :

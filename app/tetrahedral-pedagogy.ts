@@ -1,3 +1,4 @@
+import { compareAcyclicLigands, describeAcyclicPriority, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { TetrahedralCipPriority, TetrahedralCipPriorityEvidence } from "./double-bond-stereochemistry.ts";
@@ -20,15 +21,15 @@ function compareSphere(left: readonly number[], right: readonly number[]) {
   return 0;
 }
 
-/** Explain Rule 1a only when the evidence distinguishes all four ligands
- * within two spheres. The existing stereo engine remains the source of R/S. */
+/** Use the established proximal comparisons, then seek a rooted acyclic witness for ties.
+ * The existing assignment remains the source of R/S. */
 export function tetrahedralDecision(input: {
   graph: GeneratedMolecule;
   evidence: NonNullable<TetrahedralCipPriorityEvidence>;
   configuration?: TetrahedralConfiguration;
   center: Scope;
   ligandLabel: (ligand: TetrahedralCipPriority, language: keyof Bilingual) => string;
-}): { decision: PedagogicalDecision; priorities: TetrahedralCipPriority[] } | undefined {
+}): { decision: PedagogicalDecision; deepComparisons: Map<number,AcyclicPriority>; priorities: TetrahedralCipPriority[] } | undefined {
   const { graph, evidence, configuration, center, ligandLabel } = input;
   const centerId = evidence.centerAtomId;
   const atom = graph.atoms.find(item => item.id === centerId);
@@ -44,6 +45,8 @@ export function tetrahedralDecision(input: {
     b.sphereAtomicNumbers[0] - a.sphereAtomicNumbers[0] ||
     compareSphere(b.sphereAtomicNumbers[1], a.sphereAtomicNumbers[1])
   ).map((ligand,i) => ({ ...ligand, rank: i+1, firstDifference: undefined }));
+  if (priorities.some((p,i)=>p.atomId !== evidence.priorities[i].atomId)) return;
+  const deepComparisons = new Map<number,AcyclicPriority>();
   const bondIds = priorities.flatMap(ligand => ligand.branchBondIds);
   const atomIds = [centerId, ...priorities.flatMap(ligand => ligand.branchAtomIds)];
   if (new Set(atomIds).size !== atomIds.length || bondIds.some(([a,b]) => !atomIds.includes(a) || !atomIds.includes(b)
@@ -53,6 +56,13 @@ export function tetrahedralDecision(input: {
     const [rightRoot, rightNext] = priorities[i+1]!.sphereAtomicNumbers;
     if (leftRoot !== rightRoot) return { higher: leftRoot, lower: rightRoot };
     const first = leftNext.findIndex((value,j) => value !== rightNext[j]);
+    if (first < 0 && leftNext.length === rightNext.length) {
+      const proof = compareAcyclicLigands(graph,{center:centerId},[ligand.atomId,priorities[i+1].atomId]);
+      if (proof.kind !== "priority" || proof.higher !== 0 || proof.depth <= 2) return;
+      deepComparisons.set(i,proof);
+      const z = (side:number) => proof.layers[side][proof.depth-1][proof.block]?.[proof.position]?.z ?? 0;
+      return {higher:z(0),lower:z(1)};
+    }
     if (first < 0 || !rightNext[first]) return;
     return { higher: leftNext[first]!, lower: rightNext[first]!, next: [leftNext, rightNext] };
   });
@@ -74,6 +84,8 @@ export function tetrahedralDecision(input: {
   };
   const why = (lang: keyof Bilingual) => {
     const comparisons = differences.map((difference,i) => {
+      const proof = deepComparisons.get(i);
+      if (proof) return `${ligandLabel(priorities[i],lang)} > ${ligandLabel(priorities[i+1],lang)}. ${describeAcyclicPriority(proof,lang)}`;
       const { higher,lower,next } = difference!;
       const langIndex = lang==="en"?1:2;
       const high = elements[higher]![langIndex], low = elements[lower]![langIndex];
@@ -92,11 +104,11 @@ export function tetrahedralDecision(input: {
       : "";
     return [`${center.label[lang]}.`,duplicates,...comparisons,configurationDetail].filter(Boolean).join(" ");
   };
-  const multipleAtComparedRoot = differences.some((difference,i) => difference?.next && [priorities[i],priorities[i+1]]
+  const multipleAtComparedRoot = [...deepComparisons.values()].some(p=>p.duplicates) || differences.some((difference,i) => difference?.next && [priorities[i],priorities[i+1]]
     .some(p => graph.bonds.some(([a,b,order]) => (a===p?.atomId || b===p?.atomId) && (order ?? 1)>1)));
-  const rule = ["P-92.2.1", ...(multipleAtComparedRoot ? ["P-92.1.4.2"] : []),
+  const rule = ["P-92.2.1", ...(deepComparisons.size ? ["P-92.1.4","P-92.1.5","P-92.1.6"] : []), ...(multipleAtComparedRoot ? ["P-92.1.4.2"] : []),
     configuration ? "P-92.1.2.1.1" : "P-91.2.1.2.1"].join("; ");
-  return { priorities, decision: {
+  return { priorities, deepComparisons, decision: {
     id: `tetrahedral.${centerId}`, kind: "absolute-stereochemistry", family: "tetrahedral-cip", rule,
     evidenceSource: "CIP ligand spheres and explicit tetrahedral configuration when present",
     atomIds, bondIds, locants: center.locant===undefined ? [] : [center.locant], numberingScope: center.numberingScope,

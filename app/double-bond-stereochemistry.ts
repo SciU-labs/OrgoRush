@@ -1,3 +1,4 @@
+import { compareAcyclicLigands, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
 import { getMainChainTetrahedralDescriptors } from "./tetrahedral-stereochemistry.ts";
 import { stripStereochemicalDescriptors } from "./nomenclature-conventions.ts";
 import { legacyGraphsIdentical } from "./iupac1979-name-structure.ts";
@@ -511,7 +512,7 @@ export type DoubleBondEndpointEvidence = {
   atomId: number;
   ligands: [DoubleBondLigandEvidence, DoubleBondLigandEvidence];
   equivalent: boolean;
-  comparison?: { higher: 0 | 1; sphere: 1 | 2; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
+  comparison?: { higher: 0 | 1; sphere: number; deep?: AcyclicPriority; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
 };
 
 export type DoubleBondUnitEvidence = {
@@ -526,7 +527,7 @@ export type DoubleBondUnitEvidence = {
 /** Assignment comes from the existing inspection. Import or editing must
  * explicitly mark the bond before its geometry becomes stereochemical evidence. */
 export function inspectDoubleBondUnit(
-  molecule: ReadonlyStereoMolecule, a: number, b: number,
+  molecule: ReadonlyStereoMolecule, a: number, b: number, allowDeep = true,
 ): DoubleBondUnitEvidence | undefined {
   const bond = findBond(molecule, a, b);
   if (!bond || bondOrder(bond) !== 2 || a === b || isAromaticBond(molecule,a,b)
@@ -567,6 +568,14 @@ export function inspectDoubleBondUnit(
         molecule.atoms.some(atom => (atom.id === u || atom.id === v) && atom.charge))))) return value;
     const position = sphere === 1 ? 0 : nextX.findIndex((n,i) => n !== nextY[i]);
     const first = sphere === 1 ? x : nextX[position], second = sphere === 1 ? y : nextY[position];
+    if (position < 0 && allowDeep && inspection.stereogenic) {
+      const proof = compareAcyclicLigands(molecule,{center,otherEnd:other},[left.atomId,right.atomId]);
+      if (proof.kind === "priority" && proof.depth > 2 && value.ligands[proof.higher].atomId === inspection.priorityAtomIds[index]) {
+        const z = (side:number) => proof.layers[side][proof.depth-1][proof.block]?.[proof.position]?.z ?? 0;
+        return {...value,comparison:{deep:proof,higher:proof.higher,sphere:proof.depth,position:proof.position,
+          higherAtomicNumber:z(proof.higher),lowerAtomicNumber:z(1-proof.higher)}};
+      }
+    }
     if (position < 0 || !first || !second || first === second) return value;
     const higher = first > second ? 0 : 1;
     if (inspection.stereogenic && value.ligands[higher].atomId !== inspection.priorityAtomIds[index]) return value;

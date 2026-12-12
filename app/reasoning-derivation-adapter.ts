@@ -1851,8 +1851,8 @@ export function addTetrahedralStereoEvidence(input: {
       :en?`The molecular graph specifies no configuration at ${centerLabel}, so no R/S descriptor is added there.`
         :`El grafo molecular no especifica una configuración en ${centerLabel}; no se añade allí un descriptor R/S.`;
     if (!verified) explanations.push(normative
-      ? en ? `${centerLabel} is stereogenic${configuration?` with specified configuration ${configuration}`:" with unspecified configuration"}. The available evidence does not establish a complete CIP priority explanation within two spheres.`
-        : `${centerLabel} es estereogénico${configuration?` y tiene configuración ${configuration} especificada`:" y su configuración está sin especificar"}. La evidencia disponible no permite fundamentar todas las prioridades CIP en dos esferas.`
+      ? en ? `${centerLabel} is stereogenic${configuration?` with specified configuration ${configuration}`:" with unspecified configuration"}. The available evidence does not establish a complete CIP priority explanation for these ligands.`
+        : `${centerLabel} es estereogénico${configuration?` y tiene configuración ${configuration} especificada`:" y su configuración está sin especificar"}. La evidencia disponible no permite fundamentar todas las prioridades CIP de estos ligandos.`
       : en ? `${centerLabel} is stereogenic: its four ligands have distinct CIP priorities. ${configurationText}`
         : `${centerLabel} es estereogénico: sus cuatro ligandos tienen prioridades CIP distintas. ${configurationText}`);
     fragments.push({ text: centerLabel, structuralReference: "stereogenic-center",
