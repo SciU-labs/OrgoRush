@@ -1,4 +1,8 @@
-# A3.6c.0 · Banco experimental de comparaciones CIP
+# Banco experimental de comparaciones CIP
+
+El [informe de A3.6c.1](deep-acyclic.md) contiene la implementación vigente, las diferencias por unidad respecto a A3.6c.0, los resultados medidos y la incidencia de VS101. Los archivos JSON y TSV de este directorio corresponden a esa medición. La auditoría de partida que sigue documenta el comportamiento observado en A3.6c.0.
+
+## A3.6c.0 · Base experimental
 
 Base provisional de OrgoRush: `d155612acd74c30ba2f5ed13546ac63e7dbc5c4f`. Una integración posterior depende de la aprobación definitiva de A3.6b.2. Si su motor cambia, hay que volver a medir sobre la nueva base y conservar ambas mediciones. El directorio `app` y el lockfile del baseline se identifican mediante objetos Git. El ejecutor comprueba los cambios locales de esos archivos antes de registrar la base.
 

@@ -17,12 +17,15 @@
   ],
   "sphere-3": [
     "cycle",
+    "ez-both-deep",
     "ez-deep",
     "ez-reverse",
     "hierarchy",
+    "th-distal-carbonyl",
     "th-third"
   ],
   "sphere-4+": [
+    "ez-fifth",
     "ez-fourth",
     "ez-long-tie",
     "th-fourth"
@@ -33,6 +36,7 @@
   ],
   "multiple-bond-duplication": [
     "carbonyl",
+    "th-distal-carbonyl",
     "vinyl"
   ],
   "cyclic-ligand": [

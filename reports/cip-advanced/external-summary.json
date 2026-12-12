@@ -1,12 +1,12 @@
 {
-  "sourceCommit": "d155612acd74c30ba2f5ed13546ac63e7dbc5c4f",
-  "appTree": "d37dc84974c80aacad5a41b9bf916da6ea7607a2",
+  "sourceCommit": "47d84364cedf8f496b1fa5bf27a367b855935176",
+  "appTree": "415e7df9e3905a5a36c9aac1bfb0edae00e1a075",
   "corpus": "6b9f9db46dadc6749da8234b05164e1e0fb413b9",
   "structures": 300,
   "observations": 1157,
   "counts": {
-    "correct-sufficient": 96,
-    "correct-incomplete": 353,
+    "correct-sufficient": 103,
+    "correct-incomplete": 346,
     "incorrect-configuration": 2,
     "unresolved": 75,
     "out-of-scope": 182,
@@ -34,8 +34,8 @@
     "1a": {
       "out-of-scope": 110,
       "import-error": 356,
-      "correct-incomplete": 353,
-      "correct-sufficient": 96,
+      "correct-incomplete": 346,
+      "correct-sufficient": 103,
       "unverifiable": 1,
       "incorrect-configuration": 2,
       "unresolved": 38
@@ -66,11 +66,13 @@
   "classificationCounts": {
     "contains-ring": 187,
     "contains-multiple-bond": 162,
-    "depth-unassigned": 261,
+    "depth-unassigned": 256,
     "isotope": 16,
     "other-stereochemistry": 24,
     "sphere-1": 26,
-    "sphere-2": 34,
+    "sphere-2": 36,
+    "sphere-3": 2,
+    "sphere-4+": 2,
     "rule-1b": 4,
     "stereo-dependent": 97,
     "pseudoasymmetry": 75
