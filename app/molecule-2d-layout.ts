@@ -532,7 +532,7 @@ export function preserveIncrementalLayout<T extends LayoutMolecule>(
       // Keep every explicit substituent on its geometric side of a defined
       // double bond, including a lower-priority ligand that may later become
       // higher priority after further editing.
-      const stereoSideValid = next.bonds.every(([a,b,order = 1,defined]) => {
+      const stereoSideValid = before.bonds.every(([a,b,order = 1,defined]) => {
         if (order !== 2 || (parentId !== a && parentId !== b)) return true;
         const left = next.atoms.find((atom) => atom.id === a), right = next.atoms.find((atom) => atom.id === b);
         if ((left?.element ?? "C") !== "C" || (right?.element ?? "C") !== "C") return true;

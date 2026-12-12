@@ -11285,22 +11285,24 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setTetrahedralBadgeScale(normalizeTetrahedralBadgeScale(clamped));
   };
 
-  const addCarbon = (dx: number, dy: number) => {
+  const carbonAdditionRestriction = (): { notice: string } | { violation: ValenceViolation } | null => {
     if (!hasActiveSelection) {
-      setNotice("Selecciona un átomo antes de añadir un carbono.");
-      return;
+      return { notice: "Selecciona un átomo antes de añadir un carbono." };
     }
     if (!isCarbonAtom(selectedAtom) && newBondOrder !== 1) {
-      setNotice("En esta etapa, los nuevos enlaces desde O o N se añaden como enlaces simples para conservar un grupo funcional reconocido.");
-      return;
+      return { notice: "En esta etapa, los nuevos enlaces desde O o N se añaden como enlaces simples para conservar un grupo funcional reconocido." };
     }
     if (molecule.rings?.length && newBondOrder !== 1) {
-      setNotice("En los ciclos de esta etapa, los sustituyentes se conectan al anillo con enlaces simples.");
-      return;
+      return { notice: "En los ciclos de esta etapa, los sustituyentes se conectan al anillo con enlaces simples." };
     }
     const violation = getAtomValenceViolation(molecule, selectedAtom.id, newBondOrder);
-    if (violation) {
-      showValenceError(formatBondValenceError(newBondOrder, violation));
+    return violation ? { violation } : null;
+  };
+  const addCarbon = (dx: number, dy: number) => {
+    const restriction = carbonAdditionRestriction();
+    if (restriction) {
+      if ("violation" in restriction) showValenceError(formatBondValenceError(newBondOrder, restriction.violation));
+      else setNotice(restriction.notice);
       return;
     }
     const target = getAutoPlacedCarbonPosition(molecule, selectedAtom.id, { x: dx, y: dy });
@@ -11374,6 +11376,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     }
   };
   const addCarbonFromArrow = useEffectEvent(addCarbon);
+  const carbonAdditionBlocked = carbonAdditionRestriction() !== null;
 
   const cycleBondOrder = (
     a: number,
@@ -15132,7 +15135,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                   data-guided-tour-anchor={showGuidedTour && guidedTourTarget === "add-carbon" && option.dx === 1 ? "add-carbon" : undefined}
                   data-guided-tour-target={showGuidedTour && guidedTourTarget === "add-carbon" && option.dx === 1 ? "active" : undefined}
                   onClick={() => addCarbon(option.dx, option.dy)}
-                  disabled={!hasActiveSelection}
+                  disabled={carbonAdditionBlocked}
                   aria-label={language === "en" ? `Add carbon ${t(option.label).toLowerCase()}` : `Añadir carbono hacia ${option.label.toLowerCase()}`}
                   title={language === "en" ? `Add ${t(option.label).toLowerCase()}` : `Añadir hacia ${option.label.toLowerCase()}`}
                 >

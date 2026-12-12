@@ -54,7 +54,7 @@ const directionButtonSource = extract(
   "                <button\n                  key={option.label}",
   "\n                </button>",
 );
-const addCarbonSource = extract("  const addCarbon = (dx: number, dy: number) => {", "  const addCarbonFromArrow =");
+const addCarbonSource = extract("  const carbonAdditionRestriction = ", "  const addCarbonFromArrow =");
 const cloneSource = extract("function cloneMolecule(molecule: Molecule): Molecule {", "function buildAdjacency(");
 const commitSource = extract("  const commit = (next: Molecule, message: string, preserveName = false) => {", "  const constructFromName =");
 const undoSource = extract("  const undo = () => {", "  const redo = () => {");

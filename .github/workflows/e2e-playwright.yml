@@ -69,6 +69,8 @@ jobs:
         run: node --test --test-concurrency=1 tests/stereo-nominal-correspondence.test.mjs tests/e2e/stereo-name-transition.e2e.mjs
       - name: Verificar visibilidad estereoquímica
         run: node --test --test-concurrency=1 tests/e2e/stereo-visibility.e2e.mjs
+      - name: Verificar flechas y geometría del constructor
+        run: node --test --test-concurrency=1 tests/b752-incremental-layout.test.mjs tests/e2e/construction-direction.e2e.mjs
       - name: Ejecutar regresiones pedagógicas existentes
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
