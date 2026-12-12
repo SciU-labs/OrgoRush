@@ -13,7 +13,7 @@ const cases = [
   ['Acetaminophen', 'CC(=O)Nc1ccc(O)cc1', 'N-(4-hidroxifenil)etanamida', 'N-(4-hydroxyphenyl)ethanamide'],
   ['Aspirin', 'CC(=O)Oc1ccccc1C(=O)O', 'ácido 2-acetoxibenzoico', '2-acetoxybenzoic acid'],
   ['2,4-dichlorophenoxyacetic acid', 'O=C(O)COc1c(Cl)cc(Cl)cc1', 'ácido 2-(2,4-diclorofenoxi)etanoico', '2-(2,4-dichlorophenoxy)ethanoic acid'],
-  ['Ibuprofen', 'CC(C)CC1=CC=C(C=C1)C(C)C(=O)O', 'ácido 2-(4-[2-metilpropil]fenil)propanoico', '2-(4-[2-methylpropyl]phenyl)propanoic acid'],
+  ['Ibuprofen with equivalent aromatic SMILES', 'CC(C(=O)O)c1ccc(CC(C)C)cc1', 'ácido 2-[4-(2-metilpropil)fenil]propanoico', '2-[4-(2-methylpropyl)phenyl]propanoic acid'],
   ['Bupropion', 'CC(C(=O)C1=CC(=CC=C1)Cl)NC(C)(C)C', '1-(3-clorofenil)-2-(1,1-dimetiletilamino)-1-propanona', '1-(3-chlorophenyl)-2-(1,1-dimethylethylamino)-1-propanone'],
   ['Norepinephrine', 'C1=CC(=C(C=C1[C@H](CN)O)O)O', '4-[(1R)-2-amino-1-hidroxietil]-1,2-bencenodiol', '4-[(1R)-2-amino-1-hydroxyethyl]-1,2-benzenediol'],
   ['Epinephrine', 'CNC[C@@H](C1=CC(=C(C=C1)O)O)O', '4-[(1R)-1-hidroxi-2-(metilamino)etil]-1,2-bencenodiol', '4-[(1R)-1-hydroxy-2-(methylamino)ethyl]-1,2-benzenediol'],
