@@ -17,8 +17,8 @@ before(async () => {
   chemistry = await loadExerciseChemistry();
   server = await createServer({ configFile: "vite.pages.config.ts", server: { host: "127.0.0.1", port: 0 } });
   await server.listen(); origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  browser = await chromium.launch({ headless: true, executablePath: process.env.ORGORUSH_CHROMIUM_EXECUTABLE
-    ?? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" });
+  browser = await chromium.launch({ headless: true,
+    ...(process.env.ORGORUSH_CHROMIUM_EXECUTABLE ? { executablePath: process.env.ORGORUSH_CHROMIUM_EXECUTABLE } : {}) });
 });
 after(async () => { await browser?.close(); await server?.close(); await chemistry?.close(); });
 
@@ -76,12 +76,17 @@ for (const fixture of fixtures) test(`${fixture.id}: E/Z CIP controls select exa
       await stereoStage.waitFor({ state: "visible", timeout: 15000 });
       const explanation = await stereoStage.locator("p").allTextContents();
       assert.ok(explanation.join(" ").length > 20);
-      if (language === "es") assert.match(explanation.join(" "), /CIP|prioridad|primer punto/i);
+      if (language === "es") assert.match(explanation.join(" "), /CIP|prioridad|prioritarios|primer punto/i);
       else assert.match(explanation.join(" "), /CIP|priority|first point/i);
-      if (fixture.id === "synthetic-mixed") assert.ok(tetrahedral.some(item =>
-        explanation.join(" ").includes(language === "es"
-          ? `C${item.locant} tiene configuración ${item.configuration}`
-          : `C${item.locant} has configuration ${item.configuration}`)));
+      if (fixture.id === "synthetic-mixed") {
+        const text = explanation.join(" ");
+        for (const item of tetrahedral) {
+          assert.match(text, new RegExp(`C${item.locant}\\b[^.]*${language === "es" ? "estereogénico" : "stereogenic"}`, "i"));
+          assert.match(text, new RegExp(language === "es"
+            ? `configuración ${item.configuration} especificada`
+            : `specified configuration ${item.configuration}`, "i"));
+        }
+      }
       for (const [mode, index] of [["semi", 0], ["skeletal", 2]]) {
         await page.locator(".view-mode-switch button").nth(index).click();
         await page.locator(mode === "semi" ? ".semi-developed-view .semi-developed-node" : ".skeletal-view .skeletal-node").first().waitFor({ state: "attached" });

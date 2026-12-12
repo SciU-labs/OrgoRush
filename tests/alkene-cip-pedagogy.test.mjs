@@ -109,7 +109,12 @@ test("application reasoning maps every E/Z descriptor, parent locant and CIP bra
       const bondCard = fragments.find(fragment => fragment.semanticId === `stereo:ez:${descriptor.locant}`);
       assert.ok(bondCard, `${label} descriptor selection`);
       assert.deepEqual(bondCard.atomIds, descriptor.atomIds);
-      assert.deepEqual(bondCard.bondIds, [descriptor.atomIds]);
+      const [firstAtom, secondAtom] = descriptor.atomIds;
+      const bond = [Math.min(firstAtom, secondAtom), Math.max(firstAtom, secondAtom)];
+      assert.deepEqual(bondCard.bondIds, [bond], `${label} descriptor bond uses canonical endpoint order`);
+      assert.deepEqual(bondCard.explicitTarget, {
+        atomIds: descriptor.atomIds, bondIds: [bond], locants: [[firstAtom, descriptor.locant]],
+      });
       for (const endpoint of [descriptor.locant, descriptor.locant + 1]) {
         for (const priority of [1, 2]) {
           const branch = fragments.find(fragment => fragment.semanticId === `stereo:ez:${descriptor.locant}:C${endpoint}:priority${priority}`);

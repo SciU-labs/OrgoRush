@@ -6,6 +6,23 @@ import {inspectDoubleBondStereochemistry} from '../app/double-bond-stereochemist
 import {moleculeFromSmiles} from '../app/openchemlib-adapter.ts';
 import {getAutoPlacedCarbonPosition} from '../app/manual-layout.ts';
 
+test('a new double bond can extend a chain without assigning or preserving nonexistent alkene geometry', () => {
+ const graph = { stableSkeletalOrientation: true, atoms: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 0 }], bonds: [[1, 2, 1]] };
+ const direction = { x: 1, y: 0 };
+ const target = getAutoPlacedCarbonPosition(graph, 2, direction);
+ const next = { ...graph, atoms: [...graph.atoms, { id: 3, ...target }], bonds: [...graph.bonds, [2, 3, 2]] };
+ const placed = preserveDirectionalCarbonAddition(graph, next, [1, 2], 2, 3, direction, []);
+ assert.ok(placed);
+ assert.deepEqual(placed.bonds, [[1, 2, 1], [2, 3, 2]]);
+ for (const mode of ['skeletal', 'semi-developed']) {
+  const before = calculateMolecule2DLayout(graph, [1, 2], mode);
+  const after = calculateMolecule2DLayout(placed, [1, 2, 3], mode);
+  assert.deepEqual(after.get(1), before.get(1));
+  assert.deepEqual(after.get(2), before.get(2));
+  assert.ok(after.get(3).x > after.get(2).x, mode);
+ }
+});
+
 test('a changed parent does not relocate the existing atoms in either projection', () => {
  let graph={stableSkeletalOrientation:true,atoms:Array.from({length:6},(_,i)=>({id:i+1,x:i,y:0})),bonds:Array.from({length:5},(_,i)=>[i+1,i+2,1])};
  let oldPath=[1,2,3,4,5,6];

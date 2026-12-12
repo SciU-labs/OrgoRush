@@ -167,7 +167,7 @@ test("page wires default labels to fit bounds and exportable informational glyph
   assert.match(page, /const tetrahedralBadgeDescriptors = viewMode === "semi-developed"[\s\S]*?semiDevelopedStereoCenters : tetrahedralStereoBonds/);
   const stereoSelect = page.match(/<select\b[^>]*\bid="semi-developed-stereo-display"[\s\S]*?<\/select>/)?.[0];
   assert.ok(stereoSelect, "the stereochemistry display selector is present");
-  assert.deepEqual([...stereoSelect.matchAll(/<option\b[^>]*\bvalue="([^"]+)"/g)].map((match) => match[1]), ["hidden", "labels"]);
+  assert.deepEqual([...stereoSelect.matchAll(/<option\b[^>]*\bvalue="([^"]+)"/g)].map((match) => match[1]), ["hidden", "labels", "rs", "ez"]);
   assert.match(stereoSelect, /<option value="hidden">\{t\("Ocultar R\/S y E\/Z"\)\}<\/option>/);
   assert.match(stereoSelect, /<option value="labels">\{t\("Mostrar R\/S y E\/Z"\)\}<\/option>/);
   assert.match(stereoSelect, /aria-describedby="semi-developed-stereo-help"/);
@@ -181,9 +181,8 @@ test("page wires default labels to fit bounds and exportable informational glyph
 });
 
 
-test("hidden stereo labels retain visible bond drawings and accessible configuration controls", () => {
+test("hidden stereo labels retain bond drawings and remove the configuration controls", () => {
   const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   const wedge = page.match(/\{tetrahedralStereoBond\?\.style === "wedge"[\s\S]*?\/\>\s*\)\}/)?.[0];
   const hash = page.match(/\{tetrahedralStereoBond\?\.style === "hash"[\s\S]*?<\/g>\s*\)\}/)?.[0];
   for (const drawing of [wedge, hash]) {
@@ -191,7 +190,7 @@ test("hidden stereo labels retain visible bond drawings and accessible configura
     assert.doesNotMatch(drawing, /semiDevelopedStereoDisplay/, "bond drawing is independent of label visibility");
   }
   const rs = page.match(/className="tetrahedral-center-marker"[\s\S]*?<\/g>\s*\)\}/)?.[0];
-  const ez = page.match(/className=\{`stereo-bond-marker[\s\S]*?<\/g>\s*\)\}/)?.[0];
+  const ez = page.match(/className="stereo-bond-marker"[\s\S]*?<\/g>\s*\)\}/)?.[0];
   for (const control of [rs, ez]) {
     assert.ok(control, "configuration control exists");
     assert.match(control, /role="button"/);
@@ -200,6 +199,6 @@ test("hidden stereo labels retain visible bond drawings and accessible configura
     assert.match(control, /onKeyDown=/);
     assert.match(control, /semiDevelopedStereoDisplay === "labels"/);
   }
-  assert.match(ez, /semiDevelopedStereoDisplay === "hidden" \? " stereo-labels-hidden"/);
-  assert.match(styles, /\.stereo-bond-marker\.stereo-labels-hidden rect\s*\{[^}]*fill: transparent;[^}]*stroke: transparent;/);
+  assert.match(page, /tetrahedralStereoBond && tetrahedralMarkerPosition && \(semiDevelopedStereoDisplay === "labels" \|\| semiDevelopedStereoDisplay === "rs"\)/);
+  assert.match(page, /stereoInteractionEnabled && \(semiDevelopedStereoDisplay === "labels" \|\| semiDevelopedStereoDisplay === "ez"\)/);
 });

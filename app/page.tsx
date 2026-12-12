@@ -7275,6 +7275,7 @@ export function buildActiveIupacReasoning(input: {
   canHighlight: boolean;
   enabledAliases?: readonly string[];
   sourceName?: string | null;
+  verifiedUnlocantedAlkene?: boolean;
 }) {
   const { molecule, convention, language, displayedName, generatedNames, canHighlight } = input;
   const analysis = convention === "current" ? input.analyses.current : input.analyses.legacy;
@@ -7318,6 +7319,7 @@ export function buildActiveIupacReasoning(input: {
   }
   const fragments = deriveReasoningNameFragments({
     analysis, molecule, convention, language, displayedName, generatedNames, canHighlight, steps,
+    verifiedUnlocantedAlkene: input.verifiedUnlocantedAlkene,
   });
   if (canHighlight && convention === "current" && analysis.substituents.some(item => item.hydroxyAlkyl || item.aminoAlkyl || item.oxoAlkyl)
     && !localNamerCannotSafelyName(molecule, analysis)) {
@@ -7849,6 +7851,23 @@ export function resolveLegacyNomenclature(molecule: Molecule, analysis: Analysis
       retainedFused:{...analysis.retainedFused,locants}};
   }
   return {chemicallyAvailable,nativeSpanishName,englishName,englishModel,spanishResolution,spanishAnalysis,englishAnalysis};
+}
+
+/** A single explicitly configured parent alkene may omit its descriptor locant.
+ * The remaining name must match the locally generated name exactly. */
+export function compatibleUnlocantedAlkeneName(molecule: Molecule, analysis: Analysis, activeName: string, localName: string): boolean {
+  const stereogenicBonds = molecule.bonds.filter(([a, b, order = 1]) =>
+    order === 2 && isDoubleBondEZToggleAvailable(molecule, a, b));
+  if (stereogenicBonds.length !== 1) return false;
+  const descriptors = getMainChainStereoDescriptors(molecule, analysis.mainChain, true);
+  if (descriptors.length !== 1) return false;
+  const descriptor = descriptors[0]!;
+  if (analysis.numberedAtoms.get(descriptor.atomIds[0]) !== descriptor.locant
+    || analysis.numberedAtoms.get(descriptor.atomIds[1]) !== descriptor.locant + 1) return false;
+  const prefix = /^(ácido )?\((\d+)([EZ])\)-/.exec(localName);
+  if (!prefix || Number(prefix[2]) !== descriptor.locant || prefix[3] !== descriptor.configuration) return false;
+  const unlocanted = `${prefix[1] ?? ""}(${descriptor.configuration})-${localName.slice(prefix[0].length)}`;
+  return activeName === unlocanted;
 }
 
 export function externalCandidateLocalDisplayName(molecule: Molecule, analysis: Analysis, language: AppLanguage) {
@@ -9957,6 +9976,13 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setPanelPositions(resetPositions);
     persistPanelPositions(resetPositions);
   };
+  const effectiveLocalName = applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry), "current", language);
+  const verifiedCompound = currentCompoundContext?.pubchemStatus === "verified" ? currentCompoundContext.pubchem : undefined;
+  const verifiedUnlocantedAlkene = activeNomenclatureConvention === "current" && Boolean(verifiedCompound
+    && verifiedCompound.cid === namingPubChemIdentity?.cid && verifiedCompound.iupacName === pubChemIupacName
+    && compositionalExternalSpanishName && !localSuggestedNameUnavailable && !externalNameIsPrimary
+    && !sourceNameOverrideRequiresExternal && activeChemicalName === displayedIupacName
+    && compatibleUnlocantedAlkeneName(molecule, analysis, activeChemicalName, effectiveLocalName));
   const { analysis: activeAnalysis, steps: localizedReasoningSteps, fragments: reasoningNameFragments, links: reasoningNameLinkParts } = buildActiveIupacReasoning({
     molecule,
     analyses: { current: analysis, legacy: language==="es"?legacyResolution.spanishAnalysis:legacyResolution.englishAnalysis },
@@ -9964,6 +9990,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     sourceName: reasoningSourceName,
     displayedName: displayedIupacName,
     generatedNames: nomenclatureVariants.filter((variant) => variant.available).map((variant) => variant.name),
+    verifiedUnlocantedAlkene,
     convention: activeNomenclatureConvention,
     language,
     canHighlight: showIupacName && displayedNameCopyable
@@ -10068,12 +10095,14 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent"
         :step.tetrahedralStage||step.nameRole==="stereo"?"stereo":undefined }));
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
-    const effectiveLocalName=applyNomenclatureConvention(localizedIupac(nameWithSelectedStereochemistry),"current",language);
     if (!reasoningUnsupported) {
-      const numberedAtoms = !externalNameIsPrimary && !sourceNameOverrideRequiresExternal && activeChemicalName===effectiveLocalName
+      const numberedAtoms = !externalNameIsPrimary && !sourceNameOverrideRequiresExternal
+        && (activeChemicalName === effectiveLocalName || verifiedUnlocantedAlkene)
         ? activeAnalysis.numberedAtoms : undefined;
+      const parentUnsaturation = numberedAtoms && verifiedUnlocantedAlkene
+        ? deriveUnsaturationNameContributions(activeAnalysis, activeChemicalName, language) : undefined;
       addDoubleBondEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
-        numberedAtoms,activeName:activeChemicalName});
+        numberedAtoms,activeName:activeChemicalName,parentUnsaturation});
       addTetrahedralStereoEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
         numberedAtoms,preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length))});
     }
@@ -11256,22 +11285,24 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setTetrahedralBadgeScale(normalizeTetrahedralBadgeScale(clamped));
   };
 
-  const addCarbon = (dx: number, dy: number) => {
+  const carbonAdditionRestriction = (): { notice: string } | { violation: ValenceViolation } | null => {
     if (!hasActiveSelection) {
-      setNotice("Selecciona un átomo antes de añadir un carbono.");
-      return;
+      return { notice: "Selecciona un átomo antes de añadir un carbono." };
     }
     if (!isCarbonAtom(selectedAtom) && newBondOrder !== 1) {
-      setNotice("En esta etapa, los nuevos enlaces desde O o N se añaden como enlaces simples para conservar un grupo funcional reconocido.");
-      return;
+      return { notice: "En esta etapa, los nuevos enlaces desde O o N se añaden como enlaces simples para conservar un grupo funcional reconocido." };
     }
     if (molecule.rings?.length && newBondOrder !== 1) {
-      setNotice("En los ciclos de esta etapa, los sustituyentes se conectan al anillo con enlaces simples.");
-      return;
+      return { notice: "En los ciclos de esta etapa, los sustituyentes se conectan al anillo con enlaces simples." };
     }
     const violation = getAtomValenceViolation(molecule, selectedAtom.id, newBondOrder);
-    if (violation) {
-      showValenceError(formatBondValenceError(newBondOrder, violation));
+    return violation ? { violation } : null;
+  };
+  const addCarbon = (dx: number, dy: number) => {
+    const restriction = carbonAdditionRestriction();
+    if (restriction) {
+      if ("violation" in restriction) showValenceError(formatBondValenceError(newBondOrder, restriction.violation));
+      else setNotice(restriction.notice);
       return;
     }
     const target = getAutoPlacedCarbonPosition(molecule, selectedAtom.id, { x: dx, y: dy });
@@ -11345,6 +11376,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     }
   };
   const addCarbonFromArrow = useEffectEvent(addCarbon);
+  const carbonAdditionBlocked = carbonAdditionRestriction() !== null;
 
   const cycleBondOrder = (
     a: number,
@@ -14541,7 +14573,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                         })}
                       </g>
                     )}
-                    {tetrahedralStereoBond && tetrahedralMarkerPosition && (
+                    {tetrahedralStereoBond && tetrahedralMarkerPosition && (semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "rs") && (
                       <g
                         className="tetrahedral-center-marker"
                         transform={`translate(${tetrahedralMarkerPosition.x} ${tetrahedralMarkerPosition.y})`}
@@ -14567,7 +14599,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                             className="tetrahedral-center-hit-target"
                             r={TETRAHEDRAL_BADGE_HIT_RADIUS * Math.max(1, tetrahedralBadgeScale)}
                           />
-                          {semiDevelopedStereoDisplay === "labels" && (
+                          {(semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "rs") && (
                             <g transform={`scale(${tetrahedralBadgeScale})`}>
                               <circle className="tetrahedral-center-badge" r={TETRAHEDRAL_BADGE_RADIUS} />
                               <text textAnchor="middle" dominantBaseline="central">
@@ -14578,9 +14610,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                         </g>
                       </g>
                     )}
-                    {stereoInteractionEnabled && (
+                    {stereoInteractionEnabled && (semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "ez") && (
                       <g
-                        className={`stereo-bond-marker${semiDevelopedStereoDisplay === "hidden" ? " stereo-labels-hidden" : ""}`}
+                        className="stereo-bond-marker"
                         transform={`translate(${markerX} ${markerY})`}
                         role="button"
                         tabIndex={0}
@@ -14600,7 +14632,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                         }}
                       >
                         <rect x="-16" y="-10" width="32" height="20" rx="10" />
-                        {semiDevelopedStereoDisplay === "labels" && (
+                        {(semiDevelopedStereoDisplay === "labels" || semiDevelopedStereoDisplay === "ez") && (
                           <text textAnchor="middle" dominantBaseline="central">
                             {stereoConfiguration ?? "E/Z"}
                           </text>
@@ -15103,7 +15135,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                   data-guided-tour-anchor={showGuidedTour && guidedTourTarget === "add-carbon" && option.dx === 1 ? "add-carbon" : undefined}
                   data-guided-tour-target={showGuidedTour && guidedTourTarget === "add-carbon" && option.dx === 1 ? "active" : undefined}
                   onClick={() => addCarbon(option.dx, option.dy)}
-                  disabled={!hasActiveSelection}
+                  disabled={carbonAdditionBlocked}
                   aria-label={language === "en" ? `Add carbon ${t(option.label).toLowerCase()}` : `Añadir carbono hacia ${option.label.toLowerCase()}`}
                   title={language === "en" ? `Add ${t(option.label).toLowerCase()}` : `Añadir hacia ${option.label.toLowerCase()}`}
                 >
@@ -16111,6 +16143,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                   onChange={(event) => setSemiDevelopedStereoDisplay(normalizeSemiDevelopedStereoDisplay(event.target.value))}>
                   <option value="hidden">{t("Ocultar R/S y E/Z")}</option>
                   <option value="labels">{t("Mostrar R/S y E/Z")}</option>
+                  <option value="rs">{t("Mostrar solo R/S")}</option>
+                  <option value="ez">{t("Mostrar solo E/Z")}</option>
                 </select>
                 <small id="semi-developed-stereo-help">{t("Las etiquetas R/S y E/Z se ocultan en las vistas esquelética y semidesarrollada. Los enlaces estereoquímicos permanecen visibles.")}</small>
                 <button type="button" disabled={semiDevelopedStereoDisplay === DEFAULT_SEMI_DEVELOPED_STEREO_DISPLAY}

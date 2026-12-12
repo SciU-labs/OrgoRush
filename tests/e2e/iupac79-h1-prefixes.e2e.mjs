@@ -50,7 +50,12 @@ for (const [family, smiles, es, en, stereo = false] of cases) {
       await page.locator('[aria-controls="smiles-interop-panel"]').click();
       await page.locator('#smiles-text-input').fill(smiles);
       await page.locator('#smiles-interop-panel button[type="submit"]').click();
-      if(stereo)await page.getByRole('switch', { name: 'Estereoquímica' }).click();
+      if (stereo) {
+        const control = page.getByRole('switch', { name: 'Estereoquímica' });
+        await page.locator('#smiles-feedback[role="status"]').waitFor();
+        if (await control.getAttribute('aria-checked') !== 'true') await control.click();
+        assert.equal(await control.getAttribute('aria-checked'), 'true', `${family} stereochemistry is enabled`);
+      }
       await page.locator('.iupac-dock-expand').click();
       const legacy = page.getByRole('button', { name: /IUPAC 1979 \(Legacy\)/ }).first();
       await legacy.waitFor({ state: 'visible', timeout: 30_000 });

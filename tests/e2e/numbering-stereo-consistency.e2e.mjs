@@ -170,8 +170,8 @@ test("Z-before-E numbering keeps each descriptor and its priority ligands on the
           ["stereo:ez:5",[3,4],["3:4"]],
           ["stereo:ez:5:locant",[4],[]],
           ["stereo:ez:5:6:end:6",[6],[]],
-          ["stereo:ez:3:C3:priority1",[7,8],["6:7","7:8"]],
-          ["stereo:ez:3:C4:priority1",[1,2,3,4],["1:2","2:3","3:4","4:5"]],
+          ["stereo:ez:3:C3:priority1",[6,7,8],["6:7","7:8"]],
+          ["stereo:ez:3:C4:priority1",[1,2,3,4,5],["1:2","2:3","3:4","4:5"]],
         ]) assert.deepEqual(await overlayFor(stereo.locator('[data-name-fragment="'+id+'"]')),{atoms,bonds},id);
       }
     }
