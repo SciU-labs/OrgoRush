@@ -1,0 +1,53 @@
+{
+  "sphere-1": [
+    "ez-one",
+    "ez-opposite",
+    "halogens"
+  ],
+  "sphere-2": [
+    "alcohol",
+    "aryl",
+    "breadth",
+    "carbonyl",
+    "enantiomer",
+    "explicit-h",
+    "kekule",
+    "reverse",
+    "vinyl"
+  ],
+  "sphere-3": [
+    "cycle",
+    "ez-deep",
+    "ez-reverse",
+    "hierarchy",
+    "th-third"
+  ],
+  "sphere-4+": [
+    "ez-fourth",
+    "ez-long-tie",
+    "th-fourth"
+  ],
+  "deep-branching": [
+    "breadth",
+    "hierarchy"
+  ],
+  "multiple-bond-duplication": [
+    "carbonyl",
+    "vinyl"
+  ],
+  "cyclic-ligand": [
+    "aryl",
+    "cycle",
+    "kekule"
+  ],
+  "rooted-equivalence": [
+    "equivalent"
+  ],
+  "depth-unassigned": [
+    "equivalent",
+    "isotope"
+  ],
+  "isotope": [
+    "isotope"
+  ]
+}

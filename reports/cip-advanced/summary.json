@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "d155612acd74c30ba2f5ed13546ac63e7dbc5c4f",
+  "appTree": "d37dc84974c80aacad5a41b9bf916da6ea7607a2",
+  "corpus": "OrgoRush fixtures v1",
+  "structures": 22,
+  "observations": 22,
+  "counts": {
+    "correct-sufficient": 12,
+    "correct-incomplete": 8,
+    "incorrect-configuration": 0,
+    "unresolved": 1,
+    "out-of-scope": 0,
+    "import-error": 1,
+    "unverifiable": 0
+  },
+  "countsByRule": {
+    "2": {
+      "import-error": 1
+    },
+    "1a": {
+      "correct-sufficient": 11,
+      "correct-incomplete": 8,
+      "unresolved": 1
+    },
+    "none": {
+      "correct-sufficient": 1
+    }
+  },
+  "invariantFailures": [],
+  "classificationCounts": {
+    "sphere-1": 3,
+    "sphere-2": 9,
+    "sphere-3": 5,
+    "sphere-4+": 3,
+    "deep-branching": 2,
+    "multiple-bond-duplication": 2,
+    "cyclic-ligand": 3,
+    "rooted-equivalence": 1,
+    "depth-unassigned": 2,
+    "isotope": 1
+  }
+}
