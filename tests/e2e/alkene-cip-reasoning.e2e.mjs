@@ -10,6 +10,7 @@ import { loadExerciseChemistry } from "../helpers/exercise-chemistry.mjs";
 const fixtures = [
   { id: "maleic-acid", smiles: "O=C(O)/C=C\\C(=O)O", name: "(2Z)-but-2-enedioic acid" },
   { id: "sorbic-acid", smiles: "C/C=C/C=C/C(=O)O", name: "(2E,4E)-hexa-2,4-dienoic acid" },
+  { id: "ethyl-propyl", smiles: "CC/C(CCC)=C/C" },
   { id: "synthetic-mixed", smiles: "C/C=C/[C@H](O)C" },
 ];
 let server, browser, origin, chemistry;
@@ -78,6 +79,12 @@ for (const fixture of fixtures) test(`${fixture.id}: E/Z CIP controls select exa
       assert.ok(explanation.join(" ").length > 20);
       if (language === "es") assert.match(explanation.join(" "), /CIP|prioridad|prioritarios|primer punto/i);
       else assert.match(explanation.join(" "), /CIP|priority|first point/i);
+      if (fixture.id === "ethyl-propyl") {
+        const rationale = stereoStage.locator("details").filter({hasText:"P-92.1.5"}).first();
+        if (!await rationale.evaluate(el=>el.open)) await rationale.locator("summary").click();
+        assert.match(await rationale.innerText(),language==="en" ? /sphere 3/i : /esfera 3/i);
+        assert.match(await rationale.innerText(),/\[C, H, H\].*\[H, H, H\]/);
+      }
       if (fixture.id === "synthetic-mixed") {
         const text = explanation.join(" ");
         for (const item of tetrahedral) {

@@ -15,7 +15,8 @@ const fixtures = [
     ["butan-2-ol-S", "CC[C@H](C)O", "(2S)-butan-2-ol", "(2S)-butan-2-ol", [5,2,4]],
     ["butan-2-ol-R", "CC[C@@H](C)O", "(2R)-butan-2-ol", "(2R)-butan-2-ol", [5,2,4]],
     ["butanediol", "CC[C@H](CO)O", "(2R)-butane-1,2-diol", "(2R)-butano-1,2-diol", [6,4,2]],
-  ].map(([id,smiles,name,nameEs,roots]) => ({id,smiles,name,nameEs,roots,local:true})),
+    ["hexan-3-ol-R","CC[C@H](CCC)O","(3R)-hexan-3-ol","(3R)-hexan-3-ol",[7,4,2],[[7],[4,5,6],[1,2]]],
+  ].map(([id,smiles,name,nameEs,roots,branches]) => ({id,smiles,name,nameEs,roots,branches,local:true})),
   { id:"fluoxetine-unspecified", smiles:constitution, name:baseName },
   { id:"tartaric-acid-two-centers", smiles:"O=C(O)[C@H](O)[C@@H](O)C(=O)O", name:"(2R,3R)-2,3-dihydroxybutanedioic acid" },
   ...["@", "@@"].map(marker => {
@@ -42,7 +43,7 @@ for (const fixture of fixtures) test(`${fixture.id}: stereochemical evidence rem
   const configuration = getTetrahedralStereoCenters(graph)[0]?.configuration;
   // For the local controls the atom IDs follow the imported SMILES order.
   // The branch regions below are independent of the pedagogical renderer.
-  const localAtoms = fixture.id==="butanediol" ? [[6],[4,5],[1,2]] : [[5],[1,2],[4]];
+  const localAtoms = fixture.branches ?? (fixture.id==="butanediol" ? [[6],[4,5],[1,2]] : [[5],[1,2],[4]]);
   const localFragments = [
     {semanticId:"stereo-center:3", atomIds:[3],bondIds:[]},
     ...localAtoms.map((atomIds,i) => ({semanticId:`stereo-ligand:3:${i+1}`,atomIds,
@@ -101,6 +102,7 @@ for (const fixture of fixtures) test(`${fixture.id}: stereochemical evidence rem
         assert.match(main,language==="en"?/C2.*carboxyl group.*R.*C3.*carboxyl group.*R/is:/C2.*grupo carboxilo.*R.*C3.*grupo carboxilo.*R/is);
         assert.match(details,language==="en"?/C2.*oxygen outranks carbon.*C3.*oxygen outranks carbon/is:/C2.*oxígeno tiene prioridad sobre carbono.*C3.*oxígeno tiene prioridad sobre carbono/is);
       }else if (fixture.id==="butanediol")assert.match(details,/\[O, H, H\].*\[C, H, H\]/);
+      else if(fixture.branches)assert.match(details,language==="en"?/sphere 3.*C outranks H/i:/esfera 3.*C tiene prioridad sobre H/i);
       else if(fixture.local)assert.match(details,/\[C, H, H\].*\[H, H, H\]/);
       else assert.match(details,/\[C, C, C\].*\[C, H, H\]/);
       for(const [mode,index] of [["semi",0],["skeletal",2]]) {

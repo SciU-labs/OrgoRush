@@ -1,3 +1,4 @@
+import { compareAcyclicLigands, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
 import { getMainChainTetrahedralDescriptors } from "./tetrahedral-stereochemistry.ts";
 import { stripStereochemicalDescriptors } from "./nomenclature-conventions.ts";
 import { legacyGraphsIdentical } from "./iupac1979-name-structure.ts";
@@ -287,6 +288,7 @@ function branchRegion(molecule: ReadonlyStereoMolecule, centerAtomId: number, fi
 export function inspectTetrahedralCipPriorities(
   molecule: ReadonlyStereoMolecule,
   centerAtomId: number,
+  normative = false,
 ): TetrahedralCipPriorityEvidence {
   const candidates: AttachedSubstituent[] = atomBonds(molecule, centerAtomId).flatMap(bond => {
     const atomId = bond[0] === centerAtomId ? bond[1] : bond[0];
@@ -295,14 +297,24 @@ export function inspectTetrahedralCipPriorities(
   for (let hydrogen = 0; hydrogen < implicitHydrogens(molecule, centerAtomId); hydrogen += 1)
     candidates.push({ atomId: null, signature: hydrogenSignature });
   if (candidates.length !== 4) return null;
-  candidates.sort((left, right) => compareCipSignatures(right.signature, left.signature));
+  // For the 2013 pedagogical inspector, exhaust the proximal spheres before
+  // descending into a subtree. OpenChemLib owns the absolute assignment.
+  const proximal = (a:CipSignature,b:CipSignature) => {
+    if (!normative || a.atomicNumber!==b.atomicNumber) return;
+    for (let i=0;i<Math.max(a.children.length,b.children.length);i++) {
+      const x=a.children[i]?.atomicNumber ?? 0, y=b.children[i]?.atomicNumber ?? 0;
+      if (x!==y) return {delta:x-y,sphere:2,higherAtomicNumber:Math.max(x,y),lowerAtomicNumber:Math.min(x,y)};
+    }
+  };
+  candidates.sort((left,right)=>proximal(right.signature,left.signature)?.delta ??
+    compareCipSignatures(right.signature,left.signature));
   for (let index = 1; index < candidates.length; index += 1)
     if (compareCipSignatures(candidates[index - 1].signature, candidates[index].signature) === 0) return null;
   const priorities = candidates.map((candidate, index): TetrahedralCipPriority => {
     const region = candidate.atomId === null ? { atomIds: [], bondIds: [] as [number, number][] }
       : branchRegion(molecule, centerAtomId, candidate.atomId);
     const comparison = index < candidates.length - 1
-      ? firstCipDifference(candidate.signature, candidates[index + 1].signature) : undefined;
+      ? proximal(candidate.signature,candidates[index + 1].signature) ?? firstCipDifference(candidate.signature, candidates[index + 1].signature) : undefined;
     return { atomId: candidate.atomId, rank: index + 1, branchAtomIds: region.atomIds,
       branchBondIds: region.bondIds,
       sphereAtomicNumbers: [candidate.signature.atomicNumber,
@@ -511,7 +523,7 @@ export type DoubleBondEndpointEvidence = {
   atomId: number;
   ligands: [DoubleBondLigandEvidence, DoubleBondLigandEvidence];
   equivalent: boolean;
-  comparison?: { higher: 0 | 1; sphere: 1 | 2; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
+  comparison?: { higher: 0 | 1; sphere: number; deep?: AcyclicPriority; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
 };
 
 export type DoubleBondUnitEvidence = {
@@ -526,7 +538,7 @@ export type DoubleBondUnitEvidence = {
 /** Assignment comes from the existing inspection. Import or editing must
  * explicitly mark the bond before its geometry becomes stereochemical evidence. */
 export function inspectDoubleBondUnit(
-  molecule: ReadonlyStereoMolecule, a: number, b: number,
+  molecule: ReadonlyStereoMolecule, a: number, b: number, allowDeep = true,
 ): DoubleBondUnitEvidence | undefined {
   const bond = findBond(molecule, a, b);
   if (!bond || bondOrder(bond) !== 2 || a === b || isAromaticBond(molecule,a,b)
@@ -567,6 +579,14 @@ export function inspectDoubleBondUnit(
         molecule.atoms.some(atom => (atom.id === u || atom.id === v) && atom.charge))))) return value;
     const position = sphere === 1 ? 0 : nextX.findIndex((n,i) => n !== nextY[i]);
     const first = sphere === 1 ? x : nextX[position], second = sphere === 1 ? y : nextY[position];
+    if (position < 0 && allowDeep && inspection.stereogenic) {
+      const proof = compareAcyclicLigands(molecule,{center,otherEnd:other},[left.atomId,right.atomId]);
+      if (proof.kind === "priority" && proof.depth > 2 && value.ligands[proof.higher].atomId === inspection.priorityAtomIds[index]) {
+        const z = (side:number) => proof.layers[side][proof.depth-1][proof.block]?.[proof.position]?.z ?? 0;
+        return {...value,comparison:{deep:proof,higher:proof.higher,sphere:proof.depth,position:proof.position,
+          higherAtomicNumber:z(proof.higher),lowerAtomicNumber:z(1-proof.higher)}};
+      }
+    }
     if (position < 0 || !first || !second || first === second) return value;
     const higher = first > second ? 0 : 1;
     if (inspection.stereogenic && value.ligands[higher].atomId !== inspection.priorityAtomIds[index]) return value;

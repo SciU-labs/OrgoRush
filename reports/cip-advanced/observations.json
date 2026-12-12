@@ -1,0 +1,1260 @@
+[
+  {
+    "id": "halogens",
+    "smiles": "F[C@H](Cl)Br",
+    "unit": [
+      2
+    ],
+    "tags": [],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        4,
+        3,
+        1,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 1,
+    "witness": "Br > Cl > F > H",
+    "obtained": "R",
+    "priorities": [
+      [
+        4,
+        3,
+        1,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.2.1.1",
+    "depth": 1,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        4,
+        3,
+        1,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "alcohol",
+    "smiles": "C[C@H](CC)O",
+    "unit": [
+      2
+    ],
+    "tags": [],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "O first; CH2(C,H,H) > CH3(H,H,H)",
+    "obtained": "R",
+    "priorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "reverse",
+    "smiles": "CC[C@@H](C)O",
+    "unit": [
+      3
+    ],
+    "tags": [],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        5,
+        2,
+        4,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "Same absolute arrangement after ligand permutation",
+    "obtained": "R",
+    "priorities": [
+      [
+        5,
+        2,
+        4,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true,
+      "equivalentSmiles": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        5,
+        2,
+        4,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "explicit-h",
+    "smiles": "C[C@](CC)(O)[H]",
+    "unit": [
+      2
+    ],
+    "tags": [],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "Hydrogen written as a separate atom; even permutation of SMILES neighbors",
+    "obtained": "R",
+    "priorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true,
+      "equivalentSmiles": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "enantiomer",
+    "smiles": "C[C@@H](CC)O",
+    "unit": [
+      2
+    ],
+    "tags": [],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "Opposite tetrahedral arrangement",
+    "obtained": "S",
+    "priorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        5,
+        3,
+        1,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "th-third",
+    "smiles": "CC[C@H](CCC)O",
+    "unit": [
+      3
+    ],
+    "tags": [],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        7,
+        4,
+        2,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "Propyl and ethyl tie at CH2; C > H in sphere III",
+    "obtained": "R",
+    "priorities": [
+      [
+        7,
+        4,
+        2,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.1.2.1.1",
+    "depth": 3,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        7,
+        4,
+        2,
+        null
+      ]
+    ],
+    "deepOccurrences": 17,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "th-fourth",
+    "smiles": "CCC[C@H](CCCC)O",
+    "unit": [
+      4
+    ],
+    "tags": [],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        9,
+        5,
+        3,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 4,
+    "witness": "Butyl outranks propyl at sphere IV",
+    "obtained": "R",
+    "priorities": [
+      [
+        9,
+        5,
+        3,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.1.2.1.1",
+    "depth": 4,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        9,
+        5,
+        3,
+        null
+      ]
+    ],
+    "deepOccurrences": 23,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "hierarchy",
+    "smiles": "F[C@H](C(OC)C)C(O)CC",
+    "unit": [
+      2
+    ],
+    "tags": [
+      "deep-branching"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        1,
+        3,
+        7,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "O,C,H tie; the O branch sees C versus H before comparing the carbon branches",
+    "obtained": "S",
+    "priorities": [
+      [
+        1,
+        3,
+        7,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.1.2.1.1",
+    "depth": 3,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        3,
+        7,
+        null
+      ]
+    ],
+    "deepOccurrences": 22,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "breadth",
+    "smiles": "F[C@H](C(OC)C)C(O)N",
+    "unit": [
+      2
+    ],
+    "tags": [
+      "deep-branching"
+    ],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        1,
+        7,
+        3,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "O,N,H outranks O,C,H before looking past oxygen",
+    "obtained": "R",
+    "priorities": [
+      [
+        1,
+        7,
+        3,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        7,
+        3,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "vinyl",
+    "smiles": "C=C[C@H](CC)O",
+    "unit": [
+      3
+    ],
+    "tags": [
+      "multiple-bond-duplication"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        6,
+        2,
+        4,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "C,(C),H outranks C,H,H",
+    "obtained": "S",
+    "priorities": [
+      [
+        6,
+        2,
+        4,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4.2; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        6,
+        2,
+        4,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "carbonyl",
+    "smiles": "O=C[C@H](CO)F",
+    "unit": [
+      3
+    ],
+    "tags": [
+      "multiple-bond-duplication"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        6,
+        2,
+        4,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "O,(O),H outranks O,H,H",
+    "obtained": "S",
+    "priorities": [
+      [
+        6,
+        2,
+        4,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4.2; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        6,
+        2,
+        4,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "cycle",
+    "smiles": "O[C@H](C1CC1)C(C)C",
+    "unit": [
+      2
+    ],
+    "tags": [
+      "cyclic-ligand"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        1,
+        3,
+        6,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "Ring CH2 paths continue to C whereas terminal methyls continue only to H",
+    "obtained": "S",
+    "priorities": [
+      [
+        1,
+        3,
+        6,
+        null
+      ]
+    ],
+    "proof": null,
+    "depth": null,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [
+      "No complete pedagogical comparison"
+    ],
+    "pedagogicalPriorities": null,
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-incomplete"
+  },
+  {
+    "id": "aryl",
+    "smiles": "F[C@H](c1ccccc1)C",
+    "unit": [
+      2
+    ],
+    "tags": [
+      "cyclic-ligand"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        1,
+        3,
+        9,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "Aryl carbon has carbon successors; methyl has only H",
+    "obtained": "S",
+    "priorities": [
+      [
+        1,
+        3,
+        9,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4.2; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        3,
+        9,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "kekule",
+    "smiles": "F[C@H](C1=CC=CC=C1)C",
+    "unit": [
+      2
+    ],
+    "tags": [
+      "cyclic-ligand"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        1,
+        3,
+        9,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 2,
+    "witness": "Equivalent Kekulé form",
+    "obtained": "S",
+    "priorities": [
+      [
+        1,
+        3,
+        9,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4.2; P-92.1.2.1.1",
+    "depth": 2,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true,
+      "equivalentSmiles": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        3,
+        9,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "ez-one",
+    "smiles": "C/C=C/C",
+    "unit": [
+      2,
+      3
+    ],
+    "tags": [],
+    "expected": "E",
+    "expectedPriorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 1,
+    "witness": "C > H at each end",
+    "obtained": "E",
+    "priorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.4.1; P-93.4.2.1.1",
+    "depth": 1,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "endpointDepths": [
+      1,
+      1
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "ez-opposite",
+    "smiles": "C/C=C\\C",
+    "unit": [
+      2,
+      3
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 1,
+    "witness": "One directional bond reversed",
+    "obtained": "Z",
+    "priorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.4.1; P-93.4.2.1.1",
+    "depth": 1,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        null
+      ]
+    ],
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "endpointDepths": [
+      1,
+      1
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "ez-deep",
+    "smiles": "CC/C(CCC)=C/C",
+    "unit": [
+      3,
+      7
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        4,
+        2
+      ],
+      [
+        8,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "Propyl > ethyl at C versus H in sphere III; methyl > H at the other end",
+    "obtained": "Z",
+    "priorities": [
+      [
+        4,
+        2
+      ],
+      [
+        8,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.4.1; P-93.4.2.1.1",
+    "depth": 3,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        4,
+        2
+      ],
+      [
+        8,
+        null
+      ]
+    ],
+    "deepOccurrences": 17,
+    "equivalence": false,
+    "endpointDepths": [
+      3,
+      1
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "ez-reverse",
+    "smiles": "C/C=C(CCC)/CC",
+    "unit": [
+      2,
+      3
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        7
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "Reverse traversal of the same alkene",
+    "obtained": "Z",
+    "priorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        7
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.4.1; P-93.4.2.1.1",
+    "depth": 3,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true,
+      "equivalentSmiles": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        null
+      ],
+      [
+        4,
+        7
+      ]
+    ],
+    "deepOccurrences": 17,
+    "equivalence": false,
+    "endpointDepths": [
+      1,
+      3
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "ez-fourth",
+    "smiles": "CCC/C(CCCC)=C/C",
+    "unit": [
+      4,
+      9
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        5,
+        3
+      ],
+      [
+        10,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 4,
+    "witness": "Butyl > propyl at sphere IV",
+    "obtained": "Z",
+    "priorities": [
+      [
+        5,
+        3
+      ],
+      [
+        10,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.4.1; P-93.4.2.1.1",
+    "depth": 4,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        5,
+        3
+      ],
+      [
+        10,
+        null
+      ]
+    ],
+    "deepOccurrences": 23,
+    "equivalence": false,
+    "endpointDepths": [
+      4,
+      1
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "equivalent",
+    "smiles": "CC=C(C)C",
+    "unit": [
+      2,
+      3
+    ],
+    "tags": [
+      "rooted-equivalence"
+    ],
+    "expected": "nonstereogenic",
+    "expectedPriorities": null,
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": null,
+    "expectedDepth": null,
+    "witness": "Two identical rooted methyl graphs at the same endpoint",
+    "obtained": "nonstereogenic",
+    "priorities": null,
+    "proof": null,
+    "depth": null,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": null,
+    "deepOccurrences": 0,
+    "equivalence": true,
+    "endpointDepths": [
+      1,
+      null
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "isotope",
+    "smiles": "[2H][C@H](C)F",
+    "unit": [
+      1
+    ],
+    "tags": [
+      "isotope"
+    ],
+    "expected": "R",
+    "expectedPriorities": [
+      [
+        3,
+        2,
+        "2H@1",
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "2",
+    "expectedDepth": null,
+    "witness": "D > H by mass after constitutional comparison",
+    "obtained": null,
+    "priorities": null,
+    "proof": null,
+    "depth": null,
+    "invariance": null,
+    "limitations": [
+      "La estructura contiene isótopos explícitos que el editor todavía no admite. No se importó para evitar alterar su identidad química."
+    ],
+    "status": "import-error"
+  },
+  {
+    "id": "ez-long-tie",
+    "smiles": "CCCCCCCCCCC/C(CCCCCCCCCCCC)=C/C",
+    "unit": [
+      12,
+      25
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        13,
+        11
+      ],
+      [
+        26,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 12,
+    "witness": "Linear C11 and C12 paths tie through sphere XI; carbon replaces hydrogen at sphere XII.",
+    "obtained": null,
+    "priorities": null,
+    "proof": null,
+    "depth": null,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [
+      "No complete pedagogical comparison",
+      "No resolved ligand order"
+    ],
+    "pedagogicalPriorities": null,
+    "deepOccurrences": 0,
+    "equivalence": false,
+    "endpointDepths": [
+      null,
+      1
+    ],
+    "status": "unresolved"
+  },
+  {
+    "id": "ez-both-deep",
+    "smiles": "CC/C(CCC)=C(CC)/CCC",
+    "unit": [
+      3,
+      7
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        4,
+        2
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "At both ends, propyl and ethyl tie at C and at C,H,H. Carbon outranks H at sphere III.",
+    "obtained": "Z",
+    "priorities": [
+      [
+        4,
+        2
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.4.1; P-93.4.2.1.1",
+    "depth": 3,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        4,
+        2
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    "deepOccurrences": 34,
+    "equivalence": false,
+    "endpointDepths": [
+      3,
+      3
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "ez-fifth",
+    "smiles": "CCCC/C(CCCCC)=C/C",
+    "unit": [
+      5,
+      11
+    ],
+    "tags": [],
+    "expected": "Z",
+    "expectedPriorities": [
+      [
+        6,
+        4
+      ],
+      [
+        12,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 5,
+    "witness": "Pentyl continues to carbon where the butyl chain ends in hydrogen at sphere V.",
+    "obtained": "Z",
+    "priorities": [
+      [
+        6,
+        4
+      ],
+      [
+        12,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.4.1; P-93.4.2.1.1",
+    "depth": 5,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        6,
+        4
+      ],
+      [
+        12,
+        null
+      ]
+    ],
+    "deepOccurrences": 29,
+    "equivalence": false,
+    "endpointDepths": [
+      5,
+      1
+    ],
+    "status": "correct-sufficient"
+  },
+  {
+    "id": "th-distal-carbonyl",
+    "smiles": "F[C@H](CC=O)CCO",
+    "unit": [
+      2
+    ],
+    "tags": [
+      "multiple-bond-duplication"
+    ],
+    "expected": "S",
+    "expectedPriorities": [
+      [
+        1,
+        3,
+        6,
+        null
+      ]
+    ],
+    "oracle": "RDKit 2025.09.6",
+    "requiredRule": "1a",
+    "expectedDepth": 3,
+    "witness": "O,(O),H versus O,H,H in sphere III. The carbonyl duplicate provides the decisive oxygen.",
+    "obtained": "S",
+    "priorities": [
+      [
+        1,
+        3,
+        6,
+        null
+      ]
+    ],
+    "proof": "P-92.2.1; P-92.1.4; P-92.1.5; P-92.1.6; P-92.1.4.2; P-92.1.2.1.1",
+    "depth": 3,
+    "invariance": {
+      "insertion-and-ids": true,
+      "reflected-layout": true
+    },
+    "limitations": [],
+    "pedagogicalPriorities": [
+      [
+        1,
+        3,
+        6,
+        null
+      ]
+    ],
+    "deepOccurrences": 16,
+    "equivalence": false,
+    "status": "correct-sufficient"
+  }
+]

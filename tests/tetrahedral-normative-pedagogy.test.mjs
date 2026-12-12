@@ -98,7 +98,14 @@ test("identical groups and the legacy profile do not receive a 2013 decision", (
 });
 
 test("a stereogenic center with an unresolved comparison has no normative CIP ranking",()=>{
-  const structure=graph("CCC(O)CCCl"),steps=[];
+  const resolvedSteps=[];
+  addTetrahedralStereoEvidence({steps:resolvedSteps,graph:graph("CCC(O)CCCl"),language:"en",profile,source:"local"});
+  const resolved=stereoStep(resolvedSteps);
+  assert.equal(resolved.tetrahedralDecisions[0].result,"unspecified");
+  assert.match(resolved.tetrahedralDecisions[0].why.en,/sphere 3.*Cl outranks H/);
+  checkTargets(resolved,graph("CCC(O)CCCl"),3,[4,5,2]);
+
+  const structure=graph("OC(C1CC1)C(C)C"),steps=[];
   addTetrahedralStereoEvidence({steps,graph:structure,language:"en",profile,source:"local"});
   const step=stereoStep(steps);
   assert.match(step.explanation,/stereogenic.*unspecified.*does not establish a complete CIP priority explanation/);

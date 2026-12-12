@@ -1,0 +1,26 @@
+id/unit	before	after	depthBefore	depthAfter	requiredRules	deepOccurrences
+halogens/2	correct-sufficient	correct-sufficient	1	1	1a	0
+alcohol/2	correct-sufficient	correct-sufficient	2	2	1a	0
+reverse/3	correct-sufficient	correct-sufficient	2	2	1a	0
+explicit-h/2	correct-sufficient	correct-sufficient	2	2	1a	0
+enantiomer/2	correct-sufficient	correct-sufficient	2	2	1a	0
+th-third/3	correct-incomplete	correct-sufficient		3	1a	17
+th-fourth/4	correct-incomplete	correct-sufficient		4	1a	23
+hierarchy/2	correct-incomplete	correct-sufficient		3	1a	22
+breadth/2	correct-incomplete	correct-sufficient	2	2	1a	0
+vinyl/3	correct-sufficient	correct-sufficient	2	2	1a	0
+carbonyl/3	correct-sufficient	correct-sufficient	2	2	1a	0
+cycle/2	correct-incomplete	correct-incomplete			1a	0
+aryl/2	correct-sufficient	correct-sufficient	2	2	1a	0
+kekule/2	correct-sufficient	correct-sufficient	2	2	1a	0
+ez-one/2-3	correct-sufficient	correct-sufficient	1	1	1a	0
+ez-opposite/2-3	correct-sufficient	correct-sufficient	1	1	1a	0
+ez-deep/3-7	correct-incomplete	correct-sufficient		3	1a	17
+ez-reverse/2-3	correct-incomplete	correct-sufficient		3	1a	17
+ez-fourth/4-9	correct-incomplete	correct-sufficient		4	1a	23
+equivalent/2-3	correct-sufficient	correct-sufficient				0
+isotope/1	import-error	import-error			2	0
+ez-long-tie/12-25	unresolved	unresolved			1a	0
+ez-both-deep/3-7	added	correct-sufficient		3	1a	34
+ez-fifth/5-11	added	correct-sufficient		5	1a	29
+th-distal-carbonyl/2	added	correct-sufficient		3	1a	16

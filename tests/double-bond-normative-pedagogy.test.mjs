@@ -98,11 +98,14 @@ test("the editor's reference pair and the normative hydrogen pair are distinguis
 
 test("more distant ligands, cumulenes, rings, aromatic bonds and carbonyls have no unearned decision",()=>{
   const deep=graph("CC/C(CCC)=C/C"),[unit]=units(deep);
-  assert.equal(unit.state,"limited");
-  assert.ok(unit.ends.some(end=>!end.equivalent && !end.comparison));
-  const limited=stereo(local(deep).steps);
-  assert.match(limited.explanation,/first two CIP spheres/);
-  assert.equal(limited.decisionIds,undefined);
+  assert.equal(unit.state,"specified");
+  assert.equal(unit.configuration,"Z");
+  assert.deepEqual(unit.ends.map(end=>end.comparison.sphere),[3,1]);
+  for(const language of ["en","es"]) {
+    const model=local(deep,language);
+    assert.ok(stereo(model.steps).decisionIds.includes(model.decisions[0].id));
+    assert.match(model.decisions[0].why[language], /\[C, H, H\].*\[H, H, H\]/);
+  }
   for(const smiles of ["CC=C=CC","C1=CCCCC1","c1ccccc1","CC(=O)C"])assert.deepEqual(units(graph(smiles)),[],smiles);
   const steps=[];
   assert.deepEqual(addDoubleBondEvidence({steps,graph:graph("C/C=C/C"),language:"en",source:"local",profile:"iupac-1979-legacy"}),[]);

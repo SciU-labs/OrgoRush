@@ -211,7 +211,7 @@ export function compareGeometricNumbering(graph: GeneratedMolecule, path: number
   const pathBonds = path.slice(1).flatMap((b,i) => {
     const a = path[i]!;
     return graph.bonds.some(([x,y,order])=>order===2 && (x===a&&y===b || y===a&&x===b))
-      ? [inspectDoubleBondUnit(graph,a,b)] : [];
+      ? [inspectDoubleBondUnit(graph,a,b,false)] : [];
   });
   if (pathBonds.some(unit=>unit?.state!=="specified" && unit?.state!=="nonstereogenic")) return;
   const first = selected.findIndex((item,i)=>item.configuration!==alternative[i]?.configuration);
