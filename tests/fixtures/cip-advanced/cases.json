@@ -1,0 +1,414 @@
+[
+  {
+    "id": "halogens",
+    "smiles": "F[C@H](Cl)Br",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        4,
+        3,
+        1,
+        0
+      ]
+    ],
+    "depth": 1,
+    "witness": "Br > Cl > F > H",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "alcohol",
+    "smiles": "C[C@H](CC)O",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        5,
+        3,
+        1,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "O first; CH2(C,H,H) > CH3(H,H,H)",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "reverse",
+    "smiles": "CC[C@@H](C)O",
+    "unit": [
+      3
+    ],
+    "priorities": [
+      [
+        5,
+        2,
+        4,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "Same absolute arrangement after ligand permutation",
+    "rule": "1a",
+    "gate": true,
+    "equivalentTo": "alcohol"
+  },
+  {
+    "id": "explicit-h",
+    "smiles": "C[C@](CC)(O)[H]",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        5,
+        3,
+        1,
+        6
+      ]
+    ],
+    "depth": 2,
+    "witness": "Hydrogen written as a separate atom; even permutation of SMILES neighbors",
+    "rule": "1a",
+    "gate": true,
+    "equivalentTo": "alcohol"
+  },
+  {
+    "id": "enantiomer",
+    "smiles": "C[C@@H](CC)O",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        5,
+        3,
+        1,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "Opposite tetrahedral arrangement",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "th-third",
+    "smiles": "CC[C@H](CCC)O",
+    "unit": [
+      3
+    ],
+    "priorities": [
+      [
+        7,
+        4,
+        2,
+        0
+      ]
+    ],
+    "depth": 3,
+    "witness": "Propyl and ethyl tie at CH2; C > H in sphere III",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "th-fourth",
+    "smiles": "CCC[C@H](CCCC)O",
+    "unit": [
+      4
+    ],
+    "priorities": [
+      [
+        9,
+        5,
+        3,
+        0
+      ]
+    ],
+    "depth": 4,
+    "witness": "Butyl outranks propyl at sphere IV",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "hierarchy",
+    "smiles": "F[C@H](C(OC)C)C(O)CC",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        1,
+        3,
+        7,
+        0
+      ]
+    ],
+    "depth": 3,
+    "witness": "O,C,H tie; the O branch sees C versus H before comparing the carbon branches",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "breadth",
+    "smiles": "F[C@H](C(OC)C)C(O)N",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        1,
+        7,
+        3,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "O,N,H outranks O,C,H before looking past oxygen",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "vinyl",
+    "smiles": "C=C[C@H](CC)O",
+    "unit": [
+      3
+    ],
+    "priorities": [
+      [
+        6,
+        2,
+        4,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "C,(C),H outranks C,H,H",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "carbonyl",
+    "smiles": "O=C[C@H](CO)F",
+    "unit": [
+      3
+    ],
+    "priorities": [
+      [
+        6,
+        2,
+        4,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "O,(O),H outranks O,H,H",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "cycle",
+    "smiles": "O[C@H](C1CC1)C(C)C",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        1,
+        3,
+        6,
+        0
+      ]
+    ],
+    "depth": 3,
+    "witness": "Ring CH2 paths continue to C whereas terminal methyls continue only to H",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "aryl",
+    "smiles": "F[C@H](c1ccccc1)C",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        1,
+        3,
+        9,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "Aryl carbon has carbon successors; methyl has only H",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "kekule",
+    "smiles": "F[C@H](C1=CC=CC=C1)C",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        1,
+        3,
+        9,
+        0
+      ]
+    ],
+    "depth": 2,
+    "witness": "Equivalent Kekulé form",
+    "rule": "1a",
+    "gate": false,
+    "equivalentTo": "aryl"
+  },
+  {
+    "id": "ez-one",
+    "smiles": "C/C=C/C",
+    "unit": [
+      2,
+      3
+    ],
+    "priorities": [
+      [
+        1,
+        0
+      ],
+      [
+        4,
+        0
+      ]
+    ],
+    "depth": 1,
+    "witness": "C > H at each end",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "ez-opposite",
+    "smiles": "C/C=C\\C",
+    "unit": [
+      2,
+      3
+    ],
+    "priorities": [
+      [
+        1,
+        0
+      ],
+      [
+        4,
+        0
+      ]
+    ],
+    "depth": 1,
+    "witness": "One directional bond reversed",
+    "rule": "1a",
+    "gate": true
+  },
+  {
+    "id": "ez-deep",
+    "smiles": "CC/C(CCC)=C/C",
+    "unit": [
+      3,
+      7
+    ],
+    "priorities": [
+      [
+        4,
+        2
+      ],
+      [
+        8,
+        0
+      ]
+    ],
+    "depth": 3,
+    "witness": "Propyl > ethyl at C versus H in sphere III; methyl > H at the other end",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "ez-reverse",
+    "smiles": "C/C=C(CCC)/CC",
+    "unit": [
+      2,
+      3
+    ],
+    "priorities": [
+      [
+        1,
+        0
+      ],
+      [
+        4,
+        7
+      ]
+    ],
+    "depth": 3,
+    "witness": "Reverse traversal of the same alkene",
+    "rule": "1a",
+    "gate": false,
+    "equivalentTo": "ez-deep"
+  },
+  {
+    "id": "ez-fourth",
+    "smiles": "CCC/C(CCCC)=C/C",
+    "unit": [
+      4,
+      9
+    ],
+    "priorities": [
+      [
+        5,
+        3
+      ],
+      [
+        10,
+        0
+      ]
+    ],
+    "depth": 4,
+    "witness": "Butyl > propyl at sphere IV",
+    "rule": "1a",
+    "gate": false
+  },
+  {
+    "id": "equivalent",
+    "smiles": "CC=C(C)C",
+    "unit": [
+      2,
+      3
+    ],
+    "priorities": null,
+    "depth": null,
+    "witness": "Two identical rooted methyl graphs at the same endpoint",
+    "rule": null,
+    "gate": true
+  },
+  {
+    "id": "isotope",
+    "smiles": "[2H][C@H](C)F",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        4,
+        3,
+        1,
+        0
+      ]
+    ],
+    "depth": null,
+    "witness": "D > H by mass after constitutional comparison",
+    "rule": "2",
+    "gate": false
+  }
+]
