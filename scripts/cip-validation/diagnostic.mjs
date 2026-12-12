@@ -32,6 +32,7 @@ export function observeUnit(graph, unit) {
         const high = end.comparison.higher;
         return [end.ligands[high].atomId, end.ligands[1-high].atomId];
       }) : null,
+      deepOccurrences:evidence?.ends.reduce((sum,end)=>sum+(end.comparison?.deep?.occurrences ?? 0),0) ?? 0,
       proof: decision?.rule ?? null, equivalence: !!equivalent,
       depth: decision ? Math.max(...evidence.ends.map(end => end.comparison.sphere)) : null,
       endpointDepths: evidence?.ends.map(end => end.comparison?.sphere ?? null) ?? null};
@@ -42,9 +43,10 @@ export function observeUnit(graph, unit) {
   const explained = evidence && tetrahedralDecision({graph, evidence, configuration: obtained ?? undefined,
     center: {label:{en:"center", es:"centro"}}, ligandLabel:label});
   const depths = explained?.priorities.slice(0,-1).map((p,i) =>
-    p.sphereAtomicNumbers[0] === explained.priorities[i+1].sphereAtomicNumbers[0] ? 2 : 1);
+    explained.deepComparisons.get(i)?.depth ?? (p.sphereAtomicNumbers[0] === explained.priorities[i+1].sphereAtomicNumbers[0] ? 2 : 1));
   return {obtained, priorities:evidence ? [evidence.priorities.map(p => p.atomId)] : null,
     pedagogicalPriorities: explained ? [explained.priorities.map(p => p.atomId)] : null,
+    deepOccurrences:explained ? [...explained.deepComparisons.values()].reduce((sum,p)=>sum+p.occurrences,0) : 0,
     proof:explained?.decision.rule ?? null, depth:depths ? Math.max(...depths) : null, equivalence:false};
 }
 

@@ -472,5 +472,73 @@
     "rule": "1a",
     "gate": false,
     "tags": []
+  },
+  {
+    "id": "ez-both-deep",
+    "smiles": "CC/C(CCC)=C(CC)/CCC",
+    "unit": [
+      3,
+      7
+    ],
+    "priorities": [
+      [
+        4,
+        2
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    "depth": 3,
+    "witness": "At both ends, propyl and ethyl tie at C and at C,H,H. Carbon outranks H at sphere III.",
+    "rule": "1a",
+    "gate": true,
+    "tags": []
+  },
+  {
+    "id": "ez-fifth",
+    "smiles": "CCCC/C(CCCCC)=C/C",
+    "unit": [
+      5,
+      11
+    ],
+    "priorities": [
+      [
+        6,
+        4
+      ],
+      [
+        12,
+        0
+      ]
+    ],
+    "depth": 5,
+    "witness": "Pentyl continues to carbon where the butyl chain ends in hydrogen at sphere V.",
+    "rule": "1a",
+    "gate": true,
+    "tags": []
+  },
+  {
+    "id": "th-distal-carbonyl",
+    "smiles": "F[C@H](CC=O)CCO",
+    "unit": [
+      2
+    ],
+    "priorities": [
+      [
+        1,
+        3,
+        6,
+        0
+      ]
+    ],
+    "depth": 3,
+    "witness": "O,(O),H versus O,H,H in sphere III. The carbonyl duplicate provides the decisive oxygen.",
+    "rule": "1a",
+    "gate": true,
+    "tags": [
+      "multiple-bond-duplication"
+    ]
   }
 ]
