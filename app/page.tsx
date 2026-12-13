@@ -2862,7 +2862,8 @@ export function verifyCurrentMethylideneModel(molecule: Molecule, analysis: Pick
  * order against the molecular graph. This proves constitutional identity;
  * stereochemical descriptors remain separately gated by the stereo inspector. */
 export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, analysis: Pick<Analysis,
-  "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">): boolean {
+  "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">,
+  expectedStereo: readonly { atomIds: readonly [number, number]; configuration: "E" | "Z" }[] = []): boolean {
   try {
     const skeleton = carbonSkeleton(molecule);
     const candidates = analysis.substituents.filter(item => item.attachment && item.unsupported);
@@ -2911,7 +2912,7 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
     const forced = new Map<number, number>();
     analysis.mainChain.forEach((id, index) => forced.set(index, id));
     substituentPath.forEach((id, index) => forced.set(analysis.mainChain.length + index, id));
-    if (skeleton.atoms.length !== expectedAtoms.length
+    if (molecule.atoms.length !== skeleton.atoms.length || skeleton.atoms.length !== expectedAtoms.length
       || !legacyGraphsIdentical({ atoms: expectedAtoms, bonds: expectedBonds }, skeleton, forced)) return false;
 
     // Rebuild the verified correspondence while carrying absolute R/S and
@@ -2931,14 +2932,22 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
       }),
     };
     const sourceParity = new Map(molecule.atoms.map(atom => [atom.id, atom.tetrahedralParity ?? null]));
+    // A constitution alone cannot independently reconstruct absolute R/S.
+    if (molecule.atoms.some(atom => atom.tetrahedralParity)) return false;
     if (reconstructedIds.some((id, index) => (reconstructed.atoms[index]!.tetrahedralParity ?? null) !== sourceParity.get(id))) return false;
     for (const [a, b, order] of expectedBonds.filter(([, , bondOrder]) => bondOrder === 2)) {
       const left = reconstructedIds[a]!, right = reconstructedIds[b]!;
       const originalStereo = inspectDoubleBondStereochemistry(molecule, left, right);
       const reconstructedStereo = inspectDoubleBondStereochemistry(reconstructed, left, right);
+      const sourceBond = molecule.bonds.find(([x, y]) => x === left && y === right || x === right && y === left);
+      const expected = expectedStereo.filter(item => item.atomIds.includes(left) && item.atomIds.includes(right));
+      if (expected.length > 1 || (sourceBond?.[3] && expected.length !== 1)
+        || (expected.length === 1 && (!sourceBond?.[3] || expected[0]!.configuration !== originalStereo.configuration))) return false;
       if (originalStereo.stereogenic !== reconstructedStereo.stereogenic
         || originalStereo.configuration !== reconstructedStereo.configuration) return false;
     }
+    if (expectedStereo.some(item => !expectedBonds.some(([a, b, order]) => order === 2
+      && item.atomIds.includes(reconstructedIds[a]!) && item.atomIds.includes(reconstructedIds[b]!)))) return false;
     return true;
   } catch { return false; }
 }

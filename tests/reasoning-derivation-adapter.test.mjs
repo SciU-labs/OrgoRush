@@ -811,12 +811,18 @@ test("linear multiple-bond attachment evidence preserves its own order without a
     assert.ok(stereo.configuration === "E" || stereo.configuration === "Z",
       `${smiles}: specified E/Z configuration survives reconstruction`);
     assert.equal(substituent.unsupported, true);
-    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis), true, smiles);
+    const expectedStereo = [{ atomIds: attachmentAlkene, configuration: stereo.configuration }];
+    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis, expectedStereo), true, smiles);
+    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis), false,
+      `${smiles}: configured stereo requires independent evidence`);
+    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis,
+      [{ atomIds: attachmentAlkene, configuration: stereo.configuration === "Z" ? "E" : "Z" }]), false,
+      `${smiles}: the opposite E/Z descriptor is rejected`);
     assert.equal(page.localNamerCannotSafelyName(molecule, analysis), true);
 
     const incorrect = structuredClone(analysis);
     incorrect.substituents.find(item => item.name === prefix).attachment.order = 1;
-    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, incorrect), false,
+    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, incorrect, expectedStereo), false,
       `${smiles}: a reconstruction with the wrong boundary bond order is rejected`);
   }
 });
