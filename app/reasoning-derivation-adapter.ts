@@ -2344,8 +2344,11 @@ function studentStructuralExplanation(component: StructuralComponent, language: 
         const inside = region.has(a) ? a : b, outside = region.has(a) ? b : a;
         const left = graph.atoms.find(atom => atom.id === inside)?.element ?? "C";
         const right = graph.atoms.find(atom => atom.id === outside)?.element ?? "C";
-        return `${left}–${right}`;
-      }))] : [];
+        const bond = graph.bonds.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
+        if (!bond) return null;
+        const symbol = bond[2] === 2 ? "=" : bond[2] === 3 ? "≡" : "–";
+        return `${left}${symbol}${right}`;
+      }).filter((connection): connection is string => connection !== null))] : [];
       explanation = en
         ? `This ${childName?.toLowerCase() ?? "branch"} attaches to the carbon chain${connections.length ? ` through ${connections.join(" and ")}` : ""}.`
         : `Esta ${childName?.toLowerCase() ?? "rama"} se une a la cadena de carbonos${connections.length ? ` mediante ${connections.join(" y ")}` : ""}.`;

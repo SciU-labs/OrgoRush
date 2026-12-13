@@ -477,3 +477,20 @@ test("steroid ring system stays intact, with explicit stereo and no artificial p
   assert.equal(model.components.filter(c => c.kind === "stereo").length, molecule.atoms.filter(a => a.tetrahedralParity).length);
   assert.equal(model.status, "PARTIAL");
 });
+
+test("connected fragment descriptions use the graph boundary bond order bilingually", () => {
+  for (const [smiles, expected] of [["CCCC(=C)CC", "C=C"], ["CCCCCC(=N)CCC", "N=C"], ["CCCCCC#N", "N≡C"]]) {
+    const molecule = graph(smiles);
+    const derivation = deriveStructuralComponents(molecule, "unverified");
+    assert.equal(derivation.status, "PARTIAL");
+    for (const language of ["es", "en"]) {
+      const step = buildStructuralPriorityReasoning({ derivation, graph: molecule, language }).steps
+        .find(item => item.componentKind === "connected fragment");
+      assert.ok(step, `${smiles} ${language}`);
+      assert.ok(step.explanation.includes(expected), `${smiles} ${language}: ${step.explanation}`);
+      const target = step.fragmentTargets[reasoningFragmentId(step.number, step.fragments)];
+      assert.deepEqual(sorted(target.atomIds), sorted(step.fragments.atomIds));
+      assert.deepEqual(target.bondIds, step.fragments.bondIds);
+    }
+  }
+});
