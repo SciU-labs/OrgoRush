@@ -825,6 +825,20 @@ test("linear multiple-bond attachment evidence supports verified local names", (
       assert.equal(analysis.name, "(4Z)-4-etilidenononano");
       assert.equal(translateSpanishIupacForDisplay(analysis.name), "(4Z)-4-ethylidenenonane");
     }
+    for (const language of ["es", "en"]) {
+      const displayedName = language === "es" ? analysis.name : translateSpanishIupacForDisplay(analysis.name);
+      const reasoning = page.buildActiveIupacReasoning({ molecule, analyses: { current: analysis, legacy: analysis },
+        convention: "current", language, displayedName, generatedNames: [displayedName], canHighlight: true });
+      const step = reasoning.steps.find(item => item.nameRole === "substituent");
+      assert.ok(step?.explanation.includes("C=C"), `${smiles} ${language}: attachment explanation`);
+      const fragment = reasoning.fragments[step.number];
+      const choices = [fragment, ...(fragment?.additionalFragments ?? [])].filter(Boolean);
+      const selected = choices.find(item => item.semanticId?.startsWith("substituent:multiple-attachment:"));
+      assert.ok(selected, `${smiles} ${language}: substituent control`);
+      assert.deepEqual(new Set(selected.atomIds), new Set([...substituent.atomIds, substituent.attachment.parentAtomId]));
+      assert.ok(selected.bondIds.some(([a, b]) => [a, b].includes(substituent.attachment.parentAtomId)
+        && [a, b].includes(substituent.attachment.rootAtomId)));
+    }
 
     const incorrect = structuredClone(analysis);
     incorrect.substituents.find(item => item.name === prefix).attachment.order = 1;

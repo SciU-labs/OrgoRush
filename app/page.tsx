@@ -7458,6 +7458,36 @@ export function buildActiveIupacReasoning(input: {
     analysis, molecule, convention, language, displayedName, generatedNames, canHighlight, steps,
     verifiedUnlocantedAlkene: input.verifiedUnlocantedAlkene,
   });
+  const linearName = convention === "current" ? linearMultipleAttachmentName(molecule, analysis) : undefined;
+  if (linearName && analysis.name === linearName
+    && displayedName === (language === "en" ? translateSpanishIupacForDisplay(linearName) : linearName)) {
+    const substituent = analysis.substituents[0]!;
+    const attachment = substituent.attachment!;
+    const step = steps.find(item => item.nameRole === "substituent");
+    const term = language === "en" ? translateSpanishIupacForDisplay(substituent.name) : substituent.name;
+    const position = displayedName.indexOf(`${substituent.locant}-${term}`);
+    const explanation = language === "en"
+      ? `The ${substituent.atomIds.length}-carbon ${term} group is attached to C${substituent.locant} by a C=C double bond.`
+      : `El grupo ${term} de ${substituent.atomIds.length} carbonos se une a C${substituent.locant} mediante un enlace doble C=C.`;
+    if (step && position >= 0) {
+      step.explanation += ` ${explanation}`;
+      if (canHighlight) {
+        const group = new Set(substituent.atomIds);
+        const bonds = molecule.bonds.filter(([a, b]) => group.has(a) && group.has(b)
+          || a === attachment.parentAtomId && b === attachment.rootAtomId
+          || b === attachment.parentAtomId && a === attachment.rootAtomId)
+          .map(([a, b]) => [a, b] as [number, number]);
+        const item: ReasoningNameFragment = { text: term, start: position + String(substituent.locant).length + 1,
+          kind: "substituent", label: term, explanation, atomIds: [...substituent.atomIds, attachment.parentAtomId],
+          bondIds: bonds, semanticId: `substituent:multiple-attachment:${substituent.locant}` };
+        const prior = fragments[step.number];
+        const existing = prior && [prior, ...(prior.additionalFragments ?? [])].find(fragment => fragment.text === term);
+        if (existing) Object.assign(existing, item);
+        else if (prior) (prior.additionalFragments ??= []).push(item);
+        else fragments[step.number] = item;
+      }
+    }
+  }
   if (canHighlight && convention === "current" && analysis.substituents.some(item => item.hydroxyAlkyl || item.aminoAlkyl || item.oxoAlkyl)
     && !localNamerCannotSafelyName(molecule, analysis)) {
     // The accepted branch proof must belong to the current whole-graph analysis,
