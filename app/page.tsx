@@ -639,6 +639,7 @@ type NamedSubstituent = {
   oxoAlkyl?: OxoalkylEvidence;
   aryl?: MonomethylPhenyl;
   unsaturatedBonds?: { locant: number; order: BondOrder; atomIds: [number, number] }[];
+  attachment?: { parentAtomId: number; rootAtomId: number; order: BondOrder };
 };
 
 type Analysis = {
@@ -2241,6 +2242,22 @@ function nameSubstituent(
     return { name: "metilideno", sortName: "metilideno", complex: false, atomIds: component };
   }
   const componentSet = new Set(component);
+  // Record the boundary independently from multiple bonds within the group.
+  // Until name reconstruction supports this class, keep it explicitly unsupported.
+  if (parent !== null && attachmentOrder > 1 && bondOrders && component.length > 1) {
+    const internalBonds = component.flatMap(id => (adjacency.get(id) ?? [])
+      .filter(other => componentSet.has(other) && id < other)
+      .map(other => bondOrders.get(bondKey(id, other)) ?? 1));
+    const linear = internalBonds.length === component.length - 1
+      && component.every(id => (adjacency.get(id) ?? []).filter(other => componentSet.has(other)).length <= 2)
+      && (adjacency.get(root) ?? []).filter(id => componentSet.has(id)).length === 1;
+    const prefix = alkaneRoots[component.length];
+    if (linear && prefix && internalBonds.every(order => order === 1)) {
+      const name = `${prefix}${attachmentOrder === 2 ? "ilideno" : "ilidino"}`;
+      return { name, sortName: name, complex: false, atomIds: component,
+        attachment: { parentAtomId: parent, rootAtomId: root, order: attachmentOrder }, unsupported: true };
+    }
+  }
   const internalEdges = component.reduce((count, id) => count
     + (adjacency.get(id) ?? []).filter(other => componentSet.has(other)).length, 0) / 2;
   // This routine names rooted trees. A ring needs a separate parent grammar;

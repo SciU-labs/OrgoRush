@@ -787,3 +787,24 @@ test('structural ring labels follow graph aromaticity rather than label text',()
     }
   }
 });
+
+test("linear multiple-bond attachment evidence preserves its own order without admitting an unverified name", () => {
+  for (const [smiles, prefix, count] of [
+    ["CCC/C(CCCCC)=C/C", "etilideno", 2],
+    ["CCCC/C(CCCCCC)=C/CC", "propilideno", 3],
+  ]) {
+    const molecule = imported(smiles);
+    const analysis = page.analyzeMolecule(molecule);
+    const substituent = analysis.substituents.find(item => item.name === prefix);
+    assert.ok(substituent, smiles);
+    assert.equal(substituent.atomIds.length, count);
+    assert.equal(substituent.attachment.order, 2);
+    assert.ok(analysis.mainChain.includes(substituent.attachment.parentAtomId));
+    assert.ok(substituent.atomIds.includes(substituent.attachment.rootAtomId));
+    assert.ok(molecule.bonds.some(([a, b, order]) => order === 2 &&
+      ((a === substituent.attachment.parentAtomId && b === substituent.attachment.rootAtomId) ||
+       (b === substituent.attachment.parentAtomId && a === substituent.attachment.rootAtomId))));
+    assert.equal(substituent.unsupported, true);
+    assert.equal(page.localNamerCannotSafelyName(molecule, analysis), true);
+  }
+});
