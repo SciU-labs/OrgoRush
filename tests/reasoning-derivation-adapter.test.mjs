@@ -805,6 +805,12 @@ test("linear multiple-bond attachment evidence preserves its own order without a
       ((a === substituent.attachment.parentAtomId && b === substituent.attachment.rootAtomId) ||
        (b === substituent.attachment.parentAtomId && a === substituent.attachment.rootAtomId))));
     assert.equal(substituent.unsupported, true);
+    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis), true, smiles);
     assert.equal(page.localNamerCannotSafelyName(molecule, analysis), true);
+
+    const incorrect = structuredClone(analysis);
+    incorrect.substituents.find(item => item.name === prefix).attachment.order = 1;
+    assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, incorrect), false,
+      `${smiles}: a reconstruction with the wrong boundary bond order is rejected`);
   }
 });

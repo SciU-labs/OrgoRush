@@ -2255,7 +2255,8 @@ function nameSubstituent(
     if (linear && prefix && internalBonds.every(order => order === 1)) {
       const name = `${prefix}${attachmentOrder === 2 ? "ilideno" : "ilidino"}`;
       return { name, sortName: name, complex: false, atomIds: component,
-        attachment: { parentAtomId: parent, rootAtomId: root, order: attachmentOrder }, unsupported: true };
+        attachment: { parentAtomId: parent, rootAtomId: root, order: attachmentOrder },
+        unsaturatedBonds: [], unsupported: true };
     }
   }
   const internalEdges = component.reduce((count, id) => count
@@ -2853,6 +2854,65 @@ export function verifyCurrentMethylideneModel(molecule: Molecule, analysis: Pick
     expected.bonds.push([s.locant - 1, n, 2]);
     forced.set(n, s.atomIds[0]);
     return legacyGraphsIdentical(expected, skeleton, forced);
+  } catch { return false; }
+}
+
+/** Reconstructs the bounded linear carbon skeleton from the parent and
+ * substituent evidence, then verifies atom correspondence and every bond
+ * order against the molecular graph. This proves constitutional identity;
+ * stereochemical descriptors remain separately gated by the stereo inspector. */
+export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, analysis: Pick<Analysis,
+  "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">): boolean {
+  try {
+    const skeleton = carbonSkeleton(molecule);
+    const candidates = analysis.substituents.filter(item => item.attachment && item.unsupported);
+    if (candidates.length !== 1 || analysis.mainChain.length < 2) return false;
+    const substituent = candidates[0]!;
+    const attachment = substituent.attachment!;
+    const parentIndex = analysis.mainChain.indexOf(attachment.parentAtomId);
+    if (parentIndex < 0 || substituent.atomIds.length < 2
+      || new Set(substituent.atomIds).size !== substituent.atomIds.length
+      || substituent.atomIds.includes(attachment.parentAtomId)
+      || !substituent.atomIds.includes(attachment.rootAtomId)
+      || ![2, 3].includes(attachment.order)) return false;
+
+    const group = new Set(substituent.atomIds);
+    const adjacency = new Map(substituent.atomIds.map(id => [id, [] as number[]]));
+    for (const [a, b, order = 1] of skeleton.bonds) {
+      if (group.has(a) && group.has(b)) {
+        if (order !== 1) return false;
+        adjacency.get(a)!.push(b);
+        adjacency.get(b)!.push(a);
+      }
+    }
+    if (substituent.atomIds.length - 1 !== [...adjacency.values()].reduce((n, ns) => n + ns.length, 0) / 2
+      || [...adjacency.values()].some(neighbors => neighbors.length > 2)
+      || adjacency.get(attachment.rootAtomId)!.length !== 1) return false;
+    const substituentPath = [attachment.rootAtomId];
+    let previous = -1, current = attachment.rootAtomId;
+    while (substituentPath.length < substituent.atomIds.length) {
+      const next = adjacency.get(current)!.find(id => id !== previous);
+      if (next === undefined || substituentPath.includes(next)) return false;
+      substituentPath.push(next);
+      previous = current;
+      current = next;
+    }
+    const expectedAtoms = [...analysis.mainChain, ...substituentPath].map((id, index) => ({ id: index, element: "C" }));
+    const expectedBonds: [number, number, number][] = [];
+    analysis.mainChain.slice(1).forEach((id, index) => {
+      const locant = index + 1;
+      const order = analysis.doubleBondLocants.includes(locant) ? 2
+        : analysis.tripleBondLocants.includes(locant) ? 3 : 1;
+      expectedBonds.push([index, index + 1, order]);
+    });
+    substituentPath.slice(1).forEach((_id, index) =>
+      expectedBonds.push([analysis.mainChain.length + index, analysis.mainChain.length + index + 1, 1]));
+    expectedBonds.push([parentIndex, analysis.mainChain.length, attachment.order]);
+    const forced = new Map<number, number>();
+    analysis.mainChain.forEach((id, index) => forced.set(index, id));
+    substituentPath.forEach((id, index) => forced.set(analysis.mainChain.length + index, id));
+    return skeleton.atoms.length === expectedAtoms.length
+      && legacyGraphsIdentical({ atoms: expectedAtoms, bonds: expectedBonds }, skeleton, forced);
   } catch { return false; }
 }
 
