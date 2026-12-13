@@ -2809,10 +2809,14 @@ function analyzeHydrocarbonMolecule(
   const substituentParts = formatSubstituentGroups(chosen.substituents, enabledAliases);
   const name = substituentParts.length ? `${substituentParts.join("-")}${chainName}` : chainName;
   const numberedAtoms = new Map(chosen.path.map((atomId, index) => [atomId, index + 1]));
+  const reconstructedName = incompleteAttachment ? linearMultipleAttachmentName(molecule, {
+    mainChain: chosen.path, substituents: chosen.substituents,
+    doubleBondLocants: chosen.doubleBondLocants, tripleBondLocants: chosen.tripleBondLocants,
+  }) : undefined;
 
   return {
-    name: incompleteAttachment ? COMPLEX_NAME_UNAVAILABLE_MESSAGE : name,
-    ...(incompleteAttachment ? { cyclicUnsupported: "current-multiple-attachment-not-completely-represented" } : {}),
+    name: incompleteAttachment ? reconstructedName ?? COMPLEX_NAME_UNAVAILABLE_MESSAGE : name,
+    ...(incompleteAttachment && !reconstructedName ? { cyclicUnsupported: "current-multiple-attachment-not-completely-represented" } : {}),
     formula: molecularFormula(molecule),
     family: "acyclic",
     mainChain: chosen.path,
@@ -2950,6 +2954,26 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
       && item.atomIds.includes(reconstructedIds[a]!) && item.atomIds.includes(reconstructedIds[b]!)))) return false;
     return true;
   } catch { return false; }
+}
+
+function linearMultipleAttachmentName(molecule: Molecule, analysis: Pick<Analysis,
+  "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">): string | undefined {
+  if (analysis.substituents.length !== 1 || analysis.doubleBondLocants.length || analysis.tripleBondLocants.length) return;
+  const substituent = analysis.substituents[0]!;
+  const attachment = substituent.attachment;
+  if (!attachment || attachment.order !== 2 || substituent.locant !== analysis.mainChain.indexOf(attachment.parentAtomId) + 1
+    || substituent.name !== `${alkaneRoots[substituent.atomIds.length]}ilideno`) return;
+  const bond = molecule.bonds.find(([a, b]) => a === attachment.parentAtomId && b === attachment.rootAtomId
+    || b === attachment.parentAtomId && a === attachment.rootAtomId);
+  if (!bond) return;
+  const stereo = inspectDoubleBondStereochemistry(molecule, attachment.parentAtomId, attachment.rootAtomId);
+  if (bond[3] && (!stereo.stereogenic || !stereo.configuration)) return;
+  const evidence = bond[3] && stereo.configuration
+    ? [{ atomIds: [attachment.parentAtomId, attachment.rootAtomId] as [number, number], configuration: stereo.configuration }]
+    : [];
+  if (!verifyLinearMultipleBondSubstituentModel(molecule, analysis, evidence)) return;
+  const descriptor = bond[3] && stereo.configuration ? `(${substituent.locant}${stereo.configuration})-` : "";
+  return `${descriptor}${substituent.locant}-${substituent.name}${makeChainName(analysis.mainChain.length, [], [])}`;
 }
 
 function carbonSkeleton(molecule: Molecule): Molecule {
@@ -7746,6 +7770,8 @@ function hasUnadjudicatedAlkylDecoratedArylSideChain(
 }
 
 export function localNamerCannotSafelyName(molecule: Molecule, analysis: Analysis) {
+  const linearName = linearMultipleAttachmentName(molecule, analysis);
+  if (linearName && analysis.name === linearName) return false;
   if (analysis.substituents.some(item => item.unsupported)) return true;
   if (analysis.cyclicUnsupported) return true;
   const numberedParent=new Set(analysis.mainChain);

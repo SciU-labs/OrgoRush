@@ -33,7 +33,8 @@ function translateSpanishAlkylMorphemes(value: string) {
   const translate = (_match: string, root: string) => `${englishIupacRoot(root)}yl`;
   return value
     // Translate the complete divalent prefix before the monovalent alkyl pass.
-    .replace(/(^|[-,(])(\d+(?:,\d+)*-)?metilideno(?=[a-z]|$|[-,)])/g, "$1$2methylidene")
+    .replace(new RegExp(`(^|[-,(])(\\d+(?:,\\d+)*-)?(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)])`, "g"),
+      (_match, boundary: string, locant: string = "", root: string) => `${boundary}${locant}${englishIupacRoot(root)}ylidene`)
     .replace(spanishNumberedUnsaturatedSubstituent, (_match, root: string, rootVowel: string, bondLocants: string,
       multiplier: string = "", unsaturation: string, freeValenceLocant: string) =>
       `${englishIupacRoot(root)}${rootVowel}-${bondLocants}${multiplier}${unsaturation === "en" ? "en" : "yn"}-${freeValenceLocant}-yl`)

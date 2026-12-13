@@ -14,6 +14,7 @@ import { buildPedagogicalNameInventory } from "../app/pedagogical-name-inventory
 import { presentedComponentDecisions } from "../app/component-pedagogy-evidence.ts";
 import { missingGlobalDerivationEvidence, resolveDerivationConsistency } from "../app/derivation-consistency.ts";
 import { parentStructureSelectionEvidence } from "../app/reasoning-parent-selection.ts";
+import { translateSpanishIupacForDisplay } from "../app/iupac-name-normalization.ts";
 import { inspectDoubleBondStereochemistry } from "../app/double-bond-stereochemistry.ts";
 
 test("N-substitution terminology follows the validated principal group", () => {
@@ -789,7 +790,7 @@ test('structural ring labels follow graph aromaticity rather than label text',()
   }
 });
 
-test("linear multiple-bond attachment evidence preserves its own order without admitting an unverified name", () => {
+test("linear multiple-bond attachment evidence supports verified local names", () => {
   for (const [smiles, prefix, count] of [
     ["CCC/C(CCCCC)=C/C", "etilideno", 2],
     ["CCCC/C(CCCCCC)=C/CC", "propilideno", 3],
@@ -818,7 +819,12 @@ test("linear multiple-bond attachment evidence preserves its own order without a
     assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis,
       [{ atomIds: attachmentAlkene, configuration: stereo.configuration === "Z" ? "E" : "Z" }]), false,
       `${smiles}: the opposite E/Z descriptor is rejected`);
-    assert.equal(page.localNamerCannotSafelyName(molecule, analysis), true);
+    assert.equal(page.localNamerCannotSafelyName(molecule, analysis), false);
+    assert.match(analysis.name, new RegExp(`${prefix}`));
+    if (count === 2) {
+      assert.equal(analysis.name, "(4Z)-4-etilidenononano");
+      assert.equal(translateSpanishIupacForDisplay(analysis.name), "(4Z)-4-ethylidenenonane");
+    }
 
     const incorrect = structuredClone(analysis);
     incorrect.substituents.find(item => item.name === prefix).attachment.order = 1;
