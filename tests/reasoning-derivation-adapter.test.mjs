@@ -14,6 +14,7 @@ import { buildPedagogicalNameInventory } from "../app/pedagogical-name-inventory
 import { presentedComponentDecisions } from "../app/component-pedagogy-evidence.ts";
 import { missingGlobalDerivationEvidence, resolveDerivationConsistency } from "../app/derivation-consistency.ts";
 import { parentStructureSelectionEvidence } from "../app/reasoning-parent-selection.ts";
+import { inspectDoubleBondStereochemistry } from "../app/double-bond-stereochemistry.ts";
 
 test("N-substitution terminology follows the validated principal group", () => {
   const graph = imported("CC(=O)Nc1ccc(O)cc1");
@@ -804,6 +805,11 @@ test("linear multiple-bond attachment evidence preserves its own order without a
     assert.ok(molecule.bonds.some(([a, b, order]) => order === 2 &&
       ((a === substituent.attachment.parentAtomId && b === substituent.attachment.rootAtomId) ||
        (b === substituent.attachment.parentAtomId && a === substituent.attachment.rootAtomId))));
+    const attachmentAlkene = [substituent.attachment.parentAtomId, substituent.attachment.rootAtomId];
+    const stereo = inspectDoubleBondStereochemistry(molecule, attachmentAlkene[0], attachmentAlkene[1]);
+    assert.equal(stereo.stereogenic, true, `${smiles}: attachment alkene is stereogenic`);
+    assert.ok(stereo.configuration === "E" || stereo.configuration === "Z",
+      `${smiles}: specified E/Z configuration survives reconstruction`);
     assert.equal(substituent.unsupported, true);
     assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, analysis), true, smiles);
     assert.equal(page.localNamerCannotSafelyName(molecule, analysis), true);

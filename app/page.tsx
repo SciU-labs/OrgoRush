@@ -2911,8 +2911,35 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
     const forced = new Map<number, number>();
     analysis.mainChain.forEach((id, index) => forced.set(index, id));
     substituentPath.forEach((id, index) => forced.set(analysis.mainChain.length + index, id));
-    return skeleton.atoms.length === expectedAtoms.length
-      && legacyGraphsIdentical({ atoms: expectedAtoms, bonds: expectedBonds }, skeleton, forced);
+    if (skeleton.atoms.length !== expectedAtoms.length
+      || !legacyGraphsIdentical({ atoms: expectedAtoms, bonds: expectedBonds }, skeleton, forced)) return false;
+
+    // Rebuild the verified correspondence while carrying absolute R/S and
+    // directional E/Z metadata from each mapped source atom/bond. The
+    // constitutional comparison above remains a separate proof from stereo.
+    const sourceAtoms = new Map(molecule.atoms.map(atom => [atom.id, atom]));
+    const reconstructedIds = [...analysis.mainChain, ...substituentPath];
+    const reconstructed = {
+      atoms: reconstructedIds.map(id => ({ ...sourceAtoms.get(id)! })),
+      bonds: expectedBonds.map(([a, b, order]) => {
+        const sourceA = reconstructedIds[a]!, sourceB = reconstructedIds[b]!;
+        const sourceBond = molecule.bonds.find(([x, y]) => x === sourceA && y === sourceB || x === sourceB && y === sourceA);
+        if (!sourceBond || (sourceBond[2] ?? 1) !== order) throw new Error("Bond evidence mismatch");
+        const bond = [sourceA, sourceB, order] as Bond;
+        bond[3] = sourceBond[3];
+        return bond;
+      }),
+    };
+    const sourceParity = new Map(molecule.atoms.map(atom => [atom.id, atom.tetrahedralParity ?? null]));
+    if (reconstructedIds.some((id, index) => (reconstructed.atoms[index]!.tetrahedralParity ?? null) !== sourceParity.get(id))) return false;
+    for (const [a, b, order] of expectedBonds.filter(([, , bondOrder]) => bondOrder === 2)) {
+      const left = reconstructedIds[a]!, right = reconstructedIds[b]!;
+      const originalStereo = inspectDoubleBondStereochemistry(molecule, left, right);
+      const reconstructedStereo = inspectDoubleBondStereochemistry(reconstructed, left, right);
+      if (originalStereo.stereogenic !== reconstructedStereo.stereogenic
+        || originalStereo.configuration !== reconstructedStereo.configuration) return false;
+    }
+    return true;
   } catch { return false; }
 }
 
