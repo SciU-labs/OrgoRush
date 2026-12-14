@@ -32,9 +32,10 @@ export function buildReasoningNameLinkParts(
           bondType: fragment.bondType, locant: fragment.locant, bondIds: fragment.bondIds, explanation: fragment.explanation }]
         : [];
     }));
-  // Specific chemical evidence takes precedence over a broad prefix/unsaturation
-  // run. Otherwise keep the existing longest-literal and step-number ordering.
+  // Explicit graph semantics take precedence over an overlapping generic prefix
+  // span. Otherwise keep the existing longest-literal and step-number ordering.
   candidates.sort((a, b) => Number(Boolean(b.contributions?.length || b.atomIds?.length)) - Number(Boolean(a.contributions?.length || a.atomIds?.length))
+    || Number(Boolean(b.semanticId || b.bondIds?.length)) - Number(Boolean(a.semanticId || a.bondIds?.length))
     || b.text.length - a.text.length || a.stepNumber.localeCompare(b.stepNumber));
   const chosen: typeof candidates = [];
   for (const candidate of candidates) {

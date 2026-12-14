@@ -7,6 +7,9 @@ const alkylRootPattern = IUPAC_ROOTS
   .sort((left, right) => right.length - left.length)
   .join("|");
 const alkoxyMultipliers = "di|tri|tetra|penta|hexa|hepta|octa|nona|deca";
+const spanishBranchedAlkylidene = new RegExp(
+  `(^|[-,(])(\\d+-)(met)il(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)\\]])`, "g",
+);
 const spanishAlkoxyPrefix = new RegExp(
   `(^|[-,(])((?:${alkoxyMultipliers})?)(${alkylRootPattern})oxi(?=[a-z-]|$)`,
   "g",
@@ -33,7 +36,8 @@ function translateSpanishAlkylMorphemes(value: string) {
   const translate = (_match: string, root: string) => `${englishIupacRoot(root)}yl`;
   return value
     // Translate the complete divalent prefix before the monovalent alkyl pass.
-    .replace(/(^|[-,(])(\d+(?:,\d+)*-)?metilideno(?=[a-z]|$|[-,)])/g, "$1$2methylidene")
+    .replace(new RegExp(`(^|[-,(])(\\d+(?:,\\d+)*-)?(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)\\]])`, "g"),
+      (_match, boundary: string, locant: string = "", root: string) => `${boundary}${locant}${englishIupacRoot(root)}ylidene`)
     .replace(spanishNumberedUnsaturatedSubstituent, (_match, root: string, rootVowel: string, bondLocants: string,
       multiplier: string = "", unsaturation: string, freeValenceLocant: string) =>
       `${englishIupacRoot(root)}${rootVowel}-${bondLocants}${multiplier}${unsaturation === "en" ? "en" : "yn"}-${freeValenceLocant}-yl`)
@@ -579,8 +583,11 @@ export function translateSpanishIupacForDisplay(value: string) {
   if (/^decahidronaftaleno$/i.test(value.trim())) return "decahydronaphthalene";
   const pinDecalin = /^\(4a([rs]),8a([rs])\)-decahidronaftaleno$/i.exec(value.trim());
   if (pinDecalin) return `(4a${pinDecalin[1].toLowerCase()},8a${pinDecalin[2].toLowerCase()})-decahydronaphthalene`;
+  const branchedAlkylidene = value.replace(spanishBranchedAlkylidene,
+    (_match, boundary: string, locant: string, branchRoot: string, root: string) =>
+      `${boundary}${locant}${englishIupacRoot(branchRoot)}yl${englishIupacRoot(root)}ylidene`);
   return canonicalizeEnglishAcyclicPrefixes(
-    alphabetizeEnglishHalogenPrefixes(compactHalogenatedName(translateSpanishIupacToOpsin(value))),
+    alphabetizeEnglishHalogenPrefixes(compactHalogenatedName(translateSpanishIupacToOpsin(branchedAlkylidene))),
   );
 }
 

@@ -45,6 +45,13 @@ test('UNSATURATION-013 pedagogy separates parent C=C and the real C3=CH2 attachm
   const model=project(engine,o,key),text=model.steps.map(s=>s.explanation).join(' '),term=key==='2013-en'?'methylidene':'metilideno';
   assert.match(text,/5 carbon/);assert.match(text,/methylidene|metilideno/);
   assert.doesNotMatch(text,/P-\d|P-\d+\.\d/);
+  assert.equal(model.steps.some(step=>/Lateral double bond|Doble enlace lateral/.test(step.title)),false,
+   `${key}: methylidene attachment stays in the substituent stage`);
+  const substituentStep=model.steps.find(step=>step.nameRole==='substituent');
+  assert.ok(substituentStep);
+  assert.equal((substituentStep.explanation.match(/=CH₂/g)??[]).length,1,`${key}: methylidene is explained once`);
+  assert.equal((substituentStep.explanation.match(key==='2013-en'?/double bond is represented in the prefix/g:/doble enlace se representa en el prefijo/g)??[]).length,1,
+   `${key}: methylidene explanation is not repeated in another lateral-bond stage`);
   assert.match(text,/CH₂/);assert.match(text,/CH₃/);assert.ok(text.includes(o.profiles[key].name));
   const part=evidence(model).find(p=>p.semanticId==='substituent:methylidene:3');
   assert.equal(part.text,term);assert.equal(part.bondType,'double');assert.ok(part.bondIds.some(p=>isBond(p,anchor,carbon)));
@@ -75,12 +82,50 @@ test('UNSATURATION-013 witness rejects missing/invented double bonds, wrong atta
  assert.equal(observe(engine,'C=CC(C)CC').profiles['2013-es'].name,'3-metilpent-1-eno');
 });
 
-test('UNSATURATION-013 unverified divalent components and multiple methylidenes fail closed',()=>{
- for(const smiles of ['CCCC(=CC)CCCC','CCC(=C)C(=C)CCC']){
-  const {molecule}=moleculeFromSmiles(smiles),analyses=analyzeBoth(molecule,chemistry.engine);
-  assert.equal(analyses.current.cyclicUnsupported,'current-multiple-attachment-not-completely-represented');
-  assert.equal(displayedProfiles(molecule,analyses,chemistry.engine)['2013-es'].name,null);
+test('UNSATURATION-013 supported ethylidene has exact bilingual name and complete graph evidence',()=>{
+ const smiles='CCCC(=CC)CCCC',parsed=moleculeFromSmiles(smiles);
+ assert.equal(parsed.ok,true,parsed.error);
+ const {molecule}=parsed,analyses=analyzeBoth(molecule,chemistry.engine),current=analyses.current;
+ const profiles=displayedProfiles(molecule,analyses,chemistry.engine);
+ assert.equal(current.name,'4-etilidenooctano');
+ assert.equal(profiles['2013-es'].name,'4-etilidenooctano');
+ assert.equal(profiles['2013-en'].name,'4-ethylideneoctane');
+ assert.equal(normalizeFormula(current.formula),'C10H20');
+ assert.equal(current.mainChain.length,8);
+ const substituent=current.substituents.find(item=>item.attachment);
+ assert.ok(substituent);
+ assert.equal(substituent.atomIds.length,2);
+ assert.equal(substituent.locant,4);
+ assert.equal(substituent.attachment.order,2);
+ const parentAtom=current.mainChain[substituent.locant-1],root=substituent.attachment.rootAtomId;
+ const boundary=molecule.bonds.find(([a,b])=>isBond([a,b],parentAtom,root));
+ assert.ok(boundary);
+ assert.equal(boundary[2],2);
+ assert.equal(chemistry.engine.verifyLinearMultipleBondSubstituentModel(molecule,current),true);
+ assert.equal(chemistry.engine.localNamerCannotSafelyName(molecule,current),false);
+ assert.doesNotMatch(current.name,/\([0-9]+[EZ]\)/);
+ const reference=referenceGraph(smiles);
+ assert.equal(reference.atoms.length,10);
+ assert.equal(reference.neighbors(parentAtom).find(edge=>edge.id===root).order,2);
+ for(const key of ['2013-es','2013-en']){
+  const model=project(chemistry.engine,{molecule,analyses,profiles},key);
+  assertReasoningIntegrity(model,molecule);
+  const fragments=evidence(model);
+  const prefix=fragments.find(part=>part.semanticId===`substituent:multiple-attachment:${substituent.locant}`);
+  assert.ok(prefix,`${key}: attached ethylidene fragment`);
+  assert.deepEqual(new Set(prefix.atomIds),new Set([parentAtom,...substituent.atomIds]));
+  assert.ok(prefix.bondIds.some(pair=>isBond(pair,parentAtom,root)),`${key}: double attachment bond`);
+  const linked=model.links.find(link=>link.semanticId===prefix.semanticId);
+  assert.ok(linked,`${key}: semantic link for the exact visible name fragment ${JSON.stringify({prefix,links:model.links})}`);
+  assert.deepEqual(new Set(linked.atomIds),new Set(prefix.atomIds),`${key}: link keeps the fragment atom target`);
+  assert.ok(linked.bondIds?.some(pair=>isBond(pair,parentAtom,root)),`${key}: link keeps the double attachment bond`);
  }
+});
+
+test('UNSATURATION-013 multiple methylidenes remain unsupported without a complete model',()=>{
+ const smiles='CCC(=C)C(=C)CCC', {molecule}=moleculeFromSmiles(smiles),analyses=analyzeBoth(molecule,chemistry.engine);
+ assert.equal(analyses.current.cyclicUnsupported,'current-multiple-attachment-not-completely-represented');
+ assert.equal(displayedProfiles(molecule,analyses,chemistry.engine)['2013-es'].name,null);
  const g=observe(chemistry.engine,'C=CC(CC)=C').molecule;
  for(const graph of [{...g,atoms:[...g.atoms,{id:999,x:0,y:0}]},
   {...g,bonds:[...g.bonds,[3,999,1]],atoms:[...g.atoms,{id:999,x:0,y:0}]}]){
