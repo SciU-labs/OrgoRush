@@ -18,8 +18,9 @@ before(async () => {
 after(async () => { await browser?.close(); await moduleServer?.close(); await server?.close(); });
 
 const cases = [
-  { smiles: "CCC/C(CCCCC)=C/C", es: "(4Z)-4-etilidenononano", en: "(4Z)-4-ethylidenenonane", locant: 4, subName: /etilideno|ethylidene/ },
-  { smiles: "CCCC/C(CCCCCC)=C/CC", es: "(5Z)-5-propilidenoundecano", en: "(5Z)-5-propylideneundecane", locant: 5, subName: /propilideno|propylidene/ },
+  { smiles: "CCC/C(CCCCC)=C/C", es: "(4Z)-4-etilidenononano", en: "(4Z)-4-ethylidenenonane", locant: 4, subName: /etilideno|ethylidene/, stereo: "Z" },
+  { smiles: "CCCC/C(CCCCCC)=C/CC", es: "(5Z)-5-propilidenoundecano", en: "(5Z)-5-propylideneundecane", locant: 5, subName: /propilideno|propylidene/, stereo: "Z" },
+  { smiles: "CCCCCC(=CC(C)C)CCCC", es: "5-(2-metilpropilideno)decano", en: "5-(2-methylpropylidene)decane", locant: 5, subName: /2-metilpropilideno|2-methylpropylidene/, branched: true },
 ];
 
 async function overlay(page) {
@@ -82,6 +83,7 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
       if (!await rationale.evaluate(node => node.open)) await rationale.locator("summary").click();
       assert.match(await rationale.innerText(), /P-29\.3\.2\.1/);
       assert.match(await rationale.innerText(), fixture.subName);
+      if (fixture.branched) assert.match(await rationale.innerText(), /P-29\.4\.1/);
       const numbering = panel.locator('li[data-reasoning-role="numbering"]');
       const numberingWhy = numbering.locator("details[data-reasoning-rationale]");
       if (await numberingWhy.count()) {
@@ -110,14 +112,17 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
           bonds: [...innerSubstituentBonds, boundary].map(([a, b]) => [a, b].sort((x, y) => x - y).join(":" )).sort(),
         }, `alkylidene and attachment bond/${language}/${view}`);
         const stereo = panel.locator('li[data-reasoning-role="stereo"]');
-        const descriptor = stereo.locator('[data-name-fragment^="stereo:ez:"]').filter({ hasText: new RegExp(`${fixture.locant}Z`) }).first();
-        assert.equal(await descriptor.count(), 1, `located E/Z descriptor/${language}/${view}`);
-        await descriptor.click();
-        assert.deepEqual(await overlay(page), {
-          atoms: [boundary[0], boundary[1]].sort((a, b) => a - b),
-          bonds: [[boundary[0], boundary[1]].sort((a, b) => a - b).join(":")],
-        }, `E/Z attachment bond/${language}/${view}`);
-        assert.doesNotMatch(await stereo.locator("h3, h4").allInnerTexts().then(items => items.join(" ")), /\bC=C \(\d+–\d+\)/);
+        if (fixture.stereo) {
+          const descriptor = stereo.locator('[data-name-fragment^="stereo:ez:"]').filter({ hasText: new RegExp(`${fixture.locant}${fixture.stereo}`) }).first();
+          assert.equal(await descriptor.count(), 1, `located E/Z descriptor/${language}/${view}`);
+          await descriptor.click();
+          assert.deepEqual(await overlay(page), {
+            atoms: [boundary[0], boundary[1]].sort((a, b) => a - b),
+            bonds: [[boundary[0], boundary[1]].sort((a, b) => a - b).join(":")],
+          }, `E/Z attachment bond/${language}/${view}`);
+          assert.doesNotMatch(await stereo.locator("h3, h4").allInnerTexts().then(items => items.join(" ")), /\bC=C \(\d+–\d+\)/);
+        } else assert.doesNotMatch(shownName, /\(\d+[EZ]\)-/,
+          `no E/Z descriptor is assigned to unspecified geometry/${language}/${view}`);
       }
     }
   } finally { await page.close(); }
