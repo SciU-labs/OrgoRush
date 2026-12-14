@@ -166,3 +166,60 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
     }
   } finally { await page.close(); }
 }, { timeout: 180000 });
+
+test('E/Z display preference preserves alkylidene fragments through active-name transitions', async () => {
+  const smiles = 'CCC/C(CCCCC)=C/C';
+  const parsed = moleculeFromSmiles(smiles);
+  assert.equal(parsed.ok, true, parsed.error);
+  const molecule = parsed.molecule;
+  const analysis = engine.analyzeMolecule(molecule);
+  const substituent = analysis.substituents.find(item => item.attachment);
+  assert.ok(substituent);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  try {
+    await page.addInitScript(() => localStorage.setItem('hydrocarbonLab.guidedTour.v1', 'skipped'));
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      return url.origin === origin && !url.pathname.startsWith('/api/')
+        ? route.continue() : route.fulfill({ status: 200, json: {}, headers: { 'access-control-allow-origin': '*' } });
+    });
+    await page.goto(`${origin}/OrgoRush/es/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.locator('[aria-controls="smiles-interop-panel"]').click();
+    await page.locator('#smiles-text-input').fill(smiles);
+    await page.locator('#smiles-interop-panel button[type="submit"]').click();
+    const stereoSwitch = page.locator('.stereochemistry-toggle');
+    await stereoSwitch.waitFor({ state: 'visible' });
+    const reasonToggle = page.locator('.reasoning-visibility-button');
+    if (await reasonToggle.getAttribute('aria-expanded') !== 'true') await reasonToggle.click();
+    const panel = page.locator('#iupac-reasoning-content');
+    await panel.locator('li[id^="iupac-reasoning-step-"]').first().waitFor();
+    assert.doesNotMatch(await panel.innerText(), /Lateral double bond|Doble enlace lateral/,
+      'the attachment bond is explained with the substituent instead of a redundant side-bond stage');
+    const substituentControl = page.locator(`button[data-name-fragment="substituent:multiple-attachment:${substituent.locant}"]`);
+    for (const language of ['es', 'en']) {
+      if (language === 'en') await page.getByRole('button', { name: 'English', exact: true }).click();
+      const baseName = language === 'es' ? '4-etilidenononano' : '4-ethylidenenonane';
+      const shownWithoutStereo = (await page.locator('.iupac-dock-name').innerText()).replace(/\s+/g, ' ');
+      assert.ok(shownWithoutStereo.includes(baseName), `${language} active name without E/Z: ${shownWithoutStereo}`);
+      assert.equal(await stereoSwitch.getAttribute('aria-checked'), 'false');
+      const attachmentExplanation=await substituentControl.locator('xpath=ancestor::li[1]').innerText();
+      assert.match(attachmentExplanation,language==='es'
+        ? /geometría del enlace de unión es Z.*nombre activo omite \(4Z\).*desactivada/
+        : /attachment geometry is Z.*active name omits \(4Z\).*display is off/,
+        `${language}: explanation distinguishes configured geometry from omitted displayed descriptor`);
+      assert.equal((attachmentExplanation.match(/C=C/g)??[]).length,1,
+        `${language}: the attachment bond is explained once in the substituent stage: ${attachmentExplanation}`);
+      assert.equal(await substituentControl.count(), 1, `${language}: substituent fragment while E/Z display is off`);
+      await stereoSwitch.click();
+      const descriptorName = language === 'es' ? '(4Z)-4-etilidenononano' : '(4Z)-4-ethylidenenonane';
+      await page.getByText(descriptorName, { exact: false }).first().waitFor();
+      const shownWithStereo = (await page.locator('.iupac-dock-name').innerText()).replace(/\s+/g, ' ');
+      assert.ok(shownWithStereo.includes(descriptorName), `${language} active name with E/Z: ${shownWithStereo}`);
+      assert.equal(await substituentControl.count(), 1, `${language}: substituent fragment with E/Z enabled`);
+      const descriptor = panel.locator('button[data-name-fragment^="stereo:ez:"]').filter({ hasText: '4Z' });
+      assert.equal(await descriptor.count(), 1, `${language}: E/Z fragment follows the active name`);
+      await stereoSwitch.click();
+      assert.equal(await substituentControl.count(), 1, `${language}: fragment survives returning to the unmarked active name`);
+    }
+  } finally { await page.close(); }
+}, { timeout: 180000 });

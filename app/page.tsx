@@ -3108,6 +3108,7 @@ function verifiedLinearAttachmentScopes(molecule:Molecule,analysis:Analysis,acti
   const localName=linearMultipleAttachmentName(molecule,analysis);
   const localStereoName=linearMultipleAttachmentStereochemicalName(molecule,analysis);
   const displayedNames=[localName,localStereoName].filter((name):name is string=>Boolean(name))
+    .flatMap(name=>[name,stripStereochemicalDescriptors(name)])
     .map(name=>language==="en"?translateSpanishIupacForDisplay(name):name);
   if(!localName||analysis.name!==localName||!displayedNames.includes(activeName))return [];
   return analysis.substituents.flatMap(substituent=>{
@@ -7579,10 +7580,6 @@ export function buildActiveIupacReasoning(input: {
       : ` El padre es la cadena acíclica de ${analysis.mainChain.length} carbonos; el grupo =CH₂ queda como sustituyente fuera de ella.`;
     const substituent = steps.find(step => step.nameRole === "substituent");
     if (substituent) substituent.explanation += ` ${methylideneText} ${language === "en" ? "The complete name is" : "El nombre completo es"} ${displayedName}.`;
-    const unsaturation = steps.find(step => step.nameRole === "unsaturation");
-    if (unsaturation) unsaturation.explanation += ` ${methylideneText}`;
-    else steps.push({ number: "07", nameRole: "unsaturation",
-      title: language === "en" ? "Lateral double bond" : "Doble enlace lateral", explanation: methylideneText });
   }
   const nitrogenSubstituents = nitrogenSubstituentsForParent(molecule, analysis).filter((item) => item.supported);
   const nitrogenExplanation = language === "en"
@@ -7604,6 +7601,9 @@ export function buildActiveIupacReasoning(input: {
   });
   const linearName = convention === "current" ? linearMultipleAttachmentName(molecule, analysis) : undefined;
   const linearStereoName=convention==="current"?linearMultipleAttachmentStereochemicalName(molecule,analysis):undefined;
+  const activeAttachmentNames=[linearName,linearStereoName].filter((item):item is string=>Boolean(item))
+    .flatMap(item=>[item,stripStereochemicalDescriptors(item)])
+    .map(item=>language==="en"?translateSpanishIupacForDisplay(item):item);
   const mappedTetrahedral=convention==="current"?linearAttachmentTetrahedralMapping(molecule,analysis)??[]:[];
   const internalTetrahedral=mappedTetrahedral.filter(item=>item.scope==="substituent").sort((a,b)=>a.locant-b.locant);
   const stereoTerm=internalTetrahedral.length
@@ -7611,9 +7611,7 @@ export function buildActiveIupacReasoning(input: {
       +(language==="en"?translateSpanishIupacForDisplay(analysis.substituents.find(item=>item.attachment)!.name)
         :analysis.substituents.find(item=>item.attachment)!.name)
     :undefined;
-  if (linearName && analysis.name === linearName
-    && [linearName,linearStereoName].filter((item):item is string=>Boolean(item))
-      .map(item=>language==="en"?translateSpanishIupacForDisplay(item):item).includes(displayedName)) {
+  if (linearName && analysis.name === linearName && activeAttachmentNames.includes(displayedName)) {
     const substituent = analysis.substituents[0]!;
     const attachment = substituent.attachment!;
     const step = steps.find(item => item.nameRole === "substituent");
@@ -7631,7 +7629,19 @@ export function buildActiveIupacReasoning(input: {
       ? `The ${substituent.atomIds.length}-carbon ${term} group is attached to C${substituent.locant} by a C${attachment.order===2?"=":"≡"}C bond.`
       : `El grupo ${term} de ${substituent.atomIds.length} carbonos se une a C${substituent.locant} mediante un enlace C${attachment.order===2?"=":"≡"}C.`;
     if (step && position >= 0) {
-      step.explanation += ` ${explanation}`;
+      if(!methylidene&&!step.explanation.includes(explanation))step.explanation += ` ${explanation}`;
+      const omittedAttachmentGeometry=/^\(((?:\d+[EZ])(?:,\d+[EZ])*)\)-/.exec(linearName);
+      const displayedAttachmentName=linearName
+        ?language==="en"?translateSpanishIupacForDisplay(stripStereochemicalDescriptors(linearName))
+          :stripStereochemicalDescriptors(linearName)
+        :undefined;
+      if(omittedAttachmentGeometry&&analysis.name===linearName&&displayedName===displayedAttachmentName){
+        const descriptors=omittedAttachmentGeometry[1];
+        const omittedExplanation=language==="en"
+          ? ` The attachment geometry is ${descriptors.split(",").map(item=>item.slice(-1)).join(",")}; the active name omits (${descriptors}) while stereochemistry display is off.`
+          : ` La geometría del enlace de unión es ${descriptors.split(",").map(item=>item.slice(-1)).join(",")}; el nombre activo omite (${descriptors}) porque la visualización estereoquímica está desactivada.`;
+        if(!step.explanation.includes("the active name omits")&&!step.explanation.includes("el nombre activo omite"))step.explanation+=omittedExplanation;
+      }
       const diameter=acyclicCarbonDiameter(molecule);
       const parentStep=steps.find(item=>item.nameRole==="parent");
       const parentRoot=alkaneRoots[analysis.mainChain.length];
@@ -7660,8 +7670,8 @@ export function buildActiveIupacReasoning(input: {
       }
       if(!step.advancedExplanation?.includes("P-29.3.2.1"))
         step.advancedExplanation=[step.advancedExplanation,language==="en"
-          ? `Blue Book 2013, P-29.3.2.1 names a simple acyclic group with its free valence at the end of its longest chain as an alkyl${attachment.order===2?"idene":"idyne"}; that free valence is locant 1 and is omitted. The mapped ${substituent.atomIds.length}-carbon group forms ${term.replace(/(?:ylidene|ylidyne)$/i,"")} + “-${attachment.order===2?"ylidene":"ylidyne"}”, giving ${term}, and joins parent C${substituent.locant} by C${attachment.order===2?"=":"≡"}C. The parent locant ${substituent.locant} is retained.`
-          : `Blue Book 2013, P-29.3.2.1 nombra como alquil${attachment.order===2?"ideno":"idino"} el grupo acíclico simple cuya valencia libre está en el extremo de su cadena más larga; esa valencia recibe el localizador 1 y se omite. El grupo asignado tiene ${substituent.atomIds.length} ${substituent.atomIds.length===1?"carbono":"carbonos"}; ${term.replace(/(?:ilideno|ilidino)$/i,"")} + «-${attachment.order===2?"ilideno":"ilidino"}» forma ${term}, que se une a C${substituent.locant} parental mediante C${attachment.order===2?"=":"≡"}C. Se conserva el localizador parental ${substituent.locant}.`].filter(Boolean).join(" ");
+          ? `Blue Book 2013, P-29.3.2.1 names a simple acyclic group with its free valence at the end of its longest chain as an alkyl${attachment.order===2?"idene":"idyne"}; that free valence is locant 1 and is omitted. The mapped ${substituent.atomIds.length}-carbon group forms ${term.replace(/(?:ylidene|ylidyne)$/i,"")} + “-${attachment.order===2?"ylidene":"ylidyne"}”, giving ${term}.`
+          : `Blue Book 2013, P-29.3.2.1 nombra como alquil${attachment.order===2?"ideno":"idino"} el grupo acíclico simple cuya valencia libre está en el extremo de su cadena más larga; esa valencia recibe el localizador 1 y se omite. El grupo asignado tiene ${substituent.atomIds.length} ${substituent.atomIds.length===1?"carbono":"carbonos"}; ${term.replace(/(?:ilideno|ilidino)$/i,"")} + «-${attachment.order===2?"ilideno":"ilidino"}» forma ${term}.`].filter(Boolean).join(" ");
       if(internalTetrahedral.length&&!step.advancedExplanation.includes("P-91.3")){
         const descriptor=internalTetrahedral.map(item=>String(item.locant)+item.configuration).join(",");
         step.advancedExplanation += language==="en"
@@ -7683,15 +7693,23 @@ export function buildActiveIupacReasoning(input: {
           || a === attachment.parentAtomId && b === attachment.rootAtomId
           || b === attachment.parentAtomId && a === attachment.rootAtomId)
           .map(([a, b]) => [a, b] as [number, number]);
-        const fragmentTerm=stereoTerm??term;
-        const item: ReasoningNameFragment = { text: fragmentTerm, start: termStart,
-          kind: "substituent", label: term, explanation, atomIds: [...substituent.atomIds, attachment.parentAtomId],
+        const wholeUnparenthesizedPrefix=parentheticalPosition<0&&bracketedPosition<0;
+        const fragmentTerm=wholeUnparenthesizedPrefix?unparenthesized:stereoTerm??term;
+        const fragmentStart=wholeUnparenthesizedPrefix?position:termStart;
+        const controlExplanation=language==="en"
+          ? `Highlights parent C${substituent.locant} and all ${substituent.atomIds.length} carbons of the ${term} group.`
+          : `Resalta el C${substituent.locant} parental y los ${substituent.atomIds.length} carbonos del grupo ${term}.`;
+        const item: ReasoningNameFragment = { text: fragmentTerm, start: fragmentStart,
+          kind: "substituent", label: term, explanation:controlExplanation, atomIds: [...substituent.atomIds, attachment.parentAtomId],
           bondIds: bonds, semanticId: `substituent:multiple-attachment:${substituent.locant}` };
         const prior = fragments[step.number];
-        const existing = prior && [prior, ...(prior.additionalFragments ?? [])].find(fragment => fragment.text === fragmentTerm);
-        if (existing) Object.assign(existing, item);
-        else if (prior) (prior.additionalFragments ??= []).push(item);
-        else fragments[step.number] = item;
+        const retained=(prior?[prior,...(prior.additionalFragments??[])]:[])
+          .filter(fragment=>!(fragment.kind==="substituent"&&fragment.text===term&&fragment.start===termStart
+            &&fragment.semanticId!==item.semanticId)
+            &&!(fragment.text===fragmentTerm&&fragment.start===fragmentStart));
+        retained.push(item);
+        const [primary,...additionalFragments]=retained;
+        if(primary)fragments[step.number]={...primary,...(additionalFragments.length?{additionalFragments}:{})};
       }
     }
   }
