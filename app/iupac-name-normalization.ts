@@ -8,7 +8,7 @@ const alkylRootPattern = IUPAC_ROOTS
   .join("|");
 const alkoxyMultipliers = "di|tri|tetra|penta|hexa|hepta|octa|nona|deca";
 const spanishBranchedAlkylidene = new RegExp(
-  `(^|[-,(])(\\d+-)(met)il(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)])`, "g",
+  `(^|[-,(])(\\d+-)(met)il(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)\\]])`, "g",
 );
 const spanishAlkoxyPrefix = new RegExp(
   `(^|[-,(])((?:${alkoxyMultipliers})?)(${alkylRootPattern})oxi(?=[a-z-]|$)`,
@@ -36,7 +36,7 @@ function translateSpanishAlkylMorphemes(value: string) {
   const translate = (_match: string, root: string) => `${englishIupacRoot(root)}yl`;
   return value
     // Translate the complete divalent prefix before the monovalent alkyl pass.
-    .replace(new RegExp(`(^|[-,(])(\\d+(?:,\\d+)*-)?(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)])`, "g"),
+    .replace(new RegExp(`(^|[-,(])(\\d+(?:,\\d+)*-)?(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)\\]])`, "g"),
       (_match, boundary: string, locant: string = "", root: string) => `${boundary}${locant}${englishIupacRoot(root)}ylidene`)
     .replace(spanishNumberedUnsaturatedSubstituent, (_match, root: string, rootVowel: string, bondLocants: string,
       multiplier: string = "", unsaturation: string, freeValenceLocant: string) =>

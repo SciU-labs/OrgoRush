@@ -16,6 +16,8 @@ import { missingGlobalDerivationEvidence, resolveDerivationConsistency } from ".
 import { parentStructureSelectionEvidence } from "../app/reasoning-parent-selection.ts";
 import { translateSpanishIupacForDisplay } from "../app/iupac-name-normalization.ts";
 import { inspectDoubleBondStereochemistry } from "../app/double-bond-stereochemistry.ts";
+import { getTetrahedralStereoCenters } from "../app/tetrahedral-stereochemistry.ts";
+import { buildOpenChemLibStereoGraph, tetrahedralConfigurationFromOpenChemLib } from "../app/tetrahedral-stereochemistry.ts";
 
 test("N-substitution terminology follows the validated principal group", () => {
   const graph = imported("CC(=O)Nc1ccc(O)cc1");
@@ -892,6 +894,109 @@ test("linear multiple-bond attachment evidence supports verified local names", (
   assert.ok(rSBranch.atoms.some(atom=>atom.tetrahedralParity),"the transfer graph carries specified R/S evidence");
   assert.equal(page.verifyLinearMultipleBondSubstituentModel(rSBranch,rSAnalysis),false,
     "constitutional reconstruction alone does not verify an R/S-bearing substituent");
-  assert.equal(page.localNamerCannotSafelyName(rSBranch,rSAnalysis),true,
-    "local-name emission remains conservatively blocked until its R/S correspondence is proven");
+  const rSCenter=getTetrahedralStereoCenters(rSBranch)[0];
+  assert.ok(rSCenter);
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(rSBranch,rSAnalysis,[],
+    [{atomId:rSCenter.atomId,configuration:rSCenter.configuration}]),true,
+    "mapped R/S evidence verifies the compatible transfer graph");
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(rSBranch,rSAnalysis,[],
+    [{atomId:rSCenter.atomId,configuration:rSCenter.configuration==="R"?"S":"R"}]),false,
+    "the transfer graph rejects the opposite R/S descriptor");
+  assert.equal(page.localNamerCannotSafelyName(rSBranch,rSAnalysis),false,
+    "the mapped local path is safe after the R/S descriptor verifies");
+  assert.match(page.linearMultipleAttachmentStereochemicalName(rSBranch,rSAnalysis),/\(\d+[RS]\)-/,
+    "the verified R/S transfer appears in the name");
+  const configuredAlkylidene=imported("CCCCCC/C(CCCCCCC)=C/[C@H](C)CC");
+  const configuredAnalysis=page.analyzeMolecule(configuredAlkylidene);
+  const configuredSubstituent=configuredAnalysis.substituents.find(item=>item.attachment);
+  assert.ok(configuredSubstituent,JSON.stringify({name:configuredAnalysis.name,mainChain:configuredAnalysis.mainChain,
+    substituents:configuredAnalysis.substituents}));
+  assert.equal(configuredSubstituent.name,"2-metilbutilideno");
+  const configuredCenters=getTetrahedralStereoCenters(configuredAlkylidene);
+  assert.equal(configuredCenters.length,1);
+  const configuredCenter=configuredCenters[0];
+  assert.ok(configuredSubstituent.attachmentPathAtomIds.includes(configuredCenter.atomId));
+  const expectedTetrahedral=[{atomId:configuredCenter.atomId,configuration:configuredCenter.configuration}];
+  const sourceStereo=buildOpenChemLibStereoGraph(configuredAlkylidene);
+  assert.equal(tetrahedralConfigurationFromOpenChemLib(sourceStereo.molecule,
+    sourceStereo.atomIdToIndex.get(configuredCenter.atomId)),configuredCenter.configuration,
+    JSON.stringify({configuredCenter,sourceParity:configuredAlkylidene.atoms.find(atom=>atom.id===configuredCenter.atomId)?.tetrahedralParity}));
+  const configuredBond=configuredAlkylidene.bonds.find(([a,b,order])=>order===2
+    &&((a===configuredSubstituent.attachment.parentAtomId&&b===configuredSubstituent.attachment.rootAtomId)
+      ||(b===configuredSubstituent.attachment.parentAtomId&&a===configuredSubstituent.attachment.rootAtomId)));
+  assert.ok(configuredBond?.[3]);
+  const configuredEZ=inspectDoubleBondStereochemistry(configuredAlkylidene,
+    configuredSubstituent.attachment.parentAtomId,configuredSubstituent.attachment.rootAtomId);
+  assert.ok(configuredEZ.configuration==="E"||configuredEZ.configuration==="Z");
+  const expectedEZ=[{atomIds:[configuredSubstituent.attachment.parentAtomId,configuredSubstituent.attachment.rootAtomId],
+    configuration:configuredEZ.configuration}];
+  const constitutionalGraph=structuredClone(configuredAlkylidene);
+  for(const atom of constitutionalGraph.atoms){delete atom.tetrahedralParity;delete atom.tetrahedralBondTo;}
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(constitutionalGraph,configuredAnalysis,expectedEZ),true,
+    JSON.stringify({name:configuredAnalysis.name,substituent:configuredSubstituent,centers:configuredCenters,configuredEZ}));
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(configuredAlkylidene,configuredAnalysis,expectedEZ,expectedTetrahedral),true,
+    "reconstruction preserves the independently mapped R/S and E/Z configurations");
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(configuredAlkylidene,configuredAnalysis,expectedEZ),false,
+    "configured R/S cannot be accepted without its explicit mapped descriptor evidence");
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(configuredAlkylidene,configuredAnalysis,expectedEZ,
+    [{atomId:configuredCenter.atomId,configuration:configuredCenter.configuration==="R"?"S":"R"}]),false,
+    "an opposite R/S descriptor is rejected");
+  assert.equal(page.linearMultipleAttachmentName(configuredAlkylidene,configuredAnalysis),configuredAnalysis.name);
+  const configuredName=page.linearMultipleAttachmentStereochemicalName(configuredAlkylidene,configuredAnalysis);
+  assert.match(configuredName,/\(7[EZ]\)-7-\[\(2[RS]\)-2-metilbutilideno\]tetradecano/);
+  assert.equal(page.localNamerCannotSafelyName(configuredAlkylidene,configuredAnalysis),false,
+    "a graph-backed R/S center within the reconstructed alkylidene is safe to emit");
+  const reverseTraversal=imported("CC[C@@H](C)\\C=C(CCCCCCC)\\CCCCCC");
+  const reverseAnalysis=page.analyzeMolecule(reverseTraversal);
+  const reverseCenter=getTetrahedralStereoCenters(reverseTraversal)[0];
+  const reverseSubstituent=reverseAnalysis.substituents.find(item=>item.attachment);
+  assert.equal(reverseCenter.configuration,configuredCenter.configuration,
+    "reversing the SMILES traversal preserves the same absolute R/S configuration");
+  assert.equal(inspectDoubleBondStereochemistry(reverseTraversal,reverseSubstituent.attachment.parentAtomId,
+    reverseSubstituent.attachment.rootAtomId).configuration,configuredEZ.configuration,
+    "reversing the SMILES traversal preserves the same E/Z configuration");
+  assert.equal(page.linearMultipleAttachmentStereochemicalName(reverseTraversal,reverseAnalysis),configuredName,
+    "reversed atom traversal preserves the localized name and both descriptors");
+  const inverted=imported("CCCCCC/C(CCCCCCC)=C/[C@@H](C)CC");
+  const invertedAnalysis=page.analyzeMolecule(inverted);
+  const invertedCenter=getTetrahedralStereoCenters(inverted)[0];
+  assert.equal(invertedCenter.configuration,configuredCenter.configuration==="R"?"S":"R");
+  const invertedSubstituent=invertedAnalysis.substituents.find(item=>item.attachment);
+  const invertedEZ=inspectDoubleBondStereochemistry(inverted,invertedSubstituent.attachment.parentAtomId,
+    invertedSubstituent.attachment.rootAtomId);
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(inverted,invertedAnalysis,
+    [{atomIds:[invertedSubstituent.attachment.parentAtomId,invertedSubstituent.attachment.rootAtomId],
+      configuration:invertedEZ.configuration}],
+    [{atomId:invertedCenter.atomId,configuration:configuredCenter.configuration}]),false,
+    "the first enantiomer's descriptor is rejected for its inverted configuration");
+  for(const language of ["es","en"]){
+    const shown=language==="en"?translateSpanishIupacForDisplay(configuredName):configuredName;
+    assert.match(shown,language==="en"?/\(7[EZ]\)-7-\[\(2[RS]\)-2-methylbutylidene\]tetradecane/
+      :/\(7[EZ]\)-7-\[\(2[RS]\)-2-metilbutilideno\]tetradecano/);
+    const reasoning=page.buildActiveIupacReasoning({molecule:configuredAlkylidene,
+      analyses:{current:configuredAnalysis,legacy:configuredAnalysis},convention:"current",language,displayedName:shown,
+      generatedNames:[shown],canHighlight:true});
+    const substituentStep=reasoning.steps.find(item=>item.nameRole==="substituent");
+    assert.match(substituentStep?.advancedExplanation??"",/P-91\.2/);
+    assert.match(substituentStep?.advancedExplanation??"",/P-91\.3/);
+    const parts=[reasoning.fragments[substituentStep.number],...(reasoning.fragments[substituentStep.number]?.additionalFragments??[])].filter(Boolean);
+    const fragment=parts.find(item=>item.semanticId==="substituent:multiple-attachment:"+configuredSubstituent.locant);
+    assert.ok(fragment,""+language+": name fragment maps to the alkylidene evidence");
+    assert.equal(shown.slice(fragment.start,fragment.start+fragment.text.length),fragment.text);
+    assert.ok(fragment.text.includes("(2"+configuredCenter.configuration+")"),
+      ""+language+": the mapped substituent fragment includes its R/S descriptor");
+    assert.deepEqual(new Set(fragment.atomIds),new Set([...configuredSubstituent.atomIds,configuredSubstituent.attachment.parentAtomId]));
+  }
+  // P-29.3.2.1 requires the free valence of a simple acyclic alkylidyne to be
+  // at the end of its longest chain. In a neutral carbon chain an internal
+  // parent carbon already has two chain bonds; a third-order attachment would
+  // require bond-order sum 5. A terminal triple bond instead extends the
+  // acyclic candidate path, so it is not an attachment substituent here.
+  assert.ok(1+1+3>4,"an internal carbon triple attachment exceeds carbon valence");
+  for(const smiles of ["C#CCC","CC#CCC"]){
+    const terminalTriple=imported(smiles);
+    const terminalAnalysis=page.analyzeMolecule(terminalTriple);
+    assert.equal(terminalAnalysis.mainChain.length,terminalTriple.atoms.filter(atom=>atom.element==="C").length,smiles);
+    assert.equal(terminalAnalysis.substituents.some(item=>item.attachment?.order===3),false,smiles);
+  }
 });

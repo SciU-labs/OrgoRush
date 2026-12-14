@@ -164,6 +164,8 @@ import {
   layoutTetrahedralBadgePositions,
   getTetrahedralStereoBonds,
   getTetrahedralStereoCenters,
+  buildOpenChemLibStereoGraph,
+  tetrahedralConfigurationFromOpenChemLib,
   preserveTetrahedralArrangementOnAddition,
   sanitizeTetrahedralStereochemistry,
   setTetrahedralConfiguration,
@@ -2886,7 +2888,8 @@ export function verifyCurrentMethylideneModel(molecule: Molecule, analysis: Pick
  * stereochemical descriptors remain separately gated by the stereo inspector. */
 export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, analysis: Pick<Analysis,
   "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">,
-  expectedStereo: readonly { atomIds: readonly [number, number]; configuration: "E" | "Z" }[] = []): boolean {
+  expectedStereo: readonly { atomIds: readonly [number, number]; configuration: "E" | "Z" }[] = [],
+  expectedTetrahedralStereo: readonly { atomId: number; configuration: "R" | "S" }[] = []): boolean {
   try {
     const skeleton = carbonSkeleton(molecule);
     const candidates = analysis.substituents.filter(item => item.attachment && item.unsupported);
@@ -2969,10 +2972,27 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
         return bond;
       }),
     };
-    const sourceParity = new Map(molecule.atoms.map(atom => [atom.id, atom.tetrahedralParity ?? null]));
-    // A constitution alone cannot independently reconstruct absolute R/S.
-    if (molecule.atoms.some(atom => atom.tetrahedralParity)) return false;
-    if (reconstructedIds.some((id, index) => (reconstructed.atoms[index]!.tetrahedralParity ?? null) !== sourceParity.get(id))) return false;
+    const sourceParityAtoms=molecule.atoms.filter(atom=>atom.tetrahedralParity);
+    const sourceCenters=getTetrahedralStereoCenters(molecule);
+    const reconstructedCenters=getTetrahedralStereoCenters(reconstructed);
+    if(sourceParityAtoms.length!==sourceCenters.length||expectedTetrahedralStereo.length!==sourceCenters.length
+      ||reconstructedCenters.length!==sourceCenters.length)return false;
+    const expectedCenters=new Map(expectedTetrahedralStereo.map(center=>[center.atomId,center.configuration]));
+    if(expectedCenters.size!==expectedTetrahedralStereo.length)return false;
+    const sourceStereoGraph=buildOpenChemLibStereoGraph(molecule);
+    for(const center of sourceCenters){
+      const mappedConfiguration=expectedCenters.get(center.atomId);
+      const reconstructedConfiguration=reconstructedCenters.find(item=>item.atomId===center.atomId)?.configuration;
+      const sourceIndex=sourceStereoGraph.atomIdToIndex.get(center.atomId);
+      const sourceAtom=sourceAtoms.get(center.atomId);
+      const reconstructedAtom=reconstructed.atoms.find(atom=>atom.id===center.atomId);
+      if(mappedConfiguration!==center.configuration||reconstructedConfiguration!==center.configuration
+        ||sourceIndex===undefined
+        ||tetrahedralConfigurationFromOpenChemLib(sourceStereoGraph.molecule,sourceIndex)!==center.configuration
+        ||sourceAtom?.tetrahedralParity!==reconstructedAtom?.tetrahedralParity
+        ||sourceAtom?.tetrahedralBondTo!==reconstructedAtom?.tetrahedralBondTo)return false;
+    }
+    if(expectedTetrahedralStereo.some(center=>!sourceCenters.some(source=>source.atomId===center.atomId)))return false;
     for (const [a, b, order] of expectedBonds.filter(([, , bondOrder]) => bondOrder === 2)) {
       const left = reconstructedIds[a]!, right = reconstructedIds[b]!;
       const originalStereo = inspectDoubleBondStereochemistry(molecule, left, right);
@@ -2990,6 +3010,53 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
   } catch { return false; }
 }
 
+function linearAttachmentTetrahedralMapping(molecule:Molecule,analysis:Pick<Analysis,
+  "mainChain"|"substituents">) {
+  const assigned=getTetrahedralStereoCenters(molecule);
+  if(molecule.atoms.filter(atom=>atom.tetrahedralParity).length!==assigned.length)return;
+  const substituent=analysis.substituents.find(item=>item.attachment);
+  if(!substituent?.attachment||!substituent.attachmentPathAtomIds)return assigned.length?undefined:[];
+  const parentLocants=new Map(analysis.mainChain.map((atomId,index)=>[atomId,index+1]));
+  const internalLocants=new Map(substituent.attachmentPathAtomIds.map((atomId,index)=>[atomId,index+1]));
+  const mapped=assigned.map(center=>{
+    const parentLocant=parentLocants.get(center.atomId);
+    if(parentLocant!==undefined)return {...center,scope:"parent" as const,locant:parentLocant};
+    const internalLocant=internalLocants.get(center.atomId);
+    if(internalLocant!==undefined)return {...center,scope:"substituent" as const,locant:internalLocant};
+    return undefined;
+  });
+  return mapped.every((center):center is NonNullable<typeof center>=>Boolean(center))?mapped:undefined;
+}
+
+/** Adds CIP-verified descriptors at the front of the parent name or its
+ * corresponding substituent prefix (Blue Book 2013, P-91.3). */
+export function linearMultipleAttachmentStereochemicalName(molecule:Molecule,analysis:Pick<Analysis,
+  "mainChain"|"substituents"|"doubleBondLocants"|"tripleBondLocants">):string|undefined {
+  let name=linearMultipleAttachmentName(molecule,analysis);
+  const mapped=linearAttachmentTetrahedralMapping(molecule,analysis);
+  const substituent=analysis.substituents.find(item=>item.attachment);
+  if(!name||!mapped||!substituent)return;
+  const parentRS=mapped.filter(item=>item.scope==="parent").map(item=>({locant:item.locant,configuration:item.configuration}));
+  const parentPrefix=/^\(((?:\d+[EZ](?:,\d+[EZ])*))\)-/.exec(name);
+  const parentDescriptors=[
+    ...(parentPrefix?parentPrefix[1].split(",").map(item=>({locant:Number(item.slice(0,-1)),configuration:item.slice(-1)})):[]),
+    ...parentRS,
+  ].sort((a,b)=>a.locant-b.locant||a.configuration.localeCompare(b.configuration));
+  if(parentPrefix||parentRS.length){
+    const base=parentPrefix?name.slice(parentPrefix[0].length):name;
+    name="("+parentDescriptors.map(item=>""+item.locant+item.configuration).join(",")+")-"+base;
+  }
+  const internalRS=mapped.filter(item=>item.scope==="substituent").sort((a,b)=>a.locant-b.locant);
+  if(internalRS.length){
+    const original=String(substituent.locant)+"-("+substituent.name+")";
+    const start=name.indexOf(original);
+    if(start<0)return;
+    const descriptor="("+internalRS.map(item=>""+item.locant+item.configuration).join(",")+")-";
+    name=name.slice(0,start)+String(substituent.locant)+"-["+descriptor+substituent.name+"]"+name.slice(start+original.length);
+  }
+  return name;
+}
+
 export function linearMultipleAttachmentName(molecule: Molecule, analysis: Pick<Analysis,
   "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">): string | undefined {
   if (analysis.substituents.length !== 1 || analysis.doubleBondLocants.length || analysis.tripleBondLocants.length) return;
@@ -3005,7 +3072,9 @@ export function linearMultipleAttachmentName(molecule: Molecule, analysis: Pick<
   const evidence = bond[3] && stereo?.configuration
     ? [{ atomIds: [attachment.parentAtomId, attachment.rootAtomId] as [number, number], configuration: stereo.configuration }]
     : [];
-  if (!verifyLinearMultipleBondSubstituentModel(molecule, analysis, evidence)) return;
+  const tetrahedral=linearAttachmentTetrahedralMapping(molecule,analysis);
+  if (!tetrahedral||!verifyLinearMultipleBondSubstituentModel(molecule, analysis, evidence,
+    tetrahedral.map(({atomId,configuration})=>({atomId,configuration})))) return;
   const descriptor = bond[3] && stereo?.configuration ? `(${substituent.locant}${stereo.configuration})-` : "";
   const prefix = substituent.complex ? `${substituent.locant}-(${substituent.name})` : `${substituent.locant}-${substituent.name}`;
   return `${descriptor}${prefix}${makeChainName(analysis.mainChain.length, [], [])}`;
@@ -3037,8 +3106,10 @@ function verifiedLinearAttachmentScopes(molecule:Molecule,analysis:Analysis,acti
   profile:ReasoningNomenclatureProfile) {
   if(profile!=="blue-book-2013")return [];
   const localName=linearMultipleAttachmentName(molecule,analysis);
-  const displayed=language==="en"?translateSpanishIupacForDisplay(localName??""):localName;
-  if(!localName||analysis.name!==localName||activeName!==displayed)return [];
+  const localStereoName=linearMultipleAttachmentStereochemicalName(molecule,analysis);
+  const displayedNames=[localName,localStereoName].filter((name):name is string=>Boolean(name))
+    .map(name=>language==="en"?translateSpanishIupacForDisplay(name):name);
+  if(!localName||analysis.name!==localName||!displayedNames.includes(activeName))return [];
   return analysis.substituents.flatMap(substituent=>{
     const attachment=substituent.attachment;
     const bond=attachment&&molecule.bonds.find(([a,b])=>(a===attachment.parentAtomId&&b===attachment.rootAtomId)
@@ -7532,17 +7603,30 @@ export function buildActiveIupacReasoning(input: {
     verifiedUnlocantedAlkene: input.verifiedUnlocantedAlkene,
   });
   const linearName = convention === "current" ? linearMultipleAttachmentName(molecule, analysis) : undefined;
+  const linearStereoName=convention==="current"?linearMultipleAttachmentStereochemicalName(molecule,analysis):undefined;
+  const mappedTetrahedral=convention==="current"?linearAttachmentTetrahedralMapping(molecule,analysis)??[]:[];
+  const internalTetrahedral=mappedTetrahedral.filter(item=>item.scope==="substituent").sort((a,b)=>a.locant-b.locant);
+  const stereoTerm=internalTetrahedral.length
+    ? "("+internalTetrahedral.map(item=>String(item.locant)+item.configuration).join(",")+")-"
+      +(language==="en"?translateSpanishIupacForDisplay(analysis.substituents.find(item=>item.attachment)!.name)
+        :analysis.substituents.find(item=>item.attachment)!.name)
+    :undefined;
   if (linearName && analysis.name === linearName
-    && displayedName === (language === "en" ? translateSpanishIupacForDisplay(linearName) : linearName)) {
+    && [linearName,linearStereoName].filter((item):item is string=>Boolean(item))
+      .map(item=>language==="en"?translateSpanishIupacForDisplay(item):item).includes(displayedName)) {
     const substituent = analysis.substituents[0]!;
     const attachment = substituent.attachment!;
     const step = steps.find(item => item.nameRole === "substituent");
     const term = language === "en" ? translateSpanishIupacForDisplay(substituent.name) : substituent.name;
-    const unparenthesized = `${substituent.locant}-${term}`;
-    const parenthesized = `${substituent.locant}-(${term})`;
-    const parenthesizedPosition = displayedName.indexOf(parenthesized);
-    const position = parenthesizedPosition >= 0 ? parenthesizedPosition : displayedName.indexOf(unparenthesized);
-    const termStart = position < 0 ? -1 : position + String(substituent.locant).length + (parenthesizedPosition >= 0 ? 2 : 1);
+    const bracketed=stereoTerm?String(substituent.locant)+"-["+stereoTerm+"]":undefined;
+    const bracketedPosition=bracketed?displayedName.indexOf(bracketed):-1;
+    const unparenthesized=String(substituent.locant)+"-"+term;
+    const parenthesized=String(substituent.locant)+"-("+term+")";
+    const parenthesizedPosition=displayedName.indexOf(parenthesized);
+    const position=bracketedPosition>=0?bracketedPosition
+      :parenthesizedPosition>=0?parenthesizedPosition:displayedName.indexOf(unparenthesized);
+    const parentheticalPosition=bracketedPosition>=0?bracketedPosition:parenthesizedPosition;
+    const termStart=position<0?-1:position+String(substituent.locant).length+(parentheticalPosition>=0?2:1);
     const explanation = language === "en"
       ? `The ${substituent.atomIds.length}-carbon ${term} group is attached to C${substituent.locant} by a C${attachment.order===2?"=":"≡"}C bond.`
       : `El grupo ${term} de ${substituent.atomIds.length} carbonos se une a C${substituent.locant} mediante un enlace C${attachment.order===2?"=":"≡"}C.`;
@@ -7578,6 +7662,12 @@ export function buildActiveIupacReasoning(input: {
         step.advancedExplanation=[step.advancedExplanation,language==="en"
           ? `Blue Book 2013, P-29.3.2.1 names a simple acyclic group with its free valence at the end of its longest chain as an alkyl${attachment.order===2?"idene":"idyne"}; that free valence is locant 1 and is omitted. The mapped ${substituent.atomIds.length}-carbon group forms ${term.replace(/(?:ylidene|ylidyne)$/i,"")} + “-${attachment.order===2?"ylidene":"ylidyne"}”, giving ${term}, and joins parent C${substituent.locant} by C${attachment.order===2?"=":"≡"}C. The parent locant ${substituent.locant} is retained.`
           : `Blue Book 2013, P-29.3.2.1 nombra como alquil${attachment.order===2?"ideno":"idino"} el grupo acíclico simple cuya valencia libre está en el extremo de su cadena más larga; esa valencia recibe el localizador 1 y se omite. El grupo asignado tiene ${substituent.atomIds.length} ${substituent.atomIds.length===1?"carbono":"carbonos"}; ${term.replace(/(?:ilideno|ilidino)$/i,"")} + «-${attachment.order===2?"ilideno":"ilidino"}» forma ${term}, que se une a C${substituent.locant} parental mediante C${attachment.order===2?"=":"≡"}C. Se conserva el localizador parental ${substituent.locant}.`].filter(Boolean).join(" ");
+      if(internalTetrahedral.length&&!step.advancedExplanation.includes("P-91.3")){
+        const descriptor=internalTetrahedral.map(item=>String(item.locant)+item.configuration).join(",");
+        step.advancedExplanation += language==="en"
+          ? " The source graph and CIP analysis verify stereodescriptor "+descriptor+ " under P-91.2; the atom map ties it to the substituent locant, and P-91.3 places R/S before that prefix."
+          : " El grafo de origen y el análisis CIP verifican el descriptor estereoquímico "+descriptor+" conforme a P-91.2; el mapa atómico lo vincula al localizador interno, y P-91.3 sitúa R/S delante de ese prefijo.";
+      }
       const internalMethylLocants=(substituent.attachmentBranches??[])
         .filter(({branch})=>branch.name==="metil"&&branch.atomIds.length===1&&!branch.unsupported)
         .map(({locant})=>locant);
@@ -7593,11 +7683,12 @@ export function buildActiveIupacReasoning(input: {
           || a === attachment.parentAtomId && b === attachment.rootAtomId
           || b === attachment.parentAtomId && a === attachment.rootAtomId)
           .map(([a, b]) => [a, b] as [number, number]);
-        const item: ReasoningNameFragment = { text: term, start: termStart,
+        const fragmentTerm=stereoTerm??term;
+        const item: ReasoningNameFragment = { text: fragmentTerm, start: termStart,
           kind: "substituent", label: term, explanation, atomIds: [...substituent.atomIds, attachment.parentAtomId],
           bondIds: bonds, semanticId: `substituent:multiple-attachment:${substituent.locant}` };
         const prior = fragments[step.number];
-        const existing = prior && [prior, ...(prior.additionalFragments ?? [])].find(fragment => fragment.text === term);
+        const existing = prior && [prior, ...(prior.additionalFragments ?? [])].find(fragment => fragment.text === fragmentTerm);
         if (existing) Object.assign(existing, item);
         else if (prior) (prior.additionalFragments ??= []).push(item);
         else fragments[step.number] = item;
@@ -9826,6 +9917,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   }, [analysis, externalNameIsPrimary, localSuggestedNameUnavailable, molecule, nomenclatureConvention]);
   const verifiedLinearAttachmentStereoName = verifiedLinearAttachmentName
     && /^\(\d+[EZ]\)-/.test(verifiedLinearAttachmentName) ? verifiedLinearAttachmentName : undefined;
+  const verifiedLinearAttachmentStereochemicalName = verifiedLinearAttachmentName
+    ? linearMultipleAttachmentStereochemicalName(molecule,analysis) : undefined;
   const stereochemistryAvailable = useMemo(
     () => getMainChainStereoDescriptors(molecule, analysis.mainChain, true).length > 0
       || getTetrahedralStereoCenters(molecule).length > 0
@@ -9840,10 +9933,13 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const stereochemicalName = useMemo(
     () => !stereochemistryAvailable || localSuggestedNameUnavailable || externalNameIsPrimary
       ? pinName
-      : verifiedLinearAttachmentStereoName
-        ? localizedIupac(verifiedLinearAttachmentStereoName)
+      : verifiedLinearAttachmentName
+        ? verifiedLinearAttachmentStereochemicalName
+          ? localizedIupac(verifiedLinearAttachmentStereochemicalName)
+          : pinName
         : formatStereochemicalName(molecule, analysis.mainChain, pinName, { explicitDoubleBonds: true }),
-    [analysis.mainChain, externalNameIsPrimary, localSuggestedNameUnavailable, localizedIupac, molecule, pinName, stereochemistryAvailable, verifiedLinearAttachmentStereoName],
+    [analysis.mainChain, externalNameIsPrimary, localSuggestedNameUnavailable, localizedIupac, molecule, pinName, stereochemistryAvailable,
+      verifiedLinearAttachmentName, verifiedLinearAttachmentStereochemicalName],
   );
   const stereochemistryEnabled = showStereochemistry && !simplifiedModeEnabled;
   const nameWithSelectedStereochemistry = stereochemistryEnabled && stereochemistryAvailable

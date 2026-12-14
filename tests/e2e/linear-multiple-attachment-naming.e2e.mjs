@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import react from "@vitejs/plugin-react";
 import { createServer } from "vite";
 import { moleculeFromSmiles } from "../../app/openchemlib-adapter.ts";
+import { getTetrahedralStereoCenters } from "../../app/tetrahedral-stereochemistry.ts";
 
 let server, moduleServer, browser, origin, engine;
 before(async () => {
@@ -21,10 +22,27 @@ const cases = [
   { smiles: "CCC/C(CCCCC)=C/C", es: "(4Z)-4-etilidenononano", en: "(4Z)-4-ethylidenenonane", locant: 4, subName: /etilideno|ethylidene/, stereo: "Z" },
   { smiles: "CCCC/C(CCCCCC)=C/CC", es: "(5Z)-5-propilidenoundecano", en: "(5Z)-5-propylideneundecane", locant: 5, subName: /propilideno|propylidene/, stereo: "Z" },
   { smiles: "CCCCCC(=CC(C)C)CCCC", es: "5-(2-metilpropilideno)decano", en: "5-(2-methylpropylidene)decane", locant: 5, subName: /2-metilpropilideno|2-methylpropylidene/, branched: true },
+  { smiles: "CCCCCC/C(CCCCCCC)=C/[C@H](C)CC", es: "(7Z)-7-(2-metilbutilideno)tetradecano",
+    en: "(7Z)-7-(2-methylbutylidene)tetradecane", displayEs: "(7Z)-7-[(2R)-2-metilbutilideno]tetradecano",
+    displayEn: "(7Z)-7-[(2R)-2-methylbutylidene]tetradecane", locant: 7,
+    subName: /2-metilbutilideno|2-methylbutylidene/, stereo: "Z", tetrahedral: "R" },
 ];
 
 async function overlay(page) {
-  return page.locator(".reasoning-visual-overlay").evaluate(node => ({
+  let selected;
+  try { selected=await page.waitForFunction(() => document.querySelector(".reasoning-visual-overlay"),null,{timeout:5000}); }
+  catch {
+    const state=await page.evaluate(()=>({
+      overlays:document.querySelectorAll(".reasoning-visual-overlay").length,
+      activeSteps:[...document.querySelectorAll("button.reasoning-step-number[aria-pressed='true']")]
+        .map(node=>({step:node.closest("li")?.id,label:node.getAttribute("aria-label")})),
+      view:[...document.querySelectorAll(".view-mode-switch button")].map(node=>({text:node.textContent,pressed:node.getAttribute("aria-pressed")})),
+      canvas:document.querySelector(".molecule-stage")?.getAttribute("class"),
+      reasoningEnabled:document.querySelector(".reasoning-section")?.getAttribute("data-visual-enabled"),
+    }));
+    throw new Error(`Reasoning overlay did not render: ${JSON.stringify(state)}`);
+  }
+  return selected.evaluate(node => ({
     atoms: [...node.querySelectorAll("[data-reasoning-atom]")].map(item => Number(item.dataset.reasoningAtom)).sort((a, b) => a - b),
     bonds: [...node.querySelectorAll("[data-reasoning-bond]")].map(item => item.dataset.reasoningBond.split(":").map(Number).sort((a, b) => a - b).join(":" )).sort(),
   }));
@@ -37,6 +55,8 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
   const analysis = engine.analyzeMolecule(molecule);
   assert.equal(analysis.name, fixture.es);
   assert.equal(engine.localNamerCannotSafelyName(molecule, analysis), false);
+    const tetrahedral = getTetrahedralStereoCenters(molecule);
+    if (fixture.tetrahedral) assert.equal(tetrahedral.length, 1);
   const substituent = analysis.substituents.find(item => item.attachment);
   assert.ok(substituent);
   assert.equal(substituent.locant, fixture.locant);
@@ -69,7 +89,7 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
 
     for (const language of ["es", "en"]) {
       await page.getByRole("button", { name: language === "es" ? "Español" : "English", exact: true }).click();
-      const expectedName = language === "es" ? fixture.es : fixture.en;
+      const expectedName = language === "es" ? fixture.displayEs ?? fixture.es : fixture.displayEn ?? fixture.en;
       await page.waitForTimeout(1200);
       const shownName = (await page.locator(".iupac-dock-name").innerText()).replace(/\s+/g, " ");
       assert.ok(shownName.includes(expectedName), `${language} active local name: ${shownName}; stereo=${await stereoSwitch.getAttribute("aria-checked")}`);
@@ -83,6 +103,15 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
       if (!await rationale.evaluate(node => node.open)) await rationale.locator("summary").click();
       assert.match(await rationale.innerText(), /P-29\.3\.2\.1/);
       assert.match(await rationale.innerText(), fixture.subName);
+      let rsDescriptor;
+      if (fixture.tetrahedral) {
+        rsDescriptor = page.locator('button[data-name-fragment="stereo-center:' + tetrahedral[0].atomId + '"]:visible');
+        assert.equal(await rsDescriptor.count(), 1, "one mapped R/S control is visible/" + language + ": "
+          + JSON.stringify(await page.locator('button[data-name-fragment^="stereo-center:"]').evaluateAll(nodes => nodes.map(node => ({
+            fragment: node.dataset.nameFragment, text: node.innerText, step: node.closest("li")?.id,
+            role: node.closest("li")?.dataset.reasoningRole, visible: Boolean(node.getClientRects().length),
+          })))));
+      }
       if (fixture.branched) assert.match(await rationale.innerText(), /P-29\.4\.1/);
       const numbering = panel.locator('li[data-reasoning-role="numbering"]');
       const numberingWhy = numbering.locator("details[data-reasoning-rationale]");
@@ -111,10 +140,20 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
           atoms: [...new Set([...substituentAtoms, substituent.attachment.parentAtomId])].sort((a, b) => a - b),
           bonds: [...innerSubstituentBonds, boundary].map(([a, b]) => [a, b].sort((x, y) => x - y).join(":" )).sort(),
         }, `alkylidene and attachment bond/${language}/${view}`);
+        if (fixture.tetrahedral) {
+          await rsDescriptor.click();
+          assert.deepEqual(await overlay(page), { atoms: [tetrahedral[0].atomId], bonds: [] },
+            `R/S stereocenter/${language}/${view}`);
+        }
         const stereo = panel.locator('li[data-reasoning-role="stereo"]');
         if (fixture.stereo) {
-          const descriptor = stereo.locator('[data-name-fragment^="stereo:ez:"]').filter({ hasText: new RegExp(`${fixture.locant}${fixture.stereo}`) }).first();
-          assert.equal(await descriptor.count(), 1, `located E/Z descriptor/${language}/${view}`);
+          const descriptor = panel.locator('button[data-name-fragment^="stereo:ez:"]:visible')
+            .filter({ hasText: new RegExp(`${fixture.locant}${fixture.stereo}`) });
+          assert.equal(await descriptor.count(), 1, `one visible, semantically located E/Z descriptor/${language}/${view}: `
+            + JSON.stringify(await panel.locator('button[data-name-fragment^="stereo:ez:"]').evaluateAll(nodes => nodes.map(node => ({
+              fragment: node.dataset.nameFragment, text: node.innerText, step: node.closest("li")?.id,
+              role: node.closest("li")?.dataset.reasoningRole, visible: Boolean(node.getClientRects().length),
+            })))));
           await descriptor.click();
           assert.deepEqual(await overlay(page), {
             atoms: [boundary[0], boundary[1]].sort((a, b) => a - b),
