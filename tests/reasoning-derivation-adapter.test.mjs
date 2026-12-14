@@ -862,6 +862,8 @@ test("linear multiple-bond attachment evidence supports verified local names", (
       convention:"current",language,displayedName,generatedNames:[displayedName],canHighlight:true});
     const step=reasoning.steps.find(item=>item.nameRole==="substituent");
     assert.ok(step?.advancedExplanation?.includes("P-29.3.2.1"),`${language}: branched alkylidene rule ${JSON.stringify(step)}`);
+    assert.ok(step.advancedExplanation.includes("P-29.4.1"),`${language}: compound substituent construction ${JSON.stringify(step)}`);
+    assert.match(step.advancedExplanation, language === "en" ? /internal substituent locant 2/ : /localizador interno 2/);
     assert.match(step.advancedExplanation, language === "en" ? /2-methylpropylidene/ : /2-metilpropilideno/);
     assert.match(step.advancedExplanation, language === "en" ? /prop \+ “-ylidene”/ : /prop \+ «-ilideno»/);
     const parentStep=reasoning.steps.find(item=>item.nameRole==="parent");

@@ -7578,6 +7578,15 @@ export function buildActiveIupacReasoning(input: {
         step.advancedExplanation=[step.advancedExplanation,language==="en"
           ? `Blue Book 2013, P-29.3.2.1 names a simple acyclic group with its free valence at the end of its longest chain as an alkyl${attachment.order===2?"idene":"idyne"}; that free valence is locant 1 and is omitted. The mapped ${substituent.atomIds.length}-carbon group forms ${term.replace(/(?:ylidene|ylidyne)$/i,"")} + “-${attachment.order===2?"ylidene":"ylidyne"}”, giving ${term}, and joins parent C${substituent.locant} by C${attachment.order===2?"=":"≡"}C. The parent locant ${substituent.locant} is retained.`
           : `Blue Book 2013, P-29.3.2.1 nombra como alquil${attachment.order===2?"ideno":"idino"} el grupo acíclico simple cuya valencia libre está en el extremo de su cadena más larga; esa valencia recibe el localizador 1 y se omite. El grupo asignado tiene ${substituent.atomIds.length} ${substituent.atomIds.length===1?"carbono":"carbonos"}; ${term.replace(/(?:ilideno|ilidino)$/i,"")} + «-${attachment.order===2?"ilideno":"ilidino"}» forma ${term}, que se une a C${substituent.locant} parental mediante C${attachment.order===2?"=":"≡"}C. Se conserva el localizador parental ${substituent.locant}.`].filter(Boolean).join(" ");
+      const internalMethylLocants=(substituent.attachmentBranches??[])
+        .filter(({branch})=>branch.name==="metil"&&branch.atomIds.length===1&&!branch.unsupported)
+        .map(({locant})=>locant);
+      if(internalMethylLocants.length&&!step.advancedExplanation.includes("P-29.4.1")){
+        const locants=internalMethylLocants.join(",");
+        step.advancedExplanation += language==="en"
+          ? ` The simple methyl side group at internal substituent locant ${locants} prefixes the name of the longest propylidene chain, giving ${term} (P-29.4.1).`
+          : ` El grupo metilo simple en el localizador interno ${locants} precede al nombre de la cadena más larga, propilideno, y forma ${term} (P-29.4.1).`;
+      }
       if (canHighlight) {
         const group = new Set(substituent.atomIds);
         const bonds = molecule.bonds.filter(([a, b]) => group.has(a) && group.has(b)
