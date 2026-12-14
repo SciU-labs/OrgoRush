@@ -8016,7 +8016,8 @@ export function localNamerCannotSafelyName(molecule: Molecule, analysis: Analysi
   // by the multiple-bond substituent proof. Keep those names out of local
   // presentation until the R/S atom map is independently verified.
   if (molecule.atoms.some(atom=>atom.tetrahedralParity)
-    && molecule.bonds.some(([a,b,order=1])=>order>1&&numberedParent.has(a)!==numberedParent.has(b))) return true;
+    && molecule.bonds.some(([a,b,order=1])=>order>1&&numberedParent.has(a)!==numberedParent.has(b)
+      &&getElement(getAtom(a,molecule)!)==="C"&&getElement(getAtom(b,molecule)!)==="C")) return true;
   // The local stereo formatter projects onto the numbered parent. A configured
   // double bond in another scope must not lose its descriptor on presentation.
   if(molecule.bonds.some(([a,b,order=1,stereo])=>order>1 && stereo!==undefined
