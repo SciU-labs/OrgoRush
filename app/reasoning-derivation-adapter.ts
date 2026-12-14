@@ -1649,6 +1649,7 @@ export function addDoubleBondEvidence(input: {
   profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
   derivation?: ValidatedNameDerivation; numberedAtoms?: ReadonlyMap<number, number>; activeName?: string;
   parentUnsaturation?: readonly UnsaturationNameContribution[];
+  substituentAttachments?: readonly {parentAtomId:number;rootAtomId:number;locant:number;substituentName:string}[];
 }): PedagogicalDecision[] {
   const {graph,steps,source,language,derivation} = input;
   if (input.profile !== "blue-book-2013") return [];
@@ -1680,17 +1681,22 @@ export function addDoubleBondEvidence(input: {
     let scope: DoubleBondNumberingScope | undefined;
     if (numbered) {
       scope = {id:owner?.id ?? "parent",locant:Math.min(numbered.first,numbered.second)};
-      if (unit.configuration && (!derivation || geometry?.locant === scope.locant)) {
-        const written = `${scope.locant}${unit.configuration}`;
-        if (geometry && derivation?.name === name && [written,unit.configuration].includes(geometry.text)
-          && name.slice(geometry.start,geometry.end) === geometry.text) scope.written = {text:geometry.text,start:geometry.start};
-        else if (!owner) {
-          const token = tokens.includes(written) ? written
-            : tokens.filter(value=>/[EZ]$/.test(value)).length === 1 ? unit.configuration : "";
-          if (token && tokens.filter(value=>value===token).length === 1) {
-            scope.written = {text:token,start:prefix![0].indexOf("(")+1+tokens.slice(0,tokens.indexOf(token))
-              .reduce((length,value)=>length+value.length+1,0)};
-          }
+    } else if (nameReconciled) {
+      const attachment=input.substituentAttachments?.find(item=>
+        (item.parentAtomId===first&&item.rootAtomId===second)||(item.parentAtomId===second&&item.rootAtomId===first));
+      if(attachment)scope={id:"substituent-attachment",locant:attachment.locant,
+        attachment:{parentAtomId:attachment.parentAtomId,rootAtomId:attachment.rootAtomId,substituentName:attachment.substituentName}};
+    }
+    if (scope && unit.configuration && (!derivation || geometry?.locant === scope.locant || scope.id === "substituent-attachment")) {
+      const written = `${scope.locant}${unit.configuration}`;
+      if (geometry && derivation?.name === name && [written,unit.configuration].includes(geometry.text)
+        && name.slice(geometry.start,geometry.end) === geometry.text) scope.written = {text:geometry.text,start:geometry.start};
+      else if (!owner || scope.id === "substituent-attachment") {
+        const token = tokens.includes(written) ? written
+          : tokens.filter(value=>/[EZ]$/.test(value)).length === 1 ? unit.configuration : "";
+        if (token && tokens.filter(value=>value===token).length === 1) {
+          scope.written = {text:token,start:prefix![0].indexOf("(")+1+tokens.slice(0,tokens.indexOf(token))
+            .reduce((length,value)=>length+value.length+1,0)};
         }
       }
     }
@@ -1717,7 +1723,10 @@ export function addDoubleBondEvidence(input: {
     const locant = scope?.locant;
     const atoms = unit.atomIds, bonds:[number,number][] = [atoms];
     const endpointLocants: ReasoningVisualTarget["locants"] = locant === undefined ? [] : [[a,locant],[b,locant+1]];
-    const bondLabel = locant === undefined ? `C=C (${a}–${b})` : `C${locant}=C${locant+1}`;
+    const attached = scope?.id === "substituent-attachment" ? scope.attachment : undefined;
+    const bondLabel = attached
+      ? en ? `C=C attachment at C${locant}` : `Enlace C=C de unión en C${locant}`
+      : locant === undefined ? `C=C (${a}–${b})` : `C${locant}=C${locant+1}`;
     add({text:bondLabel,label:en?`Select double bond ${bondLabel}`:`Seleccionar doble enlace ${bondLabel}`,
       kind:"stereo", semanticId:`${id}:bond`,atomIds:atoms,bondIds:bonds},endpointLocants);
     if (scope?.written) {
@@ -1725,7 +1734,7 @@ export function addDoubleBondEvidence(input: {
       const descriptorId = scope.id === "parent" ? `stereo:ez:${locant}` : `${id}:descriptor`;
       add({...written,kind:"stereo",semanticId:descriptorId,
         label:en?`E/Z descriptor at position ${locant}`:`Descriptor E/Z en la posición ${locant}`,
-        atomIds:atoms,bondIds:bonds},[[a,scope.locant]]);
+        atomIds:atoms,bondIds:bonds},attached ? [[attached.parentAtomId,scope.locant]] : [[a,scope.locant]]);
       const parentContribution = scope.id === "parent" ? input.parentUnsaturation?.find(item =>
         item.bondType === "double" && item.locant === scope.locant && item.atomIds[0] === a && item.atomIds[1] === b
         && (item.text === String(locant) || item.text.startsWith(`${locant}-`))
@@ -1740,7 +1749,8 @@ export function addDoubleBondEvidence(input: {
       const location = doubleBondEndpointLabel(unit,index,language,scope);
       add({text:location,label:en?`Select endpoint ${location}`:`Seleccionar extremo ${location}`,
         kind:"stereo",semanticId:`${id}:end:${end.atomId}`,atomIds:[end.atomId],bondIds:[]},
-        locant === undefined ? [] : [[end.atomId,locant+index]]);
+        attached ? (end.atomId===attached.parentAtomId ? [[end.atomId,locant!]] : [])
+          : locant === undefined ? [] : [[end.atomId,locant+index]]);
       for (const [i,ligand] of end.ligands.entries()) {
         if (ligand.atomId === null) continue;
         const rank = end.comparison ? i === end.comparison.higher ? 1 : 2 : undefined;

@@ -640,6 +640,8 @@ type NamedSubstituent = {
   aryl?: MonomethylPhenyl;
   unsaturatedBonds?: { locant: number; order: BondOrder; atomIds: [number, number] }[];
   attachment?: { parentAtomId: number; rootAtomId: number; order: BondOrder };
+  attachmentPathAtomIds?: number[];
+  attachmentBranches?: { locant: number; branch: Omit<NamedSubstituent, "locant"> }[];
 };
 
 type Analysis = {
@@ -681,6 +683,7 @@ export type IupacReasoningStep = {
   number: "01" | "02" | "03" | "04" | "05" | "06" | "07";
   title: string;
   explanation: string;
+  advancedExplanation?: string;
   alphabeticalOrder?: AlphabeticalOrderPresentation;
   nameRole?: ReasoningNameFragment["kind"];
   numberingComparison?: {
@@ -2356,13 +2359,29 @@ function nameSubstituent(
   const pathSet = new Set(chosen.path);
   const omittedMultipleBond = chosen.path.some(id => (adjacency.get(id) ?? []).some(other =>
     componentSet.has(other) && !pathSet.has(other) && (bondOrders?.get(bondKey(id, other)) ?? 1) > 1));
+  const attachmentTreeEdges = component.reduce((count,id)=>count+(adjacency.get(id)??[]).filter(other=>componentSet.has(other)).length,0)/2;
+  const terminalAttachmentRoot = parent !== null && attachmentOrder > 1 && bondOrders
+    && chosen.path[0] === root
+    && (adjacency.get(root) ?? []).filter(id => componentSet.has(id)).length === 1
+    && attachmentTreeEdges === component.length - 1
+    && component.every(id => (adjacency.get(id) ?? []).filter(other => componentSet.has(other))
+      .every(other => (bondOrders.get(bondKey(id,other)) ?? 1) === 1));
+  const supportedAttachmentBranches = chosen.branches.every(branch => branch.name === "metil"
+    && branch.atomIds.length === 1 && !branch.unsupported && !branch.unsaturatedBonds?.length);
+  const attachmentSuffix = attachmentOrder === 2 ? "ilideno" : attachmentOrder === 3 ? "ilidino" : undefined;
+  const attachmentStem = parentName.endsWith("il") ? parentName.slice(0, -2) + attachmentSuffix : undefined;
+  const multipleAttachmentName = terminalAttachmentRoot && attachmentSuffix && attachmentStem
+    && chosen.path.length >= 2 && !omittedMultipleBond && supportedAttachmentBranches
+    ? `${branchParts.length ? `${branchParts.join("-")}` : ""}${attachmentStem}` : undefined;
 
   return {
-    name,
-    ...(omittedMultipleBond || chosen.branches.some(branch => branch.unsupported) ? { unsupported: true } : {}),
-    sortName: stripForAlphabetizing(name),
+    name: multipleAttachmentName ?? name,
+    ...(multipleAttachmentName || omittedMultipleBond || chosen.branches.some(branch => branch.unsupported) ? { unsupported: true } : {}),
+    sortName: stripForAlphabetizing(multipleAttachmentName ?? name),
     complex: branchParts.length > 0 || Boolean(unsaturatedPrefixName),
     atomIds: component,
+    ...(multipleAttachmentName ? { attachment: { parentAtomId: parent!, rootAtomId: root, order: attachmentOrder },
+      attachmentPathAtomIds: [...chosen.path], attachmentBranches: chosen.branches.map(({locant,...branch})=>({locant,branch})) } : {}),
     unsaturatedBonds: chosen.path.slice(0, -1).flatMap((atomId, index) => {
       const next = chosen.path[index + 1];
       const order = bondOrders?.get(bondKey(atomId, next)) ?? 1;
@@ -2882,27 +2901,39 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
       || ![2, 3].includes(attachment.order)) return false;
 
     const group = new Set(substituent.atomIds);
-    const adjacency = new Map(substituent.atomIds.map(id => [id, [] as number[]]));
-    for (const [a, b, order = 1] of skeleton.bonds) {
-      if (group.has(a) && group.has(b)) {
-        if (order !== 1) return false;
-        adjacency.get(a)!.push(b);
-        adjacency.get(b)!.push(a);
+    const internalBonds = skeleton.bonds.filter(([a,b])=>group.has(a)&&group.has(b));
+    const internalEdges = new Map(substituent.atomIds.map(id=>[id,[] as number[]]));
+    for(const [a,b,order=1] of internalBonds){
+      if(order!==1)return false;
+      internalEdges.get(a)!.push(b);internalEdges.get(b)!.push(a);
+    }
+    if(internalBonds.length!==substituent.atomIds.length-1
+      || internalEdges.get(attachment.rootAtomId)!.length!==1)return false;
+    const attachmentPath=substituent.attachmentPathAtomIds;
+    let substituentPath:number[];
+    if(attachmentPath){
+      substituentPath=[...attachmentPath];
+      if(substituentPath[0]!==attachment.rootAtomId||new Set(substituentPath).size!==substituentPath.length
+        ||substituentPath.some(id=>!group.has(id))||substituentPath.length<2)return false;
+    }else{
+      if([...internalEdges.values()].some(neighbors=>neighbors.length>2))return false;
+      substituentPath=[attachment.rootAtomId];
+      let previous=-1,current=attachment.rootAtomId;
+      while(substituentPath.length<substituent.atomIds.length){
+        const next=internalEdges.get(current)!.find(id=>id!==previous);
+        if(next===undefined||substituentPath.includes(next))return false;
+        substituentPath.push(next);previous=current;current=next;
       }
     }
-    if (substituent.atomIds.length - 1 !== [...adjacency.values()].reduce((n, ns) => n + ns.length, 0) / 2
-      || [...adjacency.values()].some(neighbors => neighbors.length > 2)
-      || adjacency.get(attachment.rootAtomId)!.length !== 1) return false;
-    const substituentPath = [attachment.rootAtomId];
-    let previous = -1, current = attachment.rootAtomId;
-    while (substituentPath.length < substituent.atomIds.length) {
-      const next = adjacency.get(current)!.find(id => id !== previous);
-      if (next === undefined || substituentPath.includes(next)) return false;
-      substituentPath.push(next);
-      previous = current;
-      current = next;
-    }
-    const expectedAtoms = [...analysis.mainChain, ...substituentPath].map((id, index) => ({ id: index, element: "C" }));
+    const branches=substituent.attachmentBranches??[];
+    if(branches.some(({locant,branch})=>!Number.isInteger(locant)||locant<2||locant>substituentPath.length
+      ||branch.name!=="metil"||branch.atomIds.length!==1||branch.unsupported||branch.unsaturatedBonds?.length))return false;
+    const branchIds=branches.flatMap(item=>item.branch.atomIds);
+    if(new Set([...substituentPath,...branchIds]).size!==substituent.atomIds.length
+      ||substituent.atomIds.some(id=>![...substituentPath,...branchIds].includes(id)))return false;
+    const expectedSubstituentName=`${branches.length?formatSubstituentGroups(branches.map(({locant,branch})=>({...branch,locant})) .map(item=>item)):""}${alkaneRoots[substituentPath.length]}${attachment.order===2?"ilideno":"ilidino"}`;
+    if(substituent.name!==expectedSubstituentName)return false;
+    const expectedAtoms = [...analysis.mainChain, ...substituentPath, ...branchIds].map((id, index) => ({ id: index, element: "C" }));
     const expectedBonds: [number, number, number][] = [];
     analysis.mainChain.slice(1).forEach((id, index) => {
       const locant = index + 1;
@@ -2912,10 +2943,13 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
     });
     substituentPath.slice(1).forEach((_id, index) =>
       expectedBonds.push([analysis.mainChain.length + index, analysis.mainChain.length + index + 1, 1]));
+    branches.forEach(({locant,branch},index)=>expectedBonds.push([
+      analysis.mainChain.length+locant-1, analysis.mainChain.length+substituentPath.length+index, 1]));
     expectedBonds.push([parentIndex, analysis.mainChain.length, attachment.order]);
     const forced = new Map<number, number>();
     analysis.mainChain.forEach((id, index) => forced.set(index, id));
     substituentPath.forEach((id, index) => forced.set(analysis.mainChain.length + index, id));
+    branches.forEach(({branch},index)=>forced.set(analysis.mainChain.length+substituentPath.length+index,branch.atomIds[0]!));
     if (molecule.atoms.length !== skeleton.atoms.length || skeleton.atoms.length !== expectedAtoms.length
       || !legacyGraphsIdentical({ atoms: expectedAtoms, bonds: expectedBonds }, skeleton, forced)) return false;
 
@@ -2923,7 +2957,7 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
     // directional E/Z metadata from each mapped source atom/bond. The
     // constitutional comparison above remains a separate proof from stereo.
     const sourceAtoms = new Map(molecule.atoms.map(atom => [atom.id, atom]));
-    const reconstructedIds = [...analysis.mainChain, ...substituentPath];
+    const reconstructedIds = [...analysis.mainChain, ...substituentPath, ...branchIds];
     const reconstructed = {
       atoms: reconstructedIds.map(id => ({ ...sourceAtoms.get(id)! })),
       bonds: expectedBonds.map(([a, b, order]) => {
@@ -2956,24 +2990,63 @@ export function verifyLinearMultipleBondSubstituentModel(molecule: Molecule, ana
   } catch { return false; }
 }
 
-function linearMultipleAttachmentName(molecule: Molecule, analysis: Pick<Analysis,
+export function linearMultipleAttachmentName(molecule: Molecule, analysis: Pick<Analysis,
   "mainChain" | "substituents" | "doubleBondLocants" | "tripleBondLocants">): string | undefined {
   if (analysis.substituents.length !== 1 || analysis.doubleBondLocants.length || analysis.tripleBondLocants.length) return;
   const substituent = analysis.substituents[0]!;
   const attachment = substituent.attachment;
-  if (!attachment || attachment.order !== 2 || substituent.locant !== analysis.mainChain.indexOf(attachment.parentAtomId) + 1
-    || substituent.name !== `${alkaneRoots[substituent.atomIds.length]}ilideno`) return;
+  if (!attachment || ![2,3].includes(attachment.order) || substituent.locant !== analysis.mainChain.indexOf(attachment.parentAtomId) + 1) return;
   const bond = molecule.bonds.find(([a, b]) => a === attachment.parentAtomId && b === attachment.rootAtomId
     || b === attachment.parentAtomId && a === attachment.rootAtomId);
   if (!bond) return;
-  const stereo = inspectDoubleBondStereochemistry(molecule, attachment.parentAtomId, attachment.rootAtomId);
-  if (bond[3] && (!stereo.stereogenic || !stereo.configuration)) return;
-  const evidence = bond[3] && stereo.configuration
+  const stereo = attachment.order===2 ? inspectDoubleBondStereochemistry(molecule, attachment.parentAtomId, attachment.rootAtomId) : undefined;
+  if (bond[3] && (!stereo?.stereogenic || !stereo.configuration)) return;
+  if (attachment.order===3 && bond[3]) return;
+  const evidence = bond[3] && stereo?.configuration
     ? [{ atomIds: [attachment.parentAtomId, attachment.rootAtomId] as [number, number], configuration: stereo.configuration }]
     : [];
   if (!verifyLinearMultipleBondSubstituentModel(molecule, analysis, evidence)) return;
-  const descriptor = bond[3] && stereo.configuration ? `(${substituent.locant}${stereo.configuration})-` : "";
-  return `${descriptor}${substituent.locant}-${substituent.name}${makeChainName(analysis.mainChain.length, [], [])}`;
+  const descriptor = bond[3] && stereo?.configuration ? `(${substituent.locant}${stereo.configuration})-` : "";
+  const prefix = substituent.complex ? `${substituent.locant}-(${substituent.name})` : `${substituent.locant}-${substituent.name}`;
+  return `${descriptor}${prefix}${makeChainName(analysis.mainChain.length, [], [])}`;
+}
+
+function acyclicCarbonDiameter(molecule:Molecule) {
+  const skeleton=carbonSkeleton(molecule), count=skeleton.atoms.length;
+  if(count<1 || skeleton.bonds.length!==count-1 || skeleton.rings?.length)return;
+  const adjacency=buildAdjacency(skeleton);
+  const distances=(start:number) => {
+    const distance=new Map<number,number>([[start,0]]), queue=[start];
+    for(let index=0;index<queue.length;index++){
+      const atom=queue[index]!;
+      for(const next of adjacency.get(atom)??[])if(!distance.has(next)){
+        distance.set(next,distance.get(atom)!+1);queue.push(next);
+      }
+    }
+    return distance;
+  };
+  const first=skeleton.atoms[0]!.id, fromFirst=distances(first);
+  if(fromFirst.size!==count)return;
+  const farthest=[...fromFirst].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  if(farthest===undefined)return;
+  const fromFarthest=distances(farthest);
+  return fromFarthest.size===count ? Math.max(...fromFarthest.values())+1 : undefined;
+}
+
+function verifiedLinearAttachmentScopes(molecule:Molecule,analysis:Analysis,activeName:string,language:AppLanguage,
+  profile:ReasoningNomenclatureProfile) {
+  if(profile!=="blue-book-2013")return [];
+  const localName=linearMultipleAttachmentName(molecule,analysis);
+  const displayed=language==="en"?translateSpanishIupacForDisplay(localName??""):localName;
+  if(!localName||analysis.name!==localName||activeName!==displayed)return [];
+  return analysis.substituents.flatMap(substituent=>{
+    const attachment=substituent.attachment;
+    const bond=attachment&&molecule.bonds.find(([a,b])=>(a===attachment.parentAtomId&&b===attachment.rootAtomId)
+      ||(a===attachment.rootAtomId&&b===attachment.parentAtomId));
+    return attachment?.order===2&&bond&&(bond[2]??1)===2&&analysis.mainChain[substituent.locant-1]===attachment.parentAtomId
+      ?[{parentAtomId:attachment.parentAtomId,rootAtomId:attachment.rootAtomId,locant:substituent.locant,
+        substituentName:language==="en"?translateSpanishIupacForDisplay(substituent.name):substituent.name}]:[];
+  });
 }
 
 function carbonSkeleton(molecule: Molecule): Molecule {
@@ -7465,19 +7538,53 @@ export function buildActiveIupacReasoning(input: {
     const attachment = substituent.attachment!;
     const step = steps.find(item => item.nameRole === "substituent");
     const term = language === "en" ? translateSpanishIupacForDisplay(substituent.name) : substituent.name;
-    const position = displayedName.indexOf(`${substituent.locant}-${term}`);
+    const unparenthesized = `${substituent.locant}-${term}`;
+    const parenthesized = `${substituent.locant}-(${term})`;
+    const parenthesizedPosition = displayedName.indexOf(parenthesized);
+    const position = parenthesizedPosition >= 0 ? parenthesizedPosition : displayedName.indexOf(unparenthesized);
+    const termStart = position < 0 ? -1 : position + String(substituent.locant).length + (parenthesizedPosition >= 0 ? 2 : 1);
     const explanation = language === "en"
-      ? `The ${substituent.atomIds.length}-carbon ${term} group is attached to C${substituent.locant} by a C=C double bond.`
-      : `El grupo ${term} de ${substituent.atomIds.length} carbonos se une a C${substituent.locant} mediante un enlace doble C=C.`;
+      ? `The ${substituent.atomIds.length}-carbon ${term} group is attached to C${substituent.locant} by a C${attachment.order===2?"=":"≡"}C bond.`
+      : `El grupo ${term} de ${substituent.atomIds.length} carbonos se une a C${substituent.locant} mediante un enlace C${attachment.order===2?"=":"≡"}C.`;
     if (step && position >= 0) {
       step.explanation += ` ${explanation}`;
+      const diameter=acyclicCarbonDiameter(molecule);
+      const parentStep=steps.find(item=>item.nameRole==="parent");
+      const parentRoot=alkaneRoots[analysis.mainChain.length];
+      const parentHydride=makeChainName(analysis.mainChain.length,[],[]);
+      const parentStructureVerified=diameter===analysis.mainChain.length && Boolean(parentRoot)
+        && analysis.chainName===parentHydride && analysis.mainChain.every(id=>molecule.atoms.some(atom=>atom.id===id));
+      if(parentStep&&parentStructureVerified){
+        const parentName=language==="en"?translateSpanishIupacForDisplay(parentHydride):parentHydride;
+        parentStep.explanation += language==="en"
+          ? ` The ${diameter}-atom parent hydride is ${parentName}: the numerical term “${parentRoot}-” plus the saturated ending “-ane” (P-21.2.1).`
+          : ` El hidruro parental de ${diameter} ${diameter===1?"átomo":"átomos"} es ${parentName}: la raíz numérica «${parentRoot}-» más la terminación saturada «-ano» (P-21.2.1).`;
+        const parentBasis=language==="en"
+          ? `Blue Book 2013, P-44.3.2 selects an acyclic parent chain by its greater number of skeletal atoms before considering unsaturation. The carbon skeleton is a tree whose longest path has ${diameter} atoms; the selected parent maps to that path. P-21.2.1 forms ${parentName} from “${parentRoot}-” and “-ane”.`
+          : `Blue Book 2013, P-44.3.2 selecciona la cadena parental acíclica por su mayor número de átomos esqueléticos antes de considerar la insaturación. El esqueleto carbonado es un árbol cuya ruta más larga tiene ${diameter} átomos y coincide con el padre seleccionado. P-21.2.1 forma ${parentName} a partir de «${parentRoot}-» y «-ano».`;
+        if(!parentStep.advancedExplanation?.includes("P-44.3.2"))
+          parentStep.advancedExplanation=[parentStep.advancedExplanation,parentBasis].filter(Boolean).join(" ");
+      }
+      const numberingStep=steps.find(item=>item.nameRole==="numbering");
+      const comparison=numberingStep?.numberingCriterionComparisons?.find(item=>item.criterion==="substituent-groups"
+        &&item.selectedLocants.includes(substituent.locant)&&item.comparison<0);
+      if(numberingStep&&comparison&&!numberingStep.advancedExplanation?.includes("P-14.4")){
+        const selected=comparison.selectedLocants.join(","),alternative=comparison.alternativeLocants.join(",");
+        numberingStep.advancedExplanation=[numberingStep.advancedExplanation,language==="en"
+          ? `Blue Book 2013, P-14.4(f) compares detachable-prefix locants as an increasing set; P-14.3.5 resolves the first point of difference. The evidenced sets ${selected} and ${alternative} therefore select C${substituent.locant}.`
+          : `Blue Book 2013, P-14.4(f) compara los localizadores de prefijos separables como conjuntos crecientes; P-14.3.5 resuelve el primer punto de diferencia. Los conjuntos evidenciados ${selected} y ${alternative} seleccionan así C${substituent.locant}.`].filter(Boolean).join(" ");
+      }
+      if(!step.advancedExplanation?.includes("P-29.3.2.1"))
+        step.advancedExplanation=[step.advancedExplanation,language==="en"
+          ? `Blue Book 2013, P-29.3.2.1 names a simple acyclic group with its free valence at the end of its longest chain as an alkyl${attachment.order===2?"idene":"idyne"}; that free valence is locant 1 and is omitted. The mapped ${substituent.atomIds.length}-carbon group forms ${term.replace(/(?:ylidene|ylidyne)$/i,"")} + “-${attachment.order===2?"ylidene":"ylidyne"}”, giving ${term}, and joins parent C${substituent.locant} by C${attachment.order===2?"=":"≡"}C. The parent locant ${substituent.locant} is retained.`
+          : `Blue Book 2013, P-29.3.2.1 nombra como alquil${attachment.order===2?"ideno":"idino"} el grupo acíclico simple cuya valencia libre está en el extremo de su cadena más larga; esa valencia recibe el localizador 1 y se omite. El grupo asignado tiene ${substituent.atomIds.length} ${substituent.atomIds.length===1?"carbono":"carbonos"}; ${term.replace(/(?:ilideno|ilidino)$/i,"")} + «-${attachment.order===2?"ilideno":"ilidino"}» forma ${term}, que se une a C${substituent.locant} parental mediante C${attachment.order===2?"=":"≡"}C. Se conserva el localizador parental ${substituent.locant}.`].filter(Boolean).join(" ");
       if (canHighlight) {
         const group = new Set(substituent.atomIds);
         const bonds = molecule.bonds.filter(([a, b]) => group.has(a) && group.has(b)
           || a === attachment.parentAtomId && b === attachment.rootAtomId
           || b === attachment.parentAtomId && a === attachment.rootAtomId)
           .map(([a, b]) => [a, b] as [number, number]);
-        const item: ReasoningNameFragment = { text: term, start: position + String(substituent.locant).length + 1,
+        const item: ReasoningNameFragment = { text: term, start: termStart,
           kind: "substituent", label: term, explanation, atomIds: [...substituent.atomIds, attachment.parentAtomId],
           bondIds: bonds, semanticId: `substituent:multiple-attachment:${substituent.locant}` };
         const prior = fragments[step.number];
@@ -7805,6 +7912,11 @@ export function localNamerCannotSafelyName(molecule: Molecule, analysis: Analysi
   if (analysis.substituents.some(item => item.unsupported)) return true;
   if (analysis.cyclicUnsupported) return true;
   const numberedParent=new Set(analysis.mainChain);
+  // Absolute tetrahedral parity outside the parent is not yet reconstructed
+  // by the multiple-bond substituent proof. Keep those names out of local
+  // presentation until the R/S atom map is independently verified.
+  if (molecule.atoms.some(atom=>atom.tetrahedralParity)
+    && molecule.bonds.some(([a,b,order=1])=>order>1&&numberedParent.has(a)!==numberedParent.has(b))) return true;
   // The local stereo formatter projects onto the numbered parent. A configured
   // double bond in another scope must not lose its descriptor on presentation.
   if(molecule.bonds.some(([a,b,order=1,stereo])=>order>1 && stereo!==undefined
@@ -9698,10 +9810,18 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         : stripStereochemicalDescriptors(suggestedIupacNameWithOmittedLocants(analysis)),
     [analysis, calculatedAnalysis, externalCandidateNameUnavailable, externalNameIsPrimary, language, localSuggestedNameUnavailable, localizedIupac, molecule, pubChemIupacName, sourceNameOverride, sourceNameOverrideRequiresExternal],
   );
+  const verifiedLinearAttachmentName = useMemo(() => {
+    if (nomenclatureConvention !== "current" || localSuggestedNameUnavailable || externalNameIsPrimary) return undefined;
+    const candidate = linearMultipleAttachmentName(molecule, analysis);
+    return candidate && analysis.name === candidate ? candidate : undefined;
+  }, [analysis, externalNameIsPrimary, localSuggestedNameUnavailable, molecule, nomenclatureConvention]);
+  const verifiedLinearAttachmentStereoName = verifiedLinearAttachmentName
+    && /^\(\d+[EZ]\)-/.test(verifiedLinearAttachmentName) ? verifiedLinearAttachmentName : undefined;
   const stereochemistryAvailable = useMemo(
     () => getMainChainStereoDescriptors(molecule, analysis.mainChain, true).length > 0
-      || getTetrahedralStereoCenters(molecule).length > 0,
-    [analysis.mainChain, molecule],
+      || getTetrahedralStereoCenters(molecule).length > 0
+      || Boolean(verifiedLinearAttachmentStereoName),
+    [analysis.mainChain, molecule, verifiedLinearAttachmentStereoName],
   );
   // An unassigned but stereogenic double bond must be editable without
   // assigning E/Z merely by enabling the display switch.
@@ -9711,8 +9831,10 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const stereochemicalName = useMemo(
     () => !stereochemistryAvailable || localSuggestedNameUnavailable || externalNameIsPrimary
       ? pinName
-      : formatStereochemicalName(molecule, analysis.mainChain, pinName, { explicitDoubleBonds: true }),
-    [analysis.mainChain, externalNameIsPrimary, localSuggestedNameUnavailable, molecule, pinName, stereochemistryAvailable],
+      : verifiedLinearAttachmentStereoName
+        ? localizedIupac(verifiedLinearAttachmentStereoName)
+        : formatStereochemicalName(molecule, analysis.mainChain, pinName, { explicitDoubleBonds: true }),
+    [analysis.mainChain, externalNameIsPrimary, localSuggestedNameUnavailable, localizedIupac, molecule, pinName, stereochemistryAvailable, verifiedLinearAttachmentStereoName],
   );
   const stereochemistryEnabled = showStereochemistry && !simplifiedModeEnabled;
   const nameWithSelectedStereochemistry = stereochemistryEnabled && stereochemistryAvailable
@@ -10270,8 +10392,10 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         ? activeAnalysis.numberedAtoms : undefined;
       const parentUnsaturation = numberedAtoms && verifiedUnlocantedAlkene
         ? deriveUnsaturationNameContributions(activeAnalysis, activeChemicalName, language) : undefined;
+      const substituentAttachments=!externalNameIsPrimary&&!sourceNameOverrideRequiresExternal
+        ?verifiedLinearAttachmentScopes(molecule,activeAnalysis,activeChemicalName,language,structuralProfile):[];
       addDoubleBondEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
-        numberedAtoms,activeName:activeChemicalName,parentUnsaturation});
+        numberedAtoms,activeName:activeChemicalName,parentUnsaturation,substituentAttachments});
       addTetrahedralStereoEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
         numberedAtoms,preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length))});
     }

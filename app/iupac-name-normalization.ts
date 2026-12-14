@@ -7,6 +7,9 @@ const alkylRootPattern = IUPAC_ROOTS
   .sort((left, right) => right.length - left.length)
   .join("|");
 const alkoxyMultipliers = "di|tri|tetra|penta|hexa|hepta|octa|nona|deca";
+const spanishBranchedAlkylidene = new RegExp(
+  `(^|[-,(])(\\d+-)(met)il(${alkylRootPattern})ilideno(?=[a-z]|$|[-,)])`, "g",
+);
 const spanishAlkoxyPrefix = new RegExp(
   `(^|[-,(])((?:${alkoxyMultipliers})?)(${alkylRootPattern})oxi(?=[a-z-]|$)`,
   "g",
@@ -580,8 +583,11 @@ export function translateSpanishIupacForDisplay(value: string) {
   if (/^decahidronaftaleno$/i.test(value.trim())) return "decahydronaphthalene";
   const pinDecalin = /^\(4a([rs]),8a([rs])\)-decahidronaftaleno$/i.exec(value.trim());
   if (pinDecalin) return `(4a${pinDecalin[1].toLowerCase()},8a${pinDecalin[2].toLowerCase()})-decahydronaphthalene`;
+  const branchedAlkylidene = value.replace(spanishBranchedAlkylidene,
+    (_match, boundary: string, locant: string, branchRoot: string, root: string) =>
+      `${boundary}${locant}${englishIupacRoot(branchRoot)}yl${englishIupacRoot(root)}ylidene`);
   return canonicalizeEnglishAcyclicPrefixes(
-    alphabetizeEnglishHalogenPrefixes(compactHalogenatedName(translateSpanishIupacToOpsin(value))),
+    alphabetizeEnglishHalogenPrefixes(compactHalogenatedName(translateSpanishIupacToOpsin(branchedAlkylidene))),
   );
 }
 

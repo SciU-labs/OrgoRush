@@ -2,7 +2,8 @@ import { describeAcyclicPriority } from "./acyclic-cip-comparison.ts";
 import type { DoubleBondLigandEvidence, DoubleBondUnitEvidence } from "./double-bond-stereochemistry.ts";
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 
-export type DoubleBondNumberingScope = { id: string; locant: number; written?: { text: string; start: number } };
+export type DoubleBondNumberingScope = { id: string; locant: number; written?: { text: string; start: number };
+  attachment?: { parentAtomId: number; rootAtomId: number; substituentName: string } };
 export type PedagogicalDoubleBond = { unit: DoubleBondUnitEvidence; scope?: DoubleBondNumberingScope; decision?: PedagogicalDecision };
 type Language = "en" | "es";
 type LigandLabel = (end: number, ligand: DoubleBondLigandEvidence, language: Language) => string;
@@ -10,6 +11,9 @@ const symbols: Record<number,string> = {1:"H",6:"C",7:"N",8:"O",9:"F",16:"S",17:
 
 export function doubleBondEndpointLabel(unit: DoubleBondUnitEvidence, index: number, language: Language,
   scope?: DoubleBondNumberingScope) {
+  if (scope?.id === "substituent-attachment" && scope.attachment) return unit.atomIds[index] === scope.attachment.parentAtomId
+    ? language === "en" ? `parent C${scope.locant}` : `C${scope.locant} parental`
+    : language === "en" ? `attachment carbon of ${scope.attachment.substituentName}` : `carbono de unión de ${scope.attachment.substituentName}`;
   if (scope) return scope.id === "parent" ? `C${scope.locant+index}`
     : language === "en" ? `substituent C${scope.locant+index}` : `C${scope.locant+index} del sustituyente`;
   return language === "en" ? `carbon atom ${unit.atomIds[index]}` : `átomo de carbono ${unit.atomIds[index]}`;
@@ -17,7 +21,9 @@ export function doubleBondEndpointLabel(unit: DoubleBondUnitEvidence, index: num
 
 export function explainDoubleBond(unit: DoubleBondUnitEvidence, language: Language, label: LigandLabel, scope?: DoubleBondNumberingScope) {
   const en = language === "en";
-  const title = scope?.id === "parent" ? `C${scope.locant}=C${scope.locant+1}`
+  const title = scope?.id === "substituent-attachment"
+    ? en ? `C=C attachment at parent C${scope.locant}` : `Enlace de unión C=C en C${scope.locant} parental`
+    : scope?.id === "parent" ? `C${scope.locant}=C${scope.locant+1}`
     : en ? `C=C bond (${unit.atomIds.join("–")})` : `Enlace C=C (${unit.atomIds.join("–")})`;
   const endLabels = unit.ends.map((_,i) => doubleBondEndpointLabel(unit,i,language,scope));
   const sides = unit.ends.map((end,i) => {

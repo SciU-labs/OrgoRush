@@ -845,4 +845,51 @@ test("linear multiple-bond attachment evidence supports verified local names", (
     assert.equal(page.verifyLinearMultipleBondSubstituentModel(molecule, incorrect, expectedStereo), false,
       `${smiles}: a reconstruction with the wrong boundary bond order is rejected`);
   }
+  const branched = imported("CCCCCC(=CC(C)C)CCCC");
+  const branchedAnalysis = page.analyzeMolecule(branched);
+  const branchedGroup = branchedAnalysis.substituents.find(item => item.attachment);
+  assert.ok(branchedGroup, `a terminally attached branched alkylidene is recognized from its graph: ${JSON.stringify({name:branchedAnalysis.name,substituents:branchedAnalysis.substituents})}`);
+  assert.equal(branchedGroup.name, "2-metilpropilideno");
+  assert.equal(branchedAnalysis.name, "5-(2-metilpropilideno)decano", JSON.stringify({name:branchedAnalysis.name,chain:branchedAnalysis.chainName,main:branchedAnalysis.mainChain,sub:branchedGroup}));
+  assert.equal(page.linearMultipleAttachmentName(branched,branchedAnalysis),branchedAnalysis.name);
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(branched, branchedAnalysis), true);
+  assert.equal(page.localNamerCannotSafelyName(branched, branchedAnalysis), false);
+  assert.equal(translateSpanishIupacForDisplay(branchedAnalysis.name), "5-(2-methylpropylidene)decane");
+  assert.equal(translateSpanishIupacForDisplay(branchedGroup.name),"2-methylpropylidene");
+  for (const language of ["es", "en"]) {
+    const displayedName=language==="en"?translateSpanishIupacForDisplay(branchedAnalysis.name):branchedAnalysis.name;
+    const reasoning=page.buildActiveIupacReasoning({molecule:branched,analyses:{current:branchedAnalysis,legacy:branchedAnalysis},
+      convention:"current",language,displayedName,generatedNames:[displayedName],canHighlight:true});
+    const step=reasoning.steps.find(item=>item.nameRole==="substituent");
+    assert.ok(step?.advancedExplanation?.includes("P-29.3.2.1"),`${language}: branched alkylidene rule ${JSON.stringify(step)}`);
+    assert.match(step.advancedExplanation, language === "en" ? /2-methylpropylidene/ : /2-metilpropilideno/);
+    assert.match(step.advancedExplanation, language === "en" ? /prop \+ “-ylidene”/ : /prop \+ «-ilideno»/);
+    const parentStep=reasoning.steps.find(item=>item.nameRole==="parent");
+    assert.ok(parentStep?.advancedExplanation?.includes("P-44.3.2"),`${language}: evidenced principal-chain selection`);
+    assert.ok(parentStep.advancedExplanation.includes("P-21.2.1"),`${language}: parent-hydride root and ending`);
+    assert.match(parentStep.advancedExplanation, language === "en" ? /decane.*“dec-”.*“-ane”/ : /decano.*«dec-».*«-ano»/);
+    const numberingStep=reasoning.steps.find(item=>item.nameRole==="numbering");
+    assert.ok(numberingStep?.numberingCriterionComparisons?.some(item=>item.criterion==="substituent-groups"
+      &&item.selectedLocants.includes(branchedGroup.locant)&&item.comparison<0),`${language}: evaluated numbering evidence`);
+    assert.match(numberingStep.advancedExplanation??"",/P-14\.4/);
+    const controls=[reasoning.fragments[step.number],...(reasoning.fragments[step.number]?.additionalFragments??[])].filter(Boolean);
+    const control=controls.find(item=>item.semanticId?.startsWith("substituent:multiple-attachment:"));
+    assert.ok(control,`${language}: branch fragment control`);
+    assert.equal(displayedName.slice(control.start,control.start+control.text.length),control.text,
+      JSON.stringify({displayedName,start:control.start,text:control.text,semanticId:control.semanticId}));
+    assert.deepEqual(new Set(control.atomIds),new Set([...branchedGroup.atomIds,branchedGroup.attachment.parentAtomId]));
+    assert.ok(control.bondIds.some(([a,b])=>[a,b].includes(branchedGroup.attachment.rootAtomId)
+      &&[a,b].includes(branchedGroup.attachment.parentAtomId)));
+  }
+  const wrongBranchLocant=structuredClone(branchedAnalysis);
+  wrongBranchLocant.substituents.find(item=>item.attachment).attachmentBranches[0].locant=3;
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(branched,wrongBranchLocant),false,
+    "the name is not accepted when the reconstructed internal branch locant disagrees with its atom map");
+  const rSBranch=imported("CCCCCC(=C[C@H](C)CC)CCCCCC");
+  const rSAnalysis=page.analyzeMolecule(rSBranch);
+  assert.ok(rSBranch.atoms.some(atom=>atom.tetrahedralParity),"the transfer graph carries specified R/S evidence");
+  assert.equal(page.verifyLinearMultipleBondSubstituentModel(rSBranch,rSAnalysis),false,
+    "constitutional reconstruction alone does not verify an R/S-bearing substituent");
+  assert.equal(page.localNamerCannotSafelyName(rSBranch,rSAnalysis),true,
+    "local-name emission remains conservatively blocked until its R/S correspondence is proven");
 });
