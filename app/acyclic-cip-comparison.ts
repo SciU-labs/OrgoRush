@@ -138,6 +138,6 @@ export function describeAcyclicPriority(proof:AcyclicPriority, language:"es"|"en
   const list=(side:Layers)=>"["+block(side).map(n=>symbols[n.z]).join(", ")+"]";
   const entry=(side:Layers)=>symbols[block(side)[proof.position]?.z ?? 0];
   return language==="en"
-    ? `The preceding ${proof.depth-1} spheres tie. In sphere ${proof.depth}, the corresponding branches give ${list(high)} and ${list(low)}. At the first difference, ${entry(high)} outranks ${entry(low)}.`
-    : `Las ${proof.depth-1} esferas anteriores empatan. En la esfera ${proof.depth}, las ramas correspondientes dan ${list(high)} y ${list(low)}. En la primera diferencia, ${entry(high)} tiene prioridad sobre ${entry(low)}.`;
+    ? `The comparisons in the preceding ${proof.depth-1} spheres show no differences. In sphere ${proof.depth}, the corresponding branches give ${list(high)} and ${list(low)}. At the first difference, ${entry(high)} outranks ${entry(low)}.`
+    : `Las comparaciones de las ${proof.depth-1} esferas anteriores no presentan diferencias. En la esfera ${proof.depth}, las ramas correspondientes dan ${list(high)} y ${list(low)}. En la primera diferencia, ${entry(high)} tiene prioridad sobre ${entry(low)}.`;
 }
