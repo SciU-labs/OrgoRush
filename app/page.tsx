@@ -7672,13 +7672,14 @@ export function buildActiveIupacReasoning(input: {
       const path = substituent.attachmentPathAtomIds;
       const chainLength = path?.length ?? substituent.atomIds.length;
       const suffix = attachment.order===2?"ilideno":"ilidino";
-      const baseEs = `${alkaneRoots[chainLength]}${suffix}`;
+      const root = alkaneRoots[chainLength];
+      const baseEs = `${root}${suffix}`;
       const base = language==="en"?translateSpanishIupacForDisplay(baseEs):baseEs;
       const branchLocants = (substituent.attachmentBranches??[]).map(({locant})=>locant).sort((a,b)=>a-b);
       if(!step.advancedExplanation?.includes("P-29.3.2.1"))
         step.advancedExplanation=[step.advancedExplanation,language==="en"
-          ? `Under Blue Book 2013, P-29.3.2.1, the longest substituent chain has ${chainLength} carbons and gives the base prefix ${base}. The terminal attachment has internal locant 1, which is omitted in that prefix.`
-          : `Según el Blue Book 2013, P-29.3.2.1, la cadena más larga del sustituyente tiene ${chainLength} carbonos y da el prefijo base ${base}. La unión terminal recibe el localizador interno 1, que se omite en ese prefijo.`].filter(Boolean).join(" ");
+          ? `Under Blue Book 2013, P-29.3.2.1, the longest substituent chain has ${chainLength} carbons and gives the base prefix ${base} (${root} + “-${attachment.order===2?"ylidene":"ylidyne"}”). The terminal attachment has internal locant 1, which is omitted in that prefix.`
+          : `Según el Blue Book 2013, P-29.3.2.1, la cadena más larga del sustituyente tiene ${chainLength} carbonos y da el prefijo base ${base} (${root} + «-${suffix}»). La unión terminal recibe el localizador interno 1, que se omite en ese prefijo.`].filter(Boolean).join(" ");
       if(internalTetrahedral.length&&!step.advancedExplanation.includes("P-91.3")){
         const descriptor=internalTetrahedral.map(item=>String(item.locant)+item.configuration).join(",");
         step.advancedExplanation += language==="en"
@@ -7688,7 +7689,7 @@ export function buildActiveIupacReasoning(input: {
       if(branchLocants.length&&!step.advancedExplanation.includes("P-29.4.1")){
         const locants=branchLocants.join(", ");
         step.advancedExplanation += language==="en"
-          ? ` Add ${branchLocants.length===1?"the methyl group at internal locant":"the methyl groups at internal locants"} ${locants} to ${base} to form ${term} (P-29.4.1).`
+          ? ` Add ${branchLocants.length===1?"the methyl group at internal substituent locant":"the methyl groups at internal substituent locants"} ${locants} to ${base} to form ${term} (P-29.4.1).`
           : ` Se añade a ${base} ${branchLocants.length===1?"el metilo del localizador interno":"los metilos de los localizadores internos"} ${locants} para formar ${term} (P-29.4.1).`;
       }
       if (canHighlight) {
@@ -7702,7 +7703,7 @@ export function buildActiveIupacReasoning(input: {
         const targetLocant = (atomId:number,locant:number) => ({
           atomIds:[atomId],bondIds:[],explicitTarget:{atomIds:[atomId],bondIds:[],locants:[[atomId,locant] as const]},
         });
-        fragments[step.number] = {text:term,start:substituentStart,kind:"substituent",
+        fragments[step.number] = {text:bracketedPosition>=0?stereoTerm!:term,start:termStart,kind:"substituent",
           label:language==="en"?"Substituent and attachment bond":"Sustituyente y enlace de unión",
           atomIds:[...substituent.atomIds,attachment.parentAtomId],bondIds:bonds,semanticId:`substituent:${attachmentId}`};
         if (numberingStep) fragments[numberingStep.number] = {text:String(substituent.locant),start:position,kind:"numbering",

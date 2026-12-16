@@ -131,7 +131,7 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
         const basis = await rationale.innerText();
         assert.match(basis, /P-29\.4\.1/);
         assert.match(basis,new RegExp(`(?:prefijo base|base prefix) ${fixture.base[language]}\\b`));
-        assert.match(basis,new RegExp(language==="es"?`localizador interno 2.*${fixture.base[language]}`:`internal locant 2 to ${fixture.base[language]}`));
+        assert.match(basis,new RegExp(language==="es"?`localizador interno 2.*${fixture.base[language]}`:`internal substituent locant 2 to ${fixture.base[language]}`));
       }
       const numbering = panel.locator('li[data-reasoning-role="numbering"]');
       const numberingWhy = numbering.locator("details[data-reasoning-rationale]");

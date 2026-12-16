@@ -34,9 +34,11 @@ export function buildReasoningNameLinkParts(
     }));
   // Explicit graph semantics take precedence over an overlapping generic prefix
   // span. Otherwise keep the existing longest-literal and step-number ordering.
-  const internalAttachmentLocant = (item: typeof candidates[number]) =>
-    /^numbering:multiple-attachment:\d+:internal:/.test(item.semanticId ?? "");
-  candidates.sort((a, b) => Number(internalAttachmentLocant(b)) - Number(internalAttachmentLocant(a))
+  const attachments = candidates.filter(item=>item.semanticId?.startsWith("substituent:multiple-attachment:"));
+  const insideAttachment = (item: typeof candidates[number]) =>
+    /^(?:numbering:multiple-attachment:\d+:internal:|stereo:rs:)/.test(item.semanticId ?? "")
+    && attachments.some(attachment=>item.start>=attachment.start && item.end<=attachment.end);
+  candidates.sort((a, b) => Number(insideAttachment(b)) - Number(insideAttachment(a))
     || Number(Boolean(b.contributions?.length || b.atomIds?.length)) - Number(Boolean(a.contributions?.length || a.atomIds?.length))
     || Number(Boolean(b.semanticId || b.bondIds?.length)) - Number(Boolean(a.semanticId || a.bondIds?.length))
     || b.text.length - a.text.length || a.stepNumber.localeCompare(b.stepNumber));
