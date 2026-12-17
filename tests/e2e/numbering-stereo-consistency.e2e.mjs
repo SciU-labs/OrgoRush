@@ -102,7 +102,11 @@ test(`meso numbering and both R/S controls share the selected atom map: ${smiles
   }finally{await page.close();}
 },{timeout:180000});
 
-for(const [smiles,selected,alternative] of [["CCC(C)(C)CC(CC)CC","3,3,5","3,5,5"],["C[C@](F)(Cl)Br","1,1,1","2,2,2"],["CCC(O)CCCl","1","5"]])
+for(const [smiles,selected,alternative,decisive] of [
+  ["CCC(C)(C)CC(CC)CC","3,3,5","3,5,5",[3,5]],
+  ["C[C@](F)(Cl)Br","1,1,1","2,2,2",[1,2]],
+  ["CCC(O)CCCl","1","5",[1,5]],
+])
 test(`the decisive numbering comparison stays complete in both languages: ${smiles}`,async()=>{
   const page=await browser.newPage({viewport:{width:1440,height:960}});
   try{
@@ -111,8 +115,10 @@ test(`the decisive numbering comparison stays complete in both languages: ${smil
       await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
       const stage=panel.locator('li[data-reasoning-role="numbering"]');
       const main=await stage.locator("p").first().innerText();
-      assert.match(main,new RegExp(`${selected} (?:es menor que|is lower than) ${alternative}`));
-      assert.match(main,/posici[oó]n [12]|position [12]/i);
+      const comparison=language==="es"?"es menor que":"is lower than";
+      const firstDifference=language==="es"?"En el primer punto de diferencia":"At the first point of difference";
+      assert.match(main,new RegExp(`(?<![\\d,])${selected} ${comparison} ${alternative}(?![\\d,])`));
+      assert.ok(main.includes(`${firstDifference}, ${decisive[0]} ${comparison} ${decisive[1]}.`),main);
       const why=stage.locator("details[data-reasoning-rationale]");
       if(!await why.evaluate(element=>element.open))await why.locator("summary").click();
       assert.match(await why.innerText(),/P-14\.4\(f\)/);
