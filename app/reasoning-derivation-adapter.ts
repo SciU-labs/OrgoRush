@@ -1644,12 +1644,17 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   return { name: derivation.name, steps: resultSteps };
 }
 
+type VerifiedSubstituentAttachment = NonNullable<DoubleBondNumberingScope["attachment"]> & {
+  locant: number;
+  internalNumbering?: ReadonlyMap<number, number>;
+};
+
 export function addDoubleBondEvidence(input: {
   steps: PriorityReasoningStep[]; graph: GeneratedMolecule; language: AppLanguage;
   profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
   derivation?: ValidatedNameDerivation; numberedAtoms?: ReadonlyMap<number, number>; activeName?: string;
   parentUnsaturation?: readonly UnsaturationNameContribution[];
-  substituentAttachments?: readonly {parentAtomId:number;rootAtomId:number;locant:number;substituentName:string}[];
+  substituentAttachments?: readonly VerifiedSubstituentAttachment[];
 }): PedagogicalDecision[] {
   const {graph,steps,source,language,derivation} = input;
   if (input.profile !== "blue-book-2013") return [];
@@ -1665,6 +1670,8 @@ export function addDoubleBondEvidence(input: {
   const units = graph.bonds.flatMap(([first,second,order]) => {
     if (order !== 2) return [];
     const sameBond = (ids: readonly number[]) => ids.length === 2 && ids.includes(first) && ids.includes(second);
+    const attachment = nameReconciled ? input.substituentAttachments?.find(item =>
+      sameBond([item.parentAtomId,item.rootAtomId])) : undefined;
     const geometry = components.find(component => component.id.startsWith("geometry-") && sameBond(component.atomIds)
       && component.bondIds.some(sameBond));
     const owner = geometry && geometry.parentId !== "parent" ? components.find(c => c.id === geometry.parentId) : undefined;
@@ -1673,19 +1680,17 @@ export function addDoubleBondEvidence(input: {
     const positions = typeof x === "number" && typeof y === "number" && Number.isInteger(x) && Number.isInteger(y)
       && x > 0 && y > 0 && Math.abs(x-y) === 1 && [...map.values()].filter(n=>n===x || n===y).length === 2
       ? {first:x,second:y} : undefined;
-    const numbered = nameReconciled && positions && (!geometry || geometry.parentId === "parent" || owner)
+    const numbered = !attachment && nameReconciled && positions && (!geometry || geometry.parentId === "parent" || owner)
       && (!owner || owner.atomIds.includes(first) && owner.atomIds.includes(second)) ? positions : undefined;
-    const [a,b] = numbered && numbered.first > numbered.second ? [second,first] : [first,second];
+    const [a,b] = attachment ? [attachment.parentAtomId,attachment.rootAtomId]
+      : numbered && numbered.first > numbered.second ? [second,first] : [first,second];
     const unit = inspectDoubleBondUnit(graph,a,b);
     if (!unit) return [];
     let scope: DoubleBondNumberingScope | undefined;
     if (numbered) {
       scope = {id:owner?.id ?? "parent",locant:Math.min(numbered.first,numbered.second)};
-    } else if (nameReconciled) {
-      const attachment=input.substituentAttachments?.find(item=>
-        (item.parentAtomId===first&&item.rootAtomId===second)||(item.parentAtomId===second&&item.rootAtomId===first));
-      if(attachment)scope={id:"substituent-attachment",locant:attachment.locant,
-        attachment:{parentAtomId:attachment.parentAtomId,rootAtomId:attachment.rootAtomId,substituentName:attachment.substituentName}};
+    } else if (attachment) {
+      scope = {id:"substituent-attachment",locant:attachment.locant,attachment};
     }
     if (scope && unit.configuration && (!derivation || geometry?.locant === scope.locant || scope.id === "substituent-attachment")) {
       const written = `${scope.locant}${unit.configuration}`;
@@ -1722,8 +1727,9 @@ export function addDoubleBondEvidence(input: {
     const id = `stereo:ez:${Math.min(a,b)}:${Math.max(a,b)}`;
     const locant = scope?.locant;
     const atoms = unit.atomIds, bonds:[number,number][] = [atoms];
-    const endpointLocants: ReasoningVisualTarget["locants"] = locant === undefined ? [] : [[a,locant],[b,locant+1]];
     const attached = scope?.id === "substituent-attachment" ? scope.attachment : undefined;
+    const endpointLocants: ReasoningVisualTarget["locants"] = locant === undefined ? []
+      : attached ? [[attached.parentAtomId,locant]] : [[a,locant],[b,locant+1]];
     const bondLabel = attached
       ? en ? `C=C attachment at C${locant}` : `Enlace C=C de unión en C${locant}`
       : locant === undefined ? `C=C (${a}–${b})` : `C${locant}=C${locant+1}`;
@@ -1741,15 +1747,16 @@ export function addDoubleBondEvidence(input: {
         && name.slice(item.start, item.start + item.text.length) === item.text) : undefined;
       const locantStart = written.text.startsWith(String(locant)) ? written.start
         : parentContribution?.start;
+      const locantAtomId = attached?.parentAtomId ?? a;
       if (locantStart !== undefined) add({text:String(locant),start:locantStart,kind:"numbering",
-        semanticId:`${descriptorId}:locant`,atomIds:[a],bondIds:[],locant:scope.locant,
-        label:en?`Locant C${locant}`:`Localizador C${locant}`},[[a,scope.locant]]);
+        semanticId:`${descriptorId}:locant`,atomIds:[locantAtomId],bondIds:[],locant:scope.locant,
+        label:en?`Locant C${locant}`:`Localizador C${locant}`},[[locantAtomId,scope.locant]]);
     }
     for (const [index,end] of unit.ends.entries()) {
       const location = doubleBondEndpointLabel(unit,index,language,scope);
       add({text:location,label:en?`Select endpoint ${location}`:`Seleccionar extremo ${location}`,
         kind:"stereo",semanticId:`${id}:end:${end.atomId}`,atomIds:[end.atomId],bondIds:[]},
-        attached ? (end.atomId===attached.parentAtomId ? [[end.atomId,locant!]] : [])
+        attached ? [[end.atomId,end.atomId===attached.parentAtomId ? locant! : 1]]
           : locant === undefined ? [] : [[end.atomId,locant+index]]);
       for (const [i,ligand] of end.ligands.entries()) {
         if (ligand.atomId === null) continue;
@@ -1796,6 +1803,7 @@ export function addTetrahedralStereoEvidence(input: {
   steps: PriorityReasoningStep[]; graph: GeneratedMolecule; language: AppLanguage;
   profile?: "blue-book-2013" | "iupac-1979-legacy"; source: PriorityReasoningStep["source"];
   derivation?: ValidatedNameDerivation; numberedAtoms?: ReadonlyMap<number, number>; preserveExplanation?: boolean;
+  substituentAttachments?: readonly VerifiedSubstituentAttachment[];
 }) {
   const { steps, graph, derivation, language, source } = input;
   const normative = input.profile === "blue-book-2013";
@@ -1835,22 +1843,30 @@ export function addTetrahedralStereoEvidence(input: {
     const internalLocants=[...new Set(components.filter(component=>containingSubstituent
       &&(component.id===containingSubstituent.id||component.parentId===containingSubstituent.id))
       .flatMap(component=>component.internalNumbering??[]).filter(([id])=>id===centerId).map(([,n])=>n))];
-    const locant=outerLocant(centerId) ?? (!inParent&&containingSubstituent
+    const attached = input.substituentAttachments?.find(item => item.internalNumbering?.has(centerId));
+    const locant=attached?.internalNumbering?.get(centerId) ?? outerLocant(centerId) ?? (!inParent&&containingSubstituent
       ? (descriptor ? descriptor.numbering[0]?.[1] : undefined) ?? (internalLocants.length===1?internalLocants[0]:undefined)
       : undefined);
     const namedSideChain=containingSubstituent&&components.find(component=>component.parentId===containingSubstituent.id
       &&component.role==="prefix"&&component.atomIds.length>=2
       &&component.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
     const label=(lang:AppLanguage)=>typeof locant === "number"
-      ? !inParent&&containingSubstituent?lang==="en"?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"lateral"} sustituyente`:`C${locant}`
+      ? attached ? lang==="en" ? `C${locant} of the ${attached.substituentName} substituent`
+        : `C${locant} del sustituyente ${attached.substituentName}`
+        : !inParent&&containingSubstituent?lang==="en"?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"lateral"} sustituyente`:`C${locant}`
       : lang==="en"?`Carbon atom ${centerId}`:`Átomo de carbono ${centerId}`;
     const centerLabel = label(language);
     const verified = normative && evidence ? tetrahedralDecision({ graph, evidence, configuration,
       center: { label: { en: label("en"), es: label("es") }, locant: typeof locant==="number"?locant:undefined,
-        numberingScope: inParent||input.numberedAtoms?.has(centerId)?"parent":containingSubstituent?.id },
+        numberingScope: attached ? "substituent-attachment" : inParent||input.numberedAtoms?.has(centerId)?"parent":containingSubstituent?.id },
       ligandLabel: (ligand,lang) => describeCipLigand(graph,centerId,ligand,lang) }) : undefined;
     if (verified) {
       if(descriptor)verified.decision.nameFragments=[descriptor.text];
+      else if (attached && configuration) {
+        const written = [step.fragments,...step.fragments?.additionalFragments ?? []].find(fragment =>
+          fragment?.semanticId === `stereo:rs:${centerId}` && fragment.text === `${locant}${configuration}`);
+        if (written) verified.decision.nameFragments = [written.text];
+      }
       decisions.push(verified.decision);
       explanations.push(verified.decision.explanation[language]);
     }

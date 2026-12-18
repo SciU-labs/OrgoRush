@@ -3117,6 +3117,7 @@ function verifiedLinearAttachmentScopes(molecule:Molecule,analysis:Analysis,acti
       ||(a===attachment.rootAtomId&&b===attachment.parentAtomId));
     return attachment?.order===2&&bond&&(bond[2]??1)===2&&analysis.mainChain[substituent.locant-1]===attachment.parentAtomId
       ?[{parentAtomId:attachment.parentAtomId,rootAtomId:attachment.rootAtomId,locant:substituent.locant,
+        internalNumbering:new Map(substituent.attachmentPathAtomIds?.map((id,index)=>[id,index+1])),
         substituentName:language==="en"?translateSpanishIupacForDisplay(substituent.name):substituent.name}]:[];
   });
 }
@@ -6964,7 +6965,7 @@ export function buildIupacReasoningSteps(
         if (substituentComparison < 0) {
           const first=chosenSubstituentLocants.findIndex((locant,i)=>locant!==reversedSubstituentLocants[i]);
           explanationParts.push(
-            `Los sustituyentes deciden la orientación: el conjunto ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el otro extremo. En la posición ${first+1}, ${chosenSubstituentLocants[first]} es menor que ${reversedSubstituentLocants[first]}.`,
+            `Los sustituyentes deciden la orientación: el conjunto de localizadores ${chosenSubstituentLocants.join(",")} es menor que ${reversedSubstituentLocants.join(",")} desde el otro extremo. En el primer punto de diferencia, ${chosenSubstituentLocants[first]} es menor que ${reversedSubstituentLocants[first]}.`,
           );
           hierarchyResolved = true;
         } else if (substituentComparison === 0) {
@@ -7476,7 +7477,7 @@ export function buildEnglishReasoningSteps(
       const decisive=decisions.find(item=>item.comparison<0);
       if(decisive?.criterion==="substituent-groups"){
         const first=decisive.selectedLocants.findIndex((n,i)=>n!==decisive.alternativeLocants[i]);
-        explanation += ` The substituents decide the orientation: ${decisive.selectedLocants.join(",")} is lower than ${decisive.alternativeLocants.join(",")} from the opposite end. At position ${first+1}, ${decisive.selectedLocants[first]} is lower than ${decisive.alternativeLocants[first]}.`;
+        explanation += ` The substituents decide the orientation: ${decisive.selectedLocants.join(",")} is lower than ${decisive.alternativeLocants.join(",")} from the opposite end. At the first point of difference, ${decisive.selectedLocants[first]} is lower than ${decisive.alternativeLocants[first]}.`;
       }else if(decisive?.criterion==="prefix-citation"){
         explanation += ` ${prefixCitationExplanation(decisive.citedPrefix!,decisive.selectedLocants,decisive.alternativeLocants).en}`;
       }else if(step.tetrahedralNumberingDecision){
@@ -7655,7 +7656,7 @@ export function buildActiveIupacReasoning(input: {
           : ` El hidruro parental de ${diameter} ${diameter===1?"átomo":"átomos"} es ${parentName}: la raíz numérica «${parentRoot}-» más la terminación saturada «-ano» (P-21.2.1).`;
         const parentBasis=language==="en"
           ? `Blue Book 2013, P-44.3.2 selects an acyclic parent chain by its greater number of skeletal atoms before considering unsaturation. The carbon skeleton is a tree whose longest path has ${diameter} atoms; the selected parent maps to that path. P-21.2.1 forms ${parentName} from “${parentRoot}-” and “-ane”.`
-          : `Blue Book 2013, P-44.3.2 selecciona la cadena parental acíclica por su mayor número de átomos esqueléticos antes de considerar la insaturación. El esqueleto carbonado es un árbol cuya ruta más larga tiene ${diameter} átomos y coincide con el padre seleccionado. P-21.2.1 forma ${parentName} a partir de «${parentRoot}-» y «-ano».`;
+          : `Blue Book 2013, P-44.3.2 selecciona la cadena principal acíclica por su mayor número de átomos esqueléticos antes de considerar la insaturación. El esqueleto carbonado es un árbol cuya ruta más larga tiene ${diameter} átomos y coincide con la cadena principal seleccionada. P-21.2.1 forma ${parentName} a partir de «${parentRoot}-» y «-ano».`;
         if(!parentStep.advancedExplanation?.includes("P-44.3.2"))
           parentStep.advancedExplanation=[parentStep.advancedExplanation,parentBasis].filter(Boolean).join(" ");
       }
@@ -7664,28 +7665,32 @@ export function buildActiveIupacReasoning(input: {
         &&item.selectedLocants.includes(substituent.locant)&&item.comparison<0);
       if(numberingStep&&comparison&&!numberingStep.advancedExplanation?.includes("P-14.4")){
         const selected=comparison.selectedLocants.join(","),alternative=comparison.alternativeLocants.join(",");
-        numberingStep.advancedExplanation=[numberingStep.advancedExplanation,language==="en"
-          ? `Blue Book 2013, P-14.4(f) compares detachable-prefix locants as an increasing set; P-14.3.5 resolves the first point of difference. The evidenced sets ${selected} and ${alternative} therefore select C${substituent.locant}.`
-          : `Blue Book 2013, P-14.4(f) compara los localizadores de prefijos separables como conjuntos crecientes; P-14.3.5 resuelve el primer punto de diferencia. Los conjuntos evidenciados ${selected} y ${alternative} seleccionan así C${substituent.locant}.`].filter(Boolean).join(" ");
+        numberingStep.advancedExplanation=[numberingStep.advancedExplanation,"IUPAC P-14.4(f); P-14.3.5.",language==="en"
+          ? `Compare the locant sets ${selected} and ${alternative} in increasing order. The first point of difference selects C${substituent.locant} of the main chain.`
+          : `Se comparan los conjuntos de localizadores ${selected} y ${alternative} en orden creciente. El primer punto de diferencia selecciona C${substituent.locant} de la cadena principal.`].filter(Boolean).join(" ");
       }
+      const path = substituent.attachmentPathAtomIds;
+      const chainLength = path?.length ?? substituent.atomIds.length;
+      const suffix = attachment.order===2?"ilideno":"ilidino";
+      const root = alkaneRoots[chainLength];
+      const baseEs = `${root}${suffix}`;
+      const base = language==="en"?translateSpanishIupacForDisplay(baseEs):baseEs;
+      const branchLocants = (substituent.attachmentBranches??[]).map(({locant})=>locant).sort((a,b)=>a-b);
       if(!step.advancedExplanation?.includes("P-29.3.2.1"))
         step.advancedExplanation=[step.advancedExplanation,language==="en"
-          ? `Blue Book 2013, P-29.3.2.1 names a simple acyclic group with its free valence at the end of its longest chain as an alkyl${attachment.order===2?"idene":"idyne"}; that free valence is locant 1 and is omitted. The mapped ${substituent.atomIds.length}-carbon group forms ${term.replace(/(?:ylidene|ylidyne)$/i,"")} + “-${attachment.order===2?"ylidene":"ylidyne"}”, giving ${term}.`
-          : `Blue Book 2013, P-29.3.2.1 nombra como alquil${attachment.order===2?"ideno":"idino"} el grupo acíclico simple cuya valencia libre está en el extremo de su cadena más larga; esa valencia recibe el localizador 1 y se omite. El grupo asignado tiene ${substituent.atomIds.length} ${substituent.atomIds.length===1?"carbono":"carbonos"}; ${term.replace(/(?:ilideno|ilidino)$/i,"")} + «-${attachment.order===2?"ilideno":"ilidino"}» forma ${term}.`].filter(Boolean).join(" ");
+          ? `Under Blue Book 2013, P-29.3.2.1, the longest substituent chain has ${chainLength} carbons and gives the base prefix ${base} (${root} + “-${attachment.order===2?"ylidene":"ylidyne"}”). The terminal attachment has internal locant 1, which is omitted in that prefix.`
+          : `Según el Blue Book 2013, P-29.3.2.1, la cadena más larga del sustituyente tiene ${chainLength} carbonos y da el prefijo base ${base} (${root} + «-${suffix}»). La unión terminal recibe el localizador interno 1, que se omite en ese prefijo.`].filter(Boolean).join(" ");
       if(internalTetrahedral.length&&!step.advancedExplanation.includes("P-91.3")){
         const descriptor=internalTetrahedral.map(item=>String(item.locant)+item.configuration).join(",");
         step.advancedExplanation += language==="en"
           ? " The source graph and CIP analysis verify stereodescriptor "+descriptor+ " under P-91.2; the atom map ties it to the substituent locant, and P-91.3 places R/S before that prefix."
           : " El grafo de origen y el análisis CIP verifican el descriptor estereoquímico "+descriptor+" conforme a P-91.2; el mapa atómico lo vincula al localizador interno, y P-91.3 sitúa R/S delante de ese prefijo.";
       }
-      const internalMethylLocants=(substituent.attachmentBranches??[])
-        .filter(({branch})=>branch.name==="metil"&&branch.atomIds.length===1&&!branch.unsupported)
-        .map(({locant})=>locant);
-      if(internalMethylLocants.length&&!step.advancedExplanation.includes("P-29.4.1")){
-        const locants=internalMethylLocants.join(",");
+      if(branchLocants.length&&!step.advancedExplanation.includes("P-29.4.1")){
+        const locants=branchLocants.join(", ");
         step.advancedExplanation += language==="en"
-          ? ` The simple methyl side group at internal substituent locant ${locants} prefixes the name of the longest propylidene chain, giving ${term} (P-29.4.1).`
-          : ` El grupo metilo simple en el localizador interno ${locants} precede al nombre de la cadena más larga, propilideno, y forma ${term} (P-29.4.1).`;
+          ? ` Add ${branchLocants.length===1?"the methyl group at internal substituent locant":"the methyl groups at internal substituent locants"} ${locants} to ${base} to form ${term} (P-29.4.1).`
+          : ` Se añade a ${base} ${branchLocants.length===1?"el metilo del localizador interno":"los metilos de los localizadores internos"} ${locants} para formar ${term} (P-29.4.1).`;
       }
       if (canHighlight) {
         const group = new Set(substituent.atomIds);
@@ -7693,23 +7698,68 @@ export function buildActiveIupacReasoning(input: {
           || a === attachment.parentAtomId && b === attachment.rootAtomId
           || b === attachment.parentAtomId && a === attachment.rootAtomId)
           .map(([a, b]) => [a, b] as [number, number]);
-        const wholeUnparenthesizedPrefix=parentheticalPosition<0&&bracketedPosition<0;
-        const fragmentTerm=wholeUnparenthesizedPrefix?unparenthesized:stereoTerm??term;
-        const fragmentStart=wholeUnparenthesizedPrefix?position:termStart;
-        const controlExplanation=language==="en"
-          ? `Highlights parent C${substituent.locant} and all ${substituent.atomIds.length} carbons of the ${term} group.`
-          : `Resalta el C${substituent.locant} parental y los ${substituent.atomIds.length} carbonos del grupo ${term}.`;
-        const item: ReasoningNameFragment = { text: fragmentTerm, start: fragmentStart,
-          kind: "substituent", label: term, explanation:controlExplanation, atomIds: [...substituent.atomIds, attachment.parentAtomId],
-          bondIds: bonds, semanticId: `substituent:multiple-attachment:${substituent.locant}` };
-        const prior = fragments[step.number];
-        const retained=(prior?[prior,...(prior.additionalFragments??[])]:[])
-          .filter(fragment=>!(fragment.kind==="substituent"&&fragment.text===term&&fragment.start===termStart
-            &&fragment.semanticId!==item.semanticId)
-            &&!(fragment.text===fragmentTerm&&fragment.start===fragmentStart));
-        retained.push(item);
-        const [primary,...additionalFragments]=retained;
-        if(primary)fragments[step.number]={...primary,...(additionalFragments.length?{additionalFragments}:{})};
+        const substituentStart = termStart + (bracketedPosition>=0 ? stereoTerm!.length-term.length : 0);
+        const attachmentId = `multiple-attachment:${substituent.locant}`;
+        const targetLocant = (atomId:number,locant:number) => ({
+          atomIds:[atomId],bondIds:[],explicitTarget:{atomIds:[atomId],bondIds:[],locants:[[atomId,locant] as const]},
+        });
+        fragments[step.number] = {text:bracketedPosition>=0?stereoTerm!:term,start:termStart,kind:"substituent",
+          label:language==="en"?"Substituent and attachment bond":"Sustituyente y enlace de unión",
+          atomIds:[...substituent.atomIds,attachment.parentAtomId],bondIds:bonds,semanticId:`substituent:${attachmentId}`};
+        if (numberingStep) fragments[numberingStep.number] = {text:String(substituent.locant),start:position,kind:"numbering",
+          label:language==="en"?"Main-chain attachment locant":"Localizador de unión en la cadena principal",
+          semanticId:`numbering:${attachmentId}`,...targetLocant(attachment.parentAtomId,substituent.locant)};
+        const branchPrefix = term.slice(0,term.length-base.length);
+        const writtenLocants = /^\d+(?:,\d+)*(?=-)/.exec(branchPrefix)?.[0];
+        if (path && writtenLocants && writtenLocants===branchLocants.join(",")) {
+          let start = substituentStart;
+          fragments[step.number].additionalFragments = branchLocants.map(locant=>{
+            const text = String(locant), fragment:ReasoningNameFragment = {text,start,kind:"numbering",
+              label:language==="en"?`Locant C${locant} of the substituent`:`Localizador C${locant} del sustituyente`,
+              semanticId:`numbering:${attachmentId}:internal:${locant}:${start-substituentStart}`,...targetLocant(path[locant-1]!,locant)};
+            start += text.length+1;
+            return fragment;
+          });
+        }
+        const parentName = language==="en"?translateSpanishIupacForDisplay(parentHydride):parentHydride;
+        if (parentStep && parentStructureVerified && displayedName.endsWith(parentName) && !fragments[parentStep.number]) {
+          const parents = new Set(analysis.mainChain);
+          fragments[parentStep.number] = {text:parentName,start:displayedName.length-parentName.length,kind:"parent",
+            label:language==="en"?"Main chain":"Cadena principal",atomIds:analysis.mainChain,
+            bondIds:molecule.bonds.filter(([a,b])=>parents.has(a)&&parents.has(b)).map(([a,b])=>[a,b])};
+        }
+        const stereoFragments:ReasoningNameFragment[] = [];
+        const prefix = /^\(([\dRSEZ,]+)\)-/.exec(displayedName)?.[1];
+        const ez = prefix?.split(",").find(token=>token === `${substituent.locant}E` || token === `${substituent.locant}Z`);
+        if (ez && linearName.startsWith(`(${ez})-`)) {
+          const [a,b] = [attachment.parentAtomId,attachment.rootAtomId].sort((a,b)=>a-b);
+          stereoFragments.push({text:ez,start:1+prefix!.indexOf(ez),kind:"stereo",
+            label:language==="en"?"E/Z descriptor of the attachment bond":"Descriptor E/Z del enlace de unión",
+            semanticId:`stereo:ez:${a}:${b}:descriptor`,atomIds:[a,b],bondIds:[[a,b]]});
+        }
+        for (const {atomId,configuration,locant,scope} of mappedTetrahedral) {
+          const text = `${locant}${configuration}`;
+          const internal = scope==="substituent";
+          const start = internal ? bracketedPosition>=0 ? termStart+stereoTerm!.indexOf(text) : -1
+            : prefix?.split(",").includes(text) ? 1+prefix.indexOf(text) : -1;
+          if (start<0) continue;
+          stereoFragments.push({text,start,kind:"stereo",
+            label:language==="en"?`R/S descriptor at C${locant}${internal?" of the substituent":""}`
+              :`Descriptor R/S en C${locant}${internal?" del sustituyente":""}`,
+            semanticId:`stereo:rs:${atomId}`,...targetLocant(atomId,locant)});
+        }
+        if (stereoFragments.length) {
+          let stereoStep = steps.find(item=>item.nameRole==="stereo");
+          if (!stereoStep) {
+            stereoStep={number:"06",nameRole:"stereo",title:language==="en"?"Stereochemistry":"Estereoquímica",explanation:""};
+            steps.push(stereoStep);
+            steps.sort((a,b)=>a.number.localeCompare(b.number));
+          }
+          const prior = fragments[stereoStep.number];
+          const all = [...stereoFragments,...(prior?[prior,...prior.additionalFragments??[]]:[])
+            .filter(part=>!stereoFragments.some(fragment=>fragment.semanticId===part.semanticId))];
+          fragments[stereoStep.number] = {...all[0]!,additionalFragments:all.slice(1)};
+        }
       }
     }
   }
@@ -10521,7 +10571,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       addDoubleBondEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
         numberedAtoms,activeName:activeChemicalName,parentUnsaturation,substituentAttachments});
       addTetrahedralStereoEvidence({steps:localSteps,graph:molecule,language,profile:structuralProfile,source:"local",
-        numberedAtoms,preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length))});
+        numberedAtoms,substituentAttachments,
+        preserveExplanation:localizedReasoningSteps.some(step=>step.nameRole==="stereo" && Boolean(step.stereoDescriptors?.length))});
     }
     const source=localizedReasoningSteps.find(step=>step.nameRole==="substituent");
     const target=localSteps.find(step=>step.number===source?.number);

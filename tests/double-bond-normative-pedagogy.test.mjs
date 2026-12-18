@@ -179,6 +179,39 @@ test("inconsistent locants and name tokens preserve only the graph-backed eviden
   assert.deepEqual(item.decision.nameFragments,[]);
 });
 
+test("alkylidene visual locants stay in their verified scope when bond endpoints reverse",()=>{
+  const g=graph("CCC/C(CCCCC)=C/C");
+  const analysis=chemistry.engine.analyzeMolecule(g);
+  const substituent=analysis.substituents.find(item=>item.attachment);
+  assert.ok(substituent);
+  const {parentAtomId,rootAtomId}=substituent.attachment;
+  const locant=substituent.locant;
+  const attachment={parentAtomId,rootAtomId,locant,substituentName:substituent.name};
+  for(const graph of [g,{...g,bonds:g.bonds.map(([a,b,...rest])=>[b,a,...rest])}]) {
+    const steps=[];
+    addDoubleBondEvidence({steps,graph,language:"es",profile,source:"local",activeName:analysis.name,
+      numberedAtoms:analysis.numberedAtoms,substituentAttachments:[attachment]});
+    const stage=stereo(steps);
+    const fragments=[stage.fragments,...stage.fragments.additionalFragments];
+    const target=key=>{
+      const fragment=fragments.find(item=>item.semanticId.endsWith(key));
+      assert.ok(fragment,key);
+      return stage.fragmentTargets[reasoningFragmentId(stage.number,fragment)];
+    };
+    assert.deepEqual(target(":bond").locants,[[parentAtomId,locant]]);
+    assert.deepEqual(target(":descriptor").bondIds,[[parentAtomId,rootAtomId]]);
+    assert.deepEqual(target(":descriptor:locant").atomIds,[parentAtomId]);
+    assert.deepEqual(target(`:end:${rootAtomId}`).locants,[[rootAtomId,1]]);
+  }
+  const model=local(graph("C/C=C/C"));
+  const stage=stereo(model.steps);
+  const written=[stage.fragments,...stage.fragments.additionalFragments].find(item=>item.semanticId==="stereo:ez:2");
+  const [left,right]=stage.doubleBondUnits[0].unit.atomIds;
+  assert.deepEqual(stage.fragmentTargets[reasoningFragmentId(stage.number,written)].bondIds,[[left,right]]);
+  const bond=[stage.fragments,...stage.fragments.additionalFragments].find(item=>item.semanticId.endsWith(":bond"));
+  assert.deepEqual(stage.fragmentTargets[reasoningFragmentId(stage.number,bond)].locants,[[left,2],[right,3]]);
+});
+
 test("FULL scope, written descriptor and visual selection identify the same bond",()=>{
   for(const [smiles,descriptor] of [["c1ccccc1/C=C/c1ccccc1","E"],["c1ccccc1/C=C\\c1ccccc1","Z"]]){
     const name=`(${descriptor})-1,2-diphenylethene`;

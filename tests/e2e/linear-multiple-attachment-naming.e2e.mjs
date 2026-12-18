@@ -20,12 +20,16 @@ after(async () => { await browser?.close(); await moduleServer?.close(); await s
 
 const cases = [
   { smiles: "CCC/C(CCCCC)=C/C", es: "(4Z)-4-etilidenononano", en: "(4Z)-4-ethylidenenonane", locant: 4, subName: /etilideno|ethylidene/, stereo: "Z" },
+  { smiles: "CCC/C(CCCCC)=C\\C", es: "(4E)-4-etilidenononano", en: "(4E)-4-ethylidenenonane", locant: 4, subName: /etilideno|ethylidene/, stereo: "E" },
+  { smiles: "CCCC(=CC)CCCC", es: "4-etilidenooctano", en: "4-ethylideneoctane", locant: 4, subName: /etilideno|ethylidene/ },
   { smiles: "CCCC/C(CCCCCC)=C/CC", es: "(5Z)-5-propilidenoundecano", en: "(5Z)-5-propylideneundecane", locant: 5, subName: /propilideno|propylidene/, stereo: "Z" },
-  { smiles: "CCCCCC(=CC(C)C)CCCC", es: "5-(2-metilpropilideno)decano", en: "5-(2-methylpropylidene)decane", locant: 5, subName: /2-metilpropilideno|2-methylpropylidene/, branched: true },
+  { smiles: "CCCCCC(=CC(C)C)CCCC", es: "5-(2-metilpropilideno)decano", en: "5-(2-methylpropylidene)decane", locant: 5, subName: /2-metilpropilideno|2-methylpropylidene/, base: { es: "propilideno", en: "propylidene" } },
   { smiles: "CCCCCC/C(CCCCCCC)=C/[C@H](C)CC", es: "(7Z)-7-(2-metilbutilideno)tetradecano",
     en: "(7Z)-7-(2-methylbutylidene)tetradecane", displayEs: "(7Z)-7-[(2R)-2-metilbutilideno]tetradecano",
     displayEn: "(7Z)-7-[(2R)-2-methylbutylidene]tetradecane", locant: 7,
-    subName: /2-metilbutilideno|2-methylbutylidene/, stereo: "Z", tetrahedral: "R" },
+    subName: /2-metilbutilideno|2-methylbutylidene/, stereo: "Z", tetrahedral: "R", base: { es: "butilideno", en: "butylidene" } },
+  { smiles: "CCCCCCC(=CC(C)CCC)CCCCCCCC", es: "7-(2-metilpentilideno)pentadecano", en: "7-(2-methylpentylidene)pentadecane",
+    locant: 7, subName: /2-metilpentilideno|2-methylpentylidene/, base: { es: "pentilideno", en: "pentylidene" } },
 ];
 
 async function overlay(page) {
@@ -67,6 +71,8 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
   const boundary = molecule.bonds.find(([a, b]) => a === substituent.attachment.parentAtomId && b === substituent.attachment.rootAtomId
     || b === substituent.attachment.parentAtomId && a === substituent.attachment.rootAtomId);
   assert.ok(boundary);
+  const {parentAtomId,rootAtomId} = substituent.attachment;
+  const stereoId = `stereo:ez:${[parentAtomId,rootAtomId].sort((a,b)=>a-b).join(":")}`;
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   try {
     await page.addInitScript(() => localStorage.setItem("hydrocarbonLab.guidedTour.v1", "skipped"));
@@ -90,9 +96,16 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
     for (const language of ["es", "en"]) {
       await page.getByRole("button", { name: language === "es" ? "Español" : "English", exact: true }).click();
       const expectedName = language === "es" ? fixture.displayEs ?? fixture.es : fixture.displayEn ?? fixture.en;
-      await page.waitForTimeout(1200);
+      await page.waitForFunction(name => document.querySelector(".iupac-dock-name")?.textContent.includes(name), expectedName);
       const shownName = (await page.locator(".iupac-dock-name").innerText()).replace(/\s+/g, " ");
-      assert.ok(shownName.includes(expectedName), `${language} active local name: ${shownName}; stereo=${await stereoSwitch.getAttribute("aria-checked")}`);
+      assert.equal(shownName,expectedName,`${language} active local name`);
+      const dockLinks = await page.locator(".iupac-dock-name a").allTextContents();
+      const parentName = expectedName.slice(expectedName.lastIndexOf(language==="es"?"ilideno":"ylidene")
+        +(language==="es"?"ilideno":"ylidene").length).replace(/^[)\]]/,"");
+      assert.ok(dockLinks.join("").endsWith(parentName), `linked parent name: ${JSON.stringify(dockLinks)}`);
+      assert.ok(dockLinks.includes(String(fixture.locant)), "the parent attachment locant has its own link");
+      if (fixture.stereo) assert.ok(dockLinks.includes(`${fixture.locant}${fixture.stereo}`));
+      if (fixture.tetrahedral) assert.ok(dockLinks.includes("2R"));
       const substituentControl = page.locator('button[data-name-fragment="substituent:multiple-attachment:' + fixture.locant + '"]');
       assert.equal(await substituentControl.count(), 1);
       const substituentStepId = await substituentControl.evaluate(node => node.closest("li")?.id);
@@ -103,6 +116,8 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
       if (!await rationale.evaluate(node => node.open)) await rationale.locator("summary").click();
       assert.match(await rationale.innerText(), /P-29\.3\.2\.1/);
       assert.match(await rationale.innerText(), fixture.subName);
+      assert.equal(await substituentStep.locator(".reasoning-name-fragment--substituent button").count(),1);
+      assert.doesNotMatch(await substituentStep.innerText(), /([\w-]+(?:ilideno|ylidene))\s+\1\b/i);
       let rsDescriptor;
       if (fixture.tetrahedral) {
         rsDescriptor = page.locator('button[data-name-fragment="stereo-center:' + tetrahedral[0].atomId + '"]:visible');
@@ -112,12 +127,19 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
             role: node.closest("li")?.dataset.reasoningRole, visible: Boolean(node.getClientRects().length),
           })))));
       }
-      if (fixture.branched) assert.match(await rationale.innerText(), /P-29\.4\.1/);
+      if (fixture.base) {
+        const basis = await rationale.innerText();
+        assert.match(basis, /P-29\.4\.1/);
+        assert.match(basis,new RegExp(`(?:prefijo base|base prefix) ${fixture.base[language]}\\b`));
+        assert.match(basis,new RegExp(language==="es"?`localizador interno 2.*${fixture.base[language]}`:`internal substituent locant 2 to ${fixture.base[language]}`));
+      }
       const numbering = panel.locator('li[data-reasoning-role="numbering"]');
       const numberingWhy = numbering.locator("details[data-reasoning-rationale]");
       if (await numberingWhy.count()) {
         if (!await numberingWhy.evaluate(node => node.open)) await numberingWhy.locator("summary").click();
-        assert.match(await numberingWhy.innerText(), /P-14\.4/);
+        const basis = await numberingWhy.innerText();
+        assert.equal([...basis.matchAll(/P-14\.4\(f\)/g)].length,1);
+        assert.equal([...basis.matchAll(/P-14\.3\.5/g)].length,1);
       }
       const parentStep = panel.locator('li[data-reasoning-role="parent"]');
       const parentWhy = parentStep.locator("details[data-reasoning-rationale]");
@@ -140,12 +162,26 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
           atoms: [...new Set([...substituentAtoms, substituent.attachment.parentAtomId])].sort((a, b) => a - b),
           bonds: [...innerSubstituentBonds, boundary].map(([a, b]) => [a, b].sort((x, y) => x - y).join(":" )).sort(),
         }, `alkylidene and attachment bond/${language}/${view}`);
+        const locantControl = panel.locator(`[data-name-fragment="numbering:multiple-attachment:${fixture.locant}"]`);
+        await locantControl.click();
+        assert.deepEqual(await overlay(page), {atoms:[parentAtomId],bonds:[]});
+        if (fixture.base) {
+          const internalLocant = panel.locator(`[data-name-fragment^="numbering:multiple-attachment:${fixture.locant}:internal:2:"]`);
+          await internalLocant.click();
+          assert.deepEqual(await overlay(page), {atoms:[substituent.attachmentPathAtomIds[1]],bonds:[]});
+        }
         if (fixture.tetrahedral) {
+          assert.match(await rsDescriptor.innerText(),new RegExp(language==="es"
+            ? `C2 del sustituyente 2-metil${fixture.base.es}` : `C2 of the 2-methyl${fixture.base.en} substituent`));
           await rsDescriptor.click();
           assert.deepEqual(await overlay(page), { atoms: [tetrahedral[0].atomId], bonds: [] },
             `R/S stereocenter/${language}/${view}`);
+          await panel.locator(`[data-name-fragment="stereo:rs:${tetrahedral[0].atomId}"]`).click();
+          assert.deepEqual(await overlay(page), {atoms:[tetrahedral[0].atomId],bonds:[]});
         }
         const stereo = panel.locator('li[data-reasoning-role="stereo"]');
+        await stereo.locator(`[data-name-fragment="${stereoId}:bond"]`).click();
+        assert.equal(await page.locator(`.reasoning-visual-overlay [data-reasoning-locant="${rootAtomId}"]`).count(),0);
         if (fixture.stereo) {
           const descriptor = panel.locator('button[data-name-fragment^="stereo:ez:"]:visible')
             .filter({ hasText: new RegExp(`${fixture.locant}${fixture.stereo}`) });
@@ -160,8 +196,29 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
             bonds: [[boundary[0], boundary[1]].sort((a, b) => a - b).join(":")],
           }, `E/Z attachment bond/${language}/${view}`);
           assert.doesNotMatch(await stereo.locator("h3, h4").allInnerTexts().then(items => items.join(" ")), /\bC=C \(\d+–\d+\)/);
+          await stereo.locator(`[data-name-fragment="${stereoId}:descriptor:locant"]`).click();
+          assert.deepEqual(await overlay(page), {atoms:[parentAtomId],bonds:[]});
         } else assert.doesNotMatch(shownName, /\(\d+[EZ]\)-/,
           `no E/Z descriptor is assigned to unspecified geometry/${language}/${view}`);
+      }
+      if (fixture.tetrahedral) {
+        const stage = page.locator(".molecule-stage");
+        for (const [preference,rs,ez] of [["hidden",0,0],["rs",1,0],["ez",0,1],["labels",1,1]]) {
+          await page.getByRole("button",{name:language==="es"?"Abrir configuración":"Open settings"}).click();
+          await page.locator("#semi-developed-stereo-display").selectOption(preference);
+          await page.locator(".settings-close").click();
+          for (const view of [0,2]) {
+            await page.locator(".view-mode-switch button").nth(view).click();
+            assert.equal(await stage.locator(view===0?".semi-developed-stereo-marker":".tetrahedral-center-marker").count(),rs);
+            assert.equal(await stage.locator(".stereo-bond-marker").count(),ez);
+            assert.equal(await page.locator(".iupac-dock-name").innerText(),expectedName);
+            await panel.locator(`[data-name-fragment="${stereoId}:descriptor"]`).click();
+            assert.deepEqual(await overlay(page),{atoms:[parentAtomId,rootAtomId].sort((a,b)=>a-b),
+              bonds:[[parentAtomId,rootAtomId].sort((a,b)=>a-b).join(":")]});
+            await rsDescriptor.click();
+            assert.deepEqual(await overlay(page),{atoms:[tetrahedral[0].atomId],bonds:[]});
+          }
+        }
       }
     }
   } finally { await page.close(); }
