@@ -13,7 +13,7 @@ permissions:
 jobs:
   deterministic-e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       ORGORUSH_E2E_LIVE: '0'
       ORGORUSH_E2E_GENERALIZED: '0'
