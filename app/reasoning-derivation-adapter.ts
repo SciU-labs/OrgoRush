@@ -1856,21 +1856,29 @@ export function addTetrahedralStereoEvidence(input: {
         : !inParent&&containingSubstituent?lang==="en"?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"lateral"} sustituyente`:`C${locant}`
       : lang==="en"?`Carbon atom ${centerId}`:`Átomo de carbono ${centerId}`;
     const centerLabel = label(language);
+    const ligandLabel=(priority: NonNullable<typeof evidence>["priorities"][number], lang:AppLanguage)=>{
+      if (!priority.ringPath || priority.atomId===null) return describeCipLigand(graph,centerId,priority,lang);
+      const rootLocant=!attached && (inParent || !containingSubstituent) ? outerLocant(priority.atomId) : undefined;
+      return typeof rootLocant==="number"
+        ? lang==="en"?`ring path via C${rootLocant}`:`ruta del anillo por C${rootLocant}`
+        : lang==="en"?`ring path via carbon (atom ${priority.atomId})`:`ruta del anillo por carbono (átomo ${priority.atomId})`;
+    };
     const verified = normative && evidence ? tetrahedralDecision({ graph, evidence, configuration,
       center: { label: { en: label("en"), es: label("es") }, locant: typeof locant==="number"?locant:undefined,
         numberingScope: attached ? "substituent-attachment" : inParent||input.numberedAtoms?.has(centerId)?"parent":containingSubstituent?.id },
-      ligandLabel: (ligand,lang) => describeCipLigand(graph,centerId,ligand,lang) }) : undefined;
+      ligandLabel }) : undefined;
     if (verified) {
       if(descriptor)verified.decision.nameFragments=[descriptor.text];
-      else if (attached && configuration) {
+      else if ((attached || evidence?.monocycle) && configuration) {
         const written = [step.fragments,...step.fragments?.additionalFragments ?? []].find(fragment =>
-          fragment?.semanticId === `stereo:rs:${centerId}` && fragment.text === `${locant}${configuration}`);
+          fragment?.semanticId === `stereo:rs:${centerId}` && fragment.text === `${locant}${configuration}`
+          && fragment.atomIds?.length===1 && fragment.atomIds[0]===centerId);
         if (written) verified.decision.nameFragments = [written.text];
       }
       decisions.push(verified.decision);
       explanations.push(verified.decision.explanation[language]);
     }
-    const priorities = verified?.priorities ?? evidence?.priorities ?? [];
+    const priorities = verified?.priorities ?? (evidence?.monocycle ? [] : evidence?.priorities ?? []);
     const configurationText=configuration
       ?en?`Under the CIP convention, at ${centerLabel}, if priority 4 points away, the 1→2→3 order is ${configuration==="R"?"clockwise":"counterclockwise"}, giving ${configuration}. The molecular graph specifies ${configuration} at ${centerLabel}; the displayed 2D orientation alone does not assign the descriptor.`
         :`Según la convención CIP, en ${centerLabel}, si la prioridad 4 apunta hacia atrás, el recorrido 1→2→3 es ${configuration==="R"?"horario":"antihorario"} y corresponde a ${configuration}. El grafo molecular especifica ${configuration} en ${centerLabel}; la orientación 2D por sí sola no asigna el descriptor.`
@@ -1894,7 +1902,7 @@ export function addTetrahedralStereoEvidence(input: {
     if (!configuration && !verified) continue;
 
     const prioritySignature=JSON.stringify(priorities.map(priority=>[
-      describeCipLigand(graph,centerId,priority,language),priority.firstDifference?.sphere??null,
+      ligandLabel(priority,language),priority.firstDifference?.sphere??null,
       priority.firstDifference?.higherAtomicNumber??null,priority.firstDifference?.lowerAtomicNumber??null,
     ]));
     const previousCenter=repeatedPriorityEvidence.get(prioritySignature);
@@ -1906,8 +1914,8 @@ export function addTetrahedralStereoEvidence(input: {
     for (const priority of priorities) {
       const difference = priority.firstDifference;
       const next=priority.rank<4?priorities.find(item=>item.rank===priority.rank+1):undefined;
-      const branchDisplay=describeCipLigand(graph,centerId,priority,language);
-      const comparedBranch=next?describeCipLigand(graph,centerId,next,language):undefined;
+      const branchDisplay=ligandLabel(priority,language);
+      const comparedBranch=next?ligandLabel(next,language):undefined;
       let comparisonTarget=comparedBranch;
       if(comparedBranch&&en&&/^(?:hydroxyl|carboxyl) group|^aromatic ring/.test(comparedBranch))comparisonTarget=`the ${comparedBranch}`;
       if(comparedBranch&&!en&&(comparedBranch.startsWith("grupo ")||comparedBranch.startsWith("anillo aromático")))comparisonTarget=`al ${comparedBranch}`;
