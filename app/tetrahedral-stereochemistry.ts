@@ -139,6 +139,22 @@ export function buildOpenChemLibStereoGraph(
   return { molecule, atomIdToIndex, atomIndexToId };
 }
 
+/** Interpret the existing spatial parity in the independently proven CIP order. */
+export function configurationForTetrahedralPriorityOrder(source: GeneratedMolecule, center: number,
+  priorityAtoms: readonly (number | null)[]): TetrahedralConfiguration | undefined {
+  const {molecule,atomIdToIndex}=buildOpenChemLibStereoGraph(source);
+  const index=atomIdToIndex.get(center);
+  if (index===undefined || priorityAtoms.length!==4 || new Set(priorityAtoms).size!==4) return;
+  const neighbors=source.bonds.flatMap(([a,b])=>a===center?[b]:b===center?[a]:[]);
+  if (priorityAtoms.filter(id=>id!==null).length!==neighbors.length || neighbors.some(id=>!priorityAtoms.includes(id))) return;
+  const order=priorityAtoms.map(id=>id===null?Infinity:atomIdToIndex.get(id));
+  if (order.some(i=>i===undefined)) return;
+  const parity=molecule.getAtomParity(index);
+  if (parity!==OCLMolecule.cAtomParity1 && parity!==OCLMolecule.cAtomParity2) return;
+  const inversions=order.reduce<number>((n,a,i)=>n+order.slice(i+1).filter(b=>a!>b!).length,0);
+  return (parity===OCLMolecule.cAtomParity1)===(inversions%2===0) ? "R" : "S";
+}
+
 export function getTetrahedralStereoCenters(source: GeneratedMolecule): TetrahedralStereoCenter[] {
   // This query returns assigned R/S only. Potential centers are inspected separately.
   if (!source.atoms.some((atom) => atom.tetrahedralParity)) return [];

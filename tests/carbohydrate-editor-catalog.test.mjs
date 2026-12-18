@@ -119,7 +119,15 @@ test('editor chemistry modules remain unchanged apart from bounded nomenclature 
   assert.equal(source.split(fusedPolycycleSanitizerReturn).length-1,1,'all fused stereo metadata is sanitized after tetrahedral edits');
   const startMarker='/** Preserve the local tetrahedral arrangement when an automatic addition';
   const endMarker='export function setTetrahedralConfiguration';
-  const baselineComparable=source.replace(fusedJunctionSanitizerImport,'').replace(fusedTricycleSanitizerImport,'').replace(fusedPolycycleSanitizerImport,'')
+  // A3.6c adds one audited, read-only CIP parity projection for monocyclic evidence.
+  const cyclicParityStart='/** Interpret the existing spatial parity in the independently proven CIP order. */';
+  const cyclicParityEnd='export function getTetrahedralStereoCenters';
+  const cyclicStart=source.indexOf(cyclicParityStart),cyclicEnd=source.indexOf(cyclicParityEnd,cyclicStart);
+  assert.equal(source.split(cyclicParityStart).length-1,1,'A3.6c parity projection remains singular');
+  assert.ok(cyclicStart>=0&&cyclicEnd>cyclicStart,'A3.6c parity projection remains bounded');
+  assert.equal(hash(source.slice(cyclicStart,cyclicEnd)),'a6970f70242eab0dfbd630a4eb0664c1d985d73f3bd4712c9a19cfb685d6e0dc',file+' A3.6c');
+  const withoutCyclicParity=source.slice(0,cyclicStart)+source.slice(cyclicEnd);
+  const baselineComparable=withoutCyclicParity.replace(fusedJunctionSanitizerImport,'').replace(fusedTricycleSanitizerImport,'').replace(fusedPolycycleSanitizerImport,'')
     .replace(fusedPolycycleSanitizerReturn,'  return changed ? { ...source, atoms } : source;');
   const start=baselineComparable.indexOf(startMarker),end=baselineComparable.indexOf(endMarker,start);
   assert.ok(start>=0&&end>start,'B7.5 addition reconciler must remain a single bounded insertion');

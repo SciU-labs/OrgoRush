@@ -1,4 +1,4 @@
-import { compareAcyclicLigands, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
+import { compareAcyclicLigands, monocyclicTetrahedralLigands, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
 import { getMainChainTetrahedralDescriptors } from "./tetrahedral-stereochemistry.ts";
 import { stripStereochemicalDescriptors } from "./nomenclature-conventions.ts";
 import { legacyGraphsIdentical } from "./iupac1979-name-structure.ts";
@@ -84,6 +84,7 @@ type CipSignature = {
 
 export type TetrahedralCipPriority = {
   atomId: number | null;
+  ringPath?: true;
   rank: number;
   /** Atom IDs in the selectable branch (the implicit hydrogen has no region). */
   branchAtomIds: number[];
@@ -96,6 +97,8 @@ export type TetrahedralCipPriority = {
 export type TetrahedralCipPriorityEvidence = {
   centerAtomId: number;
   priorities: TetrahedralCipPriority[];
+  rejoiningLigands?: boolean;
+  monocycle?: { ringComparison: AcyclicPriority; ringRoots: [number, number]; comparisons: AcyclicPriority[] };
 } | null;
 
 export type DoubleBondCipPriority = {
@@ -283,6 +286,54 @@ function branchRegion(molecule: ReadonlyStereoMolecule, centerAtomId: number, fi
   return { atomIds: [...atomIds], bondIds };
 }
 
+function monocyclicTetrahedralPriorities(molecule: ReadonlyStereoMolecule, centerAtomId: number,
+  scope: NonNullable<ReturnType<typeof monocyclicTetrahedralLigands>>): TetrahedralCipPriorityEvidence {
+  const {roots,ringRoots,compare}=scope;
+  const ringComparison=compare(ringRoots);
+  if (ringComparison.kind!=="priority") return null;
+  // Fill the order from proven pairwise precedences rather than a depth-first signature.
+  const pairs=new Map<number | null,Map<number | null,AcyclicPriority>>(roots.map(root=>[root,new Map()]));
+  const rank=new Map(roots.map(root=>[root,1]));
+  for (const [i,a] of roots.entries()) for (const b of roots.slice(i+1)) {
+    const proof=a===ringRoots[0] && b===ringRoots[1] || a===ringRoots[1] && b===ringRoots[0]
+      ? ringComparison : compare([a,b]);
+    if (proof.kind!=="priority") return null;
+    const higher=proof===ringComparison ? ringRoots[proof.higher] : [a,b][proof.higher];
+    const lower=higher===a?b:a;
+    pairs.get(higher)!.set(lower,proof.higher===0?proof:{...proof,higher:0,layers:[proof.layers[1],proof.layers[0]]});
+    rank.set(lower,rank.get(lower)!+1);
+  }
+  if (new Set(rank.values()).size!==4) return null;
+  const ordered=roots.toSorted((a,b)=>rank.get(a)!-rank.get(b)!);
+  const comparisons=ordered.slice(0,-1).map((a,i)=>pairs.get(a)!.get(ordered[i+1])!);
+  const priorities=ordered.map((atomId,i):TetrahedralCipPriority=>{
+    const side=ringRoots.findIndex(id=>id===atomId);
+    const ringPath=side!==-1;
+    const region=atomId===null ? {atomIds:[],bondIds:[]}
+      : ringPath ? cipWitnessRegion(ringComparison,side,centerAtomId) : branchRegion(molecule,centerAtomId,atomId);
+    const proof=comparisons[i];
+    const atomicNumber=(side: number)=>proof.layers[side][proof.depth-1][proof.block]?.[proof.position]?.z ?? 0;
+    const signature=atomId===null ? hydrogenSignature : buildCipSignature(molecule,atomId,centerAtomId,new Set([centerAtomId]),1);
+    return {atomId,rank:i+1,branchAtomIds:region.atomIds,branchBondIds:region.bondIds,
+      ...(ringPath?{ringPath:true}:{}),
+      sphereAtomicNumbers:[signature.atomicNumber,signature.children.map(c=>c.atomicNumber).sort((a,b)=>b-a)],
+      ...(proof?{firstDifference:{sphere:proof.depth,higherAtomicNumber:atomicNumber(0),lowerAtomicNumber:atomicNumber(1)}}:{})};
+  });
+  return {centerAtomId,priorities,monocycle:{ringComparison,ringRoots,comparisons}};
+}
+
+/** Project only the paths in the decisive sibling block onto real bonds. */
+function cipWitnessRegion(proof:AcyclicPriority, side:number, center:number) {
+  const atoms=new Set<number>(), bonds=new Map<string,[number,number]>();
+  const occurrences=proof.layers[side][proof.depth-1][proof.block] ?? [];
+  for (const {path} of occurrences) for (let i=1;i<path.length;i++) {
+    const a=path[i-1], b=path[i];
+    if (b!==center) atoms.add(b);
+    bonds.set(a<b?`${a}:${b}`:`${b}:${a}`,[a,b]);
+  }
+  return {atomIds:[...atoms],bondIds:[...bonds.values()]};
+}
+
 /** Uses the same recursive CIP ligand signatures as alkene-priority analysis.
  * The absolute R/S descriptor itself remains assigned by OpenChemLib. */
 export function inspectTetrahedralCipPriorities(
@@ -290,6 +341,8 @@ export function inspectTetrahedralCipPriorities(
   centerAtomId: number,
   normative = false,
 ): TetrahedralCipPriorityEvidence {
+  const monocycle=normative ? monocyclicTetrahedralLigands(molecule,centerAtomId) : undefined;
+  if (monocycle) return monocyclicTetrahedralPriorities(molecule,centerAtomId,monocycle);
   const candidates: AttachedSubstituent[] = atomBonds(molecule, centerAtomId).flatMap(bond => {
     const atomId = bond[0] === centerAtomId ? bond[1] : bond[0];
     return [{ atomId, signature: buildCipSignature(molecule, atomId, centerAtomId, new Set([centerAtomId])) }];
@@ -323,17 +376,19 @@ export function inspectTetrahedralCipPriorities(
   });
   // Ligands that rejoin through a ring do not have distinct atom-only regions.
   // Keep each selectable target local to its root bond in that case.
+  let rejoiningLigands=false;
   for (let left = 0; left < priorities.length; left += 1) for (let right = left + 1; right < priorities.length; right += 1) {
     const a = priorities[left], b = priorities[right];
     if (a.atomId === null || b.atomId === null) continue;
     if (a.branchAtomIds.some(id => b.branchAtomIds.includes(id))) {
+      rejoiningLigands=true;
       for (const item of [a, b]) {
         item.branchAtomIds = [item.atomId!];
         item.branchBondIds = [[centerAtomId, item.atomId!]];
       }
     }
   }
-  return { centerAtomId, priorities };
+  return { centerAtomId, priorities, ...(rejoiningLigands?{rejoiningLigands}:{}) };
 }
 
 type AttachedSubstituent = {
