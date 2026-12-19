@@ -63,7 +63,8 @@ export function doubleBondDecision(unit: DoubleBondUnitEvidence, label: LigandLa
   if (unit.state !== "specified" && unit.state !== "unspecified") return;
   const duplicates = unit.ends.some(end => end.comparison?.deep?.duplicates || end.comparison?.sphere === 2 && end.ligands.some(ligand => ligand.duplicatesInSecondSphere));
   const hydrogenPair = unit.ends.every(end => end.ligands.some(ligand => ligand.atomId === null));
-  const rules = ["P-92.2.1", ...(unit.ends.some(end=>end.comparison?.deep) ? ["P-92.1.4","P-92.1.5","P-92.1.6"] : []), ...(duplicates ? ["P-92.1.4.2"] : []),
+  const ringPaths=unit.ends.some(end=>end.comparison?.ringPaths);
+  const rules = ["P-92.2.1", ...(unit.ends.some(end=>end.comparison?.deep) ? ["P-92.1.4","P-92.1.5","P-92.1.6"] : []), ...(ringPaths ? ["P-92.1.4.3"] : []), ...(duplicates ? ["P-92.1.4.2"] : []),
     unit.state === "specified" ? "P-92.4.1" : "P-91.2.1.2.1", "P-93.4.2.1.1"];
   const why = (language: Language) => {
     const en = language === "en";
@@ -93,7 +94,10 @@ export function doubleBondDecision(unit: DoubleBondUnitEvidence, label: LigandLa
     const duplicateText = duplicates ? en
       ? "Multiple bonds contribute duplicate nodes to the comparison. Those nodes do not represent additional atoms in the molecule."
       : "Los enlaces múltiples aportan nodos duplicados a la comparación. Esos nodos no representan átomos adicionales en la molécula." : "";
-    return [...comparisons,duplicateText,relative,unknown].filter(Boolean).join(" ");
+    const ringText=ringPaths ? en
+      ? "The two ring paths are traced separately, each closing with a terminal copy of the starting atom."
+      : "Las dos rutas del anillo se recorren por separado y cada cierre usa una copia terminal del átomo inicial." : "";
+    return [...comparisons,ringText,duplicateText,relative,unknown].filter(Boolean).join(" ");
   };
   const ligands = unit.ends.flatMap(end => end.ligands);
   const [a,b] = unit.atomIds;

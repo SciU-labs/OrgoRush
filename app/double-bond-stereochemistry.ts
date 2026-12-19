@@ -1,4 +1,4 @@
-import { compareAcyclicLigands, monocyclicTetrahedralLigands, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
+import { compareAcyclicLigands, exocyclicCarbocyclicAlkene, monocyclicTetrahedralLigands, type AcyclicPriority } from "./acyclic-cip-comparison.ts";
 import { getMainChainTetrahedralDescriptors } from "./tetrahedral-stereochemistry.ts";
 import { stripStereochemicalDescriptors } from "./nomenclature-conventions.ts";
 import { legacyGraphsIdentical } from "./iupac1979-name-structure.ts";
@@ -439,6 +439,47 @@ function prioritySubstituent(
   return comparison > 0 ? candidates[0].atomId : candidates[1].atomId;
 }
 
+type ExocyclicScope = NonNullable<ReturnType<typeof exocyclicCarbocyclicAlkene>>;
+
+function atomBelongsToCycle(molecule: ReadonlyStereoMolecule, center: number) {
+  const neighbors=atomBonds(molecule,center).map(([a,b])=>a===center?b:a);
+  for (const start of neighbors) {
+    const seen=new Set([center]), pending=[start];
+    while (pending.length) {
+      const id=pending.pop()!;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (id!==start && neighbors.includes(id)) return true;
+      for (const [a,b] of atomBonds(molecule,id)) if (!seen.has(a===id?b:a)) pending.push(a===id?b:a);
+    }
+  }
+  return false;
+}
+
+function cyclicEndComparison(molecule: ReadonlyStereoMolecule, center: number, other: number, scope: ExocyclicScope) {
+  const roots: (number|null)[] = atomBonds(molecule,center)
+    .map(([a,b])=>a===center?b:a).filter(id=>id!==other);
+  for (let h=0;h<implicitHydrogens(molecule,center);h++) roots.push(null);
+  if (roots.length!==2) return;
+  const pair=roots as [number|null,number|null];
+  const proof=scope.compare(center,other,pair);
+  return proof ? {roots:pair,proof} : undefined;
+}
+
+/** Map only real traversed edges to the canvas; duplicate CIP nodes are not atoms. */
+function cyclicLigandRegion(proof: AcyclicPriority, side: 0|1, center: number) {
+  const atoms=new Set<number>(), bonds=new Map<string,[number,number]>();
+  for (const layer of proof.layers[side]) for (const block of layer) for (const node of block) {
+    if (node.origin!=="real" && node.origin!=="implicit-H") continue;
+    for (const id of node.path) if (id!==center) atoms.add(id);
+    for (let i=1;i<node.path.length;i++) {
+      const a=node.path[i-1]!, b=node.path[i]!;
+      bonds.set([Math.min(a,b),Math.max(a,b)].join(":"),[a,b]);
+    }
+  }
+  return {atomIds:[...atoms],bondIds:[...bonds.values()]};
+}
+
 /** Returns the two ligand priorities at each alkene endpoint, using the same
  * recursive CIP signatures that determine E/Z. Regions are mapped to the
  * original graph IDs so callers can attach exact canvas selections. */
@@ -449,6 +490,21 @@ export function inspectDoubleBondCipPriorities(
 ): DoubleBondCipPriorityEvidence {
   const inspection = inspectDoubleBondStereochemistry(molecule, leftAtomId, rightAtomId);
   if (!inspection.stereogenic) return null;
+  const cyclic=exocyclicCarbocyclicAlkene(molecule,leftAtomId,rightAtomId);
+  if (cyclic) {
+    const sides: DoubleBondCipPriority[][]=[];
+    for (const [center,other] of [[leftAtomId,rightAtomId],[rightAtomId,leftAtomId]]) {
+      const end=cyclicEndComparison(molecule,center!,other!,cyclic);
+      if (!end || end.proof.kind!=="priority") return null;
+      const proof=end.proof;
+      sides.push([proof.higher,1-proof.higher].map((index,rank)=>{
+        const side=index as 0|1, region=cyclicLigandRegion(proof,side,center!);
+        return {atomId:end.roots[side],rank:(rank+1) as 1|2,branchAtomIds:region.atomIds,branchBondIds:region.bondIds};
+      }));
+    }
+    return {atomIds:[leftAtomId,rightAtomId],configuration:inspection.configuration,
+      sides:sides as [DoubleBondCipPriority[],DoubleBondCipPriority[]]};
+  }
   const sides: [DoubleBondCipPriority[], DoubleBondCipPriority[]] = [leftAtomId, rightAtomId].map((center, index) => {
     const other = index === 0 ? rightAtomId : leftAtomId;
     const candidates = attachedSubstituents(molecule, center, other);
@@ -517,6 +573,22 @@ export function inspectDoubleBondStereochemistry(
     return { stereogenic: false, configuration: null, priorityAtomIds: null };
   }
 
+  const cyclic=exocyclicCarbocyclicAlkene(molecule,leftAtomId,rightAtomId);
+  if (cyclic) {
+    const left=cyclicEndComparison(molecule,leftAtomId,rightAtomId,cyclic);
+    const right=cyclicEndComparison(molecule,rightAtomId,leftAtomId,cyclic);
+    if (!left || !right || left.proof.kind!=="priority" || right.proof.kind!=="priority")
+      return {stereogenic:false,configuration:null,priorityAtomIds:null};
+    const l=left.roots[left.proof.higher], r=right.roots[right.proof.higher];
+    if (l===null || r===null) return {stereogenic:false,configuration:null,priorityAtomIds:null};
+    return {stereogenic:true,priorityAtomIds:[l,r],
+      configuration:bond[3] === true ? configurationFromGeometry(molecule,leftAtomId,rightAtomId,l,r) : null};
+  }
+  // A bridge, fused system or unsupported ring composition cannot use the
+  // acyclic signature as evidence for an exocyclic assignment.
+  if (isAcyclicBond(molecule,leftAtomId,rightAtomId)
+    && (atomBelongsToCycle(molecule,leftAtomId) || atomBelongsToCycle(molecule,rightAtomId)))
+    return {stereogenic:false,configuration:null,priorityAtomIds:null};
   const leftPriorityAtomId = prioritySubstituent(molecule, leftAtomId, rightAtomId);
   const rightPriorityAtomId = prioritySubstituent(molecule, rightAtomId, leftAtomId);
   if (leftPriorityAtomId === null || rightPriorityAtomId === null) {
@@ -578,7 +650,7 @@ export type DoubleBondEndpointEvidence = {
   atomId: number;
   ligands: [DoubleBondLigandEvidence, DoubleBondLigandEvidence];
   equivalent: boolean;
-  comparison?: { higher: 0 | 1; sphere: number; deep?: AcyclicPriority; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
+  comparison?: { higher: 0 | 1; sphere: number; deep?: AcyclicPriority; ringPaths?: boolean; position: number; higherAtomicNumber: number; lowerAtomicNumber: number };
 };
 
 export type DoubleBondUnitEvidence = {
@@ -596,8 +668,9 @@ export function inspectDoubleBondUnit(
   molecule: ReadonlyStereoMolecule, a: number, b: number, allowDeep = true,
 ): DoubleBondUnitEvidence | undefined {
   const bond = findBond(molecule, a, b);
+  const cyclic=exocyclicCarbocyclicAlkene(molecule,a,b);
   if (!bond || bondOrder(bond) !== 2 || a === b || isAromaticBond(molecule,a,b)
-    || molecule.rings?.some(ring => ring.atomIds.includes(a) || ring.atomIds.includes(b))) return;
+    || (!cyclic && molecule.rings?.some(ring => ring.atomIds.includes(a) || ring.atomIds.includes(b)))) return;
   const validEnd = (center: number, other: number) =>
     atomElement(molecule,center) === "C" && !molecule.atoms.find(atom => atom.id === center)?.charge
     && atomBonds(molecule,center).every(edge => (edge[0] === other || edge[1] === other) || bondOrder(edge) === 1);
@@ -607,6 +680,26 @@ export function inspectDoubleBondUnit(
   const end = (center: number, other: number, index: 0 | 1): DoubleBondEndpointEvidence | undefined => {
     const candidates = attachedSubstituents(molecule,center,other);
     if (candidates.length !== 2) return;
+    if (cyclic) {
+      const pair=cyclicEndComparison(molecule,center,other,cyclic);
+      if (!pair) return;
+      const proof=pair.proof;
+      const ligands=pair.roots.map((atomId,i): DoubleBondLigandEvidence => {
+        const candidate=candidates.find(item=>item.atomId===atomId)!;
+        const region=proof.kind==="priority" ? cyclicLigandRegion(proof,i as 0|1,center)
+          : atomId===null ? {atomIds:[],bondIds:[] as [number,number][]}
+          : {atomIds:[atomId],bondIds:[[center,atomId] as [number,number]]};
+        return {atomId,branchAtomIds:region.atomIds,branchBondIds:region.bondIds,
+          spheres:[candidate.signature.atomicNumber,candidate.signature.children.map(child=>child.atomicNumber)],
+          duplicatesInSecondSphere:atomId!==null && atomBonds(molecule,atomId).some(edge=>bondOrder(edge)>1)};
+      }) as [DoubleBondLigandEvidence,DoubleBondLigandEvidence];
+      const value: DoubleBondEndpointEvidence={atomId:center,ligands,equivalent:proof.kind==="equal"};
+      if (proof.kind!=="priority") return value;
+      const z=(side:number)=>proof.layers[side][proof.depth-1][proof.block]?.[proof.position]?.z ?? 0;
+      return {...value,comparison:{higher:proof.higher,sphere:proof.depth,position:proof.position,
+        ...(cyclic.ring.has(center) && pair.roots.every(id=>id!==null && cyclic.ring.has(id)) ? {ringPaths:true} : {}),
+        ...(proof.depth>2 ? {deep:proof} : {}),higherAtomicNumber:z(proof.higher),lowerAtomicNumber:z(1-proof.higher)}};
+    }
     const ligand = ({atomId,signature}: AttachedSubstituent): DoubleBondLigandEvidence => {
       const region = atomId === null ? {atomIds: [], bondIds: []} : branchRegion(molecule,center,atomId);
       return { atomId, branchAtomIds: region.atomIds, branchBondIds: region.bondIds,

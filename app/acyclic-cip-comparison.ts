@@ -50,6 +50,56 @@ export function compareAcyclicLigands(graph: InputGraph, root: CipRoot,
   return compareLigands(graph,root,roots,limits);
 }
 
+/** Certify an exocyclic double bond on a single carbon ring. The two
+ * alkene ends are compared separately; ring paths close at their own root. */
+export function exocyclicCarbocyclicAlkene(graph: InputGraph, a: number, b: number) {
+  const atoms = new Map(graph.atoms.map(atom => [atom.id, atom]));
+  if (atoms.size !== graph.atoms.length || graph.bonds.length !== atoms.size
+    || (atoms.get(a)?.element ?? "C") !== "C" || (atoms.get(b)?.element ?? "C") !== "C"
+    || graph.rings?.some(ring => ring.kind === "aromatic")) return;
+  const neighbors = new Map([...atoms.keys()].map(id => [id, new Map<number,number>()]));
+  for (const [x,y,order=1] of graph.bonds) {
+    const left=neighbors.get(x), right=neighbors.get(y);
+    if (!left || !right || x===y || left.has(y)) return;
+    left.set(y,order); right.set(x,order);
+  }
+  if (neighbors.get(a)?.get(b)!==2) return;
+  for (const atom of atoms.values()) {
+    if (atom.charge || atom.isotope || !["C","O","F","Cl","Br","I"].includes(atom.element ?? "C")) return;
+  }
+  const seen=new Set<number>(), pending=[a];
+  while (pending.length) {
+    const id=pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const next of neighbors.get(id)!.keys()) if (!seen.has(next)) pending.push(next);
+  }
+  if (seen.size!==atoms.size) return;
+  // Peeling terminal atoms leaves the unique cycle of a connected unicyclic graph.
+  const degree=new Map([...neighbors].map(([id,edges])=>[id,edges.size]));
+  const leaves=[...degree].filter(([,n])=>n===1).map(([id])=>id);
+  while (leaves.length) {
+    const id=leaves.pop()!;
+    if (degree.get(id)!==1) continue;
+    degree.set(id,0);
+    for (const next of neighbors.get(id)!.keys()) {
+      const n=degree.get(next)!;
+      if (n>0) { degree.set(next,n-1); if (n===2) leaves.push(next); }
+    }
+  }
+  const ring=new Set([...degree].filter(([,n])=>n===2).map(([id])=>id));
+  if (ring.size<3 || ring.has(a)===ring.has(b)) return;
+  for (const id of ring) {
+    if ((atoms.get(id)?.element ?? "C")!=="C") return;
+    for (const [next,order] of neighbors.get(id)!) if (ring.has(next) && order!==1) return;
+  }
+  return {ring, compare: (center: number, otherEnd: number, roots: readonly [number|null,number|null],
+    limits: Limits={depth:48,occurrences:1024}) => {
+    if (!((center===a && otherEnd===b) || (center===b && otherEnd===a))) return undefined;
+    return compareLigands(graph,{center,otherEnd},roots,limits,true);
+  }};
+}
+
 /** Certify a connected, neutral, saturated monocycle from the bonds. Removing
  * the center must leave exactly two of its neighbors in the same component. */
 export function monocyclicTetrahedralLigands(graph: InputGraph, center: number) {

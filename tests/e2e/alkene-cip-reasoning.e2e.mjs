@@ -121,3 +121,52 @@ for (const fixture of fixtures) test(`${fixture.id}: E/Z CIP controls select exa
     }
   } finally { await page.close(); }
 });
+
+test("exocyclic ring paths retain CIP evidence in both views and locales", async () => {
+  const page = await browser.newPage({viewport:{width:1440,height:1000}});
+  try {
+    await page.addInitScript(()=>localStorage.setItem("hydrocarbonLab.guidedTour.v1","skipped"));
+    await page.route("**/*",route=>new URL(route.request().url()).origin===origin
+      ? route.continue() : route.fulfill({json:{},headers:{"access-control-allow-origin":"*"}}));
+    await page.goto(`${origin}/OrgoRush/es/`,{waitUntil:"domcontentloaded",timeout:90000});
+    await page.locator('[aria-controls="smiles-interop-panel"]').click();
+    await page.locator("#smiles-text-input").fill(String.raw`C/C=C/1\C/C(/CC1)=C/C`);
+    await page.locator("#smiles-interop-panel button[type=submit]").click();
+    await page.locator('[aria-controls="smiles-interop-panel"]').click();
+    const toggle=page.locator(".reasoning-visibility-button");
+    if (await toggle.getAttribute("aria-expanded")!=="true") await toggle.click();
+    const stage=page.locator('#iupac-reasoning-content li[data-reasoning-role="stereo"]');
+    for (const language of ["es","en"]) {
+      await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      await stage.waitFor({state:"visible",timeout:30000});
+      const rationale=stage.locator("details").filter({hasText:"P-92.1.4.3"}).first();
+      if (!await rationale.evaluate(el=>el.open)) await rationale.locator("summary").click();
+      assert.match(await rationale.innerText(),language==="es"?/esfera 3.*copia terminal/s:/sphere 3.*terminal copy/s);
+      for (const [mode,index] of [["semi",0],["skeletal",2]]) {
+        await page.locator(".view-mode-switch button").nth(index).click();
+        await page.locator(mode==="semi"?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node")
+          .first().waitFor({state:"attached"});
+        for (const [a,b] of [[2,3],[5,8]]) {
+          const control=stage.locator(`[data-name-fragment="stereo:ez:${a}:${b}:bond"]`);
+          await control.waitFor({state:"visible",timeout:15000});
+          const actual=await control.evaluate(button=>new Promise((resolve,reject)=>{
+            const root=document.querySelector(".molecule-stage");
+            const read=()=>{
+              const overlay=root?.querySelector(".reasoning-visual-overlay");
+              if (!overlay || button.getAttribute("aria-pressed")!=="true") return;
+              observer.disconnect();clearTimeout(timer);
+              resolve({atoms:[...overlay.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((x,y)=>x-y),
+                bonds:[...new Set([...overlay.querySelectorAll("[data-reasoning-bond]")].map(n=>n.dataset.reasoningBond))].sort()});
+            };
+            const observer=new MutationObserver(read);
+            observer.observe(root,{childList:true,subtree:true,attributes:true});
+            observer.observe(button,{attributes:true});
+            const timer=setTimeout(()=>{observer.disconnect();reject(Error("No exocyclic overlay"));},4000);
+            button.click();read();
+          }));
+          assert.deepEqual(actual,{atoms:[a,b],bonds:[`${a}:${b}`]});
+        }
+      }
+    }
+  } finally { await page.close(); }
+});
