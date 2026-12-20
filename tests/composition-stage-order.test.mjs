@@ -64,7 +64,12 @@ test('verified localized active names supply the same graph regions without Engl
  const model=buildValidatedPriorityReasoning({graph,derivation:source,activeName,language:'es',profile:'blue-book-2013'});
  assert.ok(model.steps.length);
  assert.doesNotMatch(model.steps.map(s=>s.explanation).join(' '),/trifluoromethyl|phenoxy|phenyl|N-methyl|1 carbonos|La estructura identifica el grupo completo/);
- assert.match(model.steps.map(s=>s.explanation).join(' '),/trifluorometil/);
+ const explanations=model.steps.map(s=>s.explanation).join(' ');
+ assert.match(explanations,/trifluorometil/);
+ assert.match(explanations,/tres átomos de flúor/);
+ assert.match(explanations,/nitrógeno de la amina/);
+ assert.doesNotMatch(explanations,/El sustituyente «N-metil» es un grupo de 1 carbono/);
+ assert.ok(model.steps.some(s=>s.advancedExplanation?.includes('P-29')));
  for(const step of model.steps) {assert.ok((step.target?.atomIds??[]).every(id=>graph.atoms.some(a=>a.id===id)));}
 });
 

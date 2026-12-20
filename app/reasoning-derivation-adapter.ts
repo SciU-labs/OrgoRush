@@ -754,7 +754,15 @@ function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,
       ??model.steps.find(candidate=>candidate.source==="FULL"&&candidate.componentIds.some(id=>boundIds.has(id)));
     if(!step)continue;
     (step.decisionIds??=[]).push(decision.id);
-    if(isRoot&&!step.explanation.includes(decision.explanation[language]))
+    const rootExplanation=localizedComponentExplanation(component,language);
+    const childrenExplained=decision.dependsOn.every(id=>{
+      const child=componentByDecision.get(id);
+      const explanation=child && localizedComponentExplanation(child,language);
+      return Boolean(child && explanation && model.steps.some(candidate=>candidate.componentIds.includes(child.id)
+        && candidate.explanation.includes(explanation)));
+    });
+    const alreadyExplained=Boolean(rootExplanation && step.explanation.includes(rootExplanation) && childrenExplained);
+    if(isRoot && !alreadyExplained && !step.explanation.includes(decision.explanation[language]))
       step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
     if(isRoot){
       const references=[...new Set(decision.rule.split(/\s*;\s*/).filter(Boolean))];
