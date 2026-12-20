@@ -77,6 +77,8 @@ jobs:
         env:
           PEDAGOGICAL_CLARITY_OUT_DIR: outputs/pedagogical-clarity
         run: node --test --test-concurrency=1 tests/e2e/complex-nitrogen-reasoning.e2e.mjs tests/e2e/testosterone-phase5c.e2e.mjs
+      - name: Verificar navegación del nombre reconciliado
+        run: node --test --test-concurrency=1 tests/e2e/a3-r1-name-navigation.e2e.mjs
       - name: Guardar evidencias de fallo
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

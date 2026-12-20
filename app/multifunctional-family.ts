@@ -225,10 +225,10 @@ export function parseMultifunctionalFamily(name:string, language:Language): Comp
           ?en?`In this ${isEther?"phenoxy":"phenyl"} ring, C1 is the atom bonded to ${isEther?"oxygen":"the parent"}${internalText}.`
             :`En este anillo ${isEther?"fenoxi":"fenilo"}, C1 es el átomo unido a ${isEther?"oxígeno":"la estructura principal"}${internalText}.`
           :en?`The ${word} carbon chain starts at C1, the carbon attached to ${isEther?"oxygen":"the preceding group"}${internalText}.`
-            :`La cadena carbonada ${word} empieza en C1, el carbono unido a ${isEther?"oxígeno":"el grupo anterior"}${internalText}.`;
+            :`La cadena carbonada ${word} empieza en C1, el carbono unido ${isEther?"a oxígeno":"al grupo anterior"}${internalText}.`;
         const coreExplanationEs=aryl
           ?`En este anillo ${isEther?"fenoxi":"fenilo"}, C1 es el átomo unido a ${isEther?"oxígeno":"la estructura principal"}${internalText}.`
-          :`La cadena carbonada ${word} empieza en C1, el carbono unido a ${isEther?"oxígeno":"el grupo anterior"}${internalText}.`;
+          :`La cadena carbonada ${word} empieza en C1, el carbono unido ${isEther?"a oxígeno":"al grupo anterior"}${internalText}.`;
         part(id+"-core","prefix",from+core.index,from+word.length,ids,
         coreExplanation,coreExplanationEs,
         {parentId:id,numberingScope:id,numbering:[[ids[0],1]],writtenLocants:nested.filter(()=>!hydroxymethyl).map(s=>({start:s.start,end:s.start+1,atomId:ids[s.positions[0]-1],locant:s.positions[0]}))},attachment);

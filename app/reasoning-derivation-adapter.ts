@@ -99,10 +99,11 @@ function peerNameForOrder(component: NameComponent, derivation: ValidatedNameDer
 
 function localizedCitationName(text:string,language:AppLanguage) {
   if(language==="en")return text;
-  return text.replace(/tert-butyl/g,"terc-butil").replace(/trifluoromethyl/g,"trifluorometil").replace(/diethyl/g,"dietil")
+  return text.replace(/tert-butyl/g,"terc-butil").replace(/trifluoromethyl/g,"trifluorometil").replace(/methoxy/g,"metoxi").replace(/diethyl/g,"dietil")
     .replace(/dimethyl/g,"dimetil").replace(/ethyl/g,"etil").replace(/methyl/g,"metil")
     .replace(/phenoxy/g,"fenoxi").replace(/phenyl/g,"fenilo").replace(/hydroxy/g,"hidroxi")
-    .replace(/acetamide/g,"acetamida").replace(/amide/g,"amida").replace(/amine/g,"amina");
+    .replace(/acetamide/g,"acetamida").replace(/amide/g,"amida").replace(/amine/g,"amina")
+    .replace(/yl(?=amino|$|[)\]])/g,"il");
 }
 
 /** A compact chemical label for a CIP ligand, derived only from its mapped
@@ -187,6 +188,17 @@ function describeCipLigand(graph: GeneratedMolecule, centerId: number, priority:
   }
   const formula=condensedCipLigand(graph,centerId,root,branch);
   if(formula)return formula;
+  if(element==="C" && !atom?.charge && attached && rootBonds.length===2) {
+    const oxygen=rootBonds.flatMap(([a,b,order=1])=>{
+      const other=a===root?b:a;
+      return order===1 && branch.has(other) && atomById.get(other)?.element==="O" ? [other] : [];
+    })[0];
+    if(oxygen!==undefined && graph.bonds.some(([a,b,order=1])=>{
+      const other=a===oxygen?b:b===oxygen?a:undefined;
+      return other!==undefined && other!==root && order===1 && branch.has(other)
+        && (graph.rings??[]).some(ring=>ring.kind==="aromatic" && ring.atomIds.includes(other));
+    })) return en?"–CH₂–O– branch attached to an aromatic ring":"rama –CH₂–O– unida a un anillo aromático";
+  }
   if(element==="O") {
     const leadsToRing=rootBonds.some(([a,b,order=1])=> {
       const other=a===root?b:a;
@@ -257,7 +269,7 @@ function localizedComponentExplanation(component: NameComponent, language: AppLa
     .replace(/\bacetyl\b/gi, "acetilo");
 }
 
-function componentFragment(component: NameComponent, language: AppLanguage, derivation: ValidatedNameDerivation): ReasoningNameFragment {
+function componentFragment(component: NameComponent, language: AppLanguage, derivation: ValidatedNameDerivation, graph:GeneratedMolecule): ReasoningNameFragment {
   const literal=!!derivation.evidence || component.language===language;
   const fusedControl=derivation.evidence?.construction==="fused-tricyclic-arene";
   const decalinControl=derivation.evidence?.construction==="fused-decalin";
@@ -282,7 +294,12 @@ function componentFragment(component: NameComponent, language: AppLanguage, deri
     ? language==="en" ? `The selected prefix represents ${positions.length} separate groups at parent positions ${positions.join(", ")}.`
       : `El prefijo seleccionado representa ${positions.length} grupos separados en las posiciones ${positions.join(", ")} de la estructura principal.`
     : localizedComponentExplanation(component, language);
-  const label=language==="en"?component.label:component.labelEs;
+  const atom=component.atomIds.length===1?graph.atoms.find(item=>item.id===component.atomIds[0]):undefined;
+  const chemicalLabel=component.role==="prefix" && atom?.element==="C" && /^(?:meth|met)$/i.test(text)
+    ? language==="en"?"Select the methyl carbon":"Seleccionar el carbono del metilo"
+    :component.role==="prefix" && atom?.element==="O" && /^(?:oxy|oxi)$/i.test(text)
+      ? language==="en"?"Select the linking oxygen":"Seleccionar el oxígeno de unión" : undefined;
+  const label=chemicalLabel ?? (language==="en"?component.label:component.labelEs);
   return { text, label: label ?? (language === "en" ? `Select ${text}` : `Seleccionar ${text}`),
     kind: component.role === "parent" ? "parent" : component.role === "suffix" ? "function"
       : component.role === "unsaturation" ? "unsaturation"
@@ -315,7 +332,7 @@ function makeStep(input: {
   const { number, title, explanation, derivation, language, graph, alphabeticalOrder, semanticRole } = input;
   const components = input.components.filter((component, index, all) => all.findIndex(item => item.id === component.id) === index);
   const targets = safeValidatedTargets(graph,derivation);
-  const fragments = components.map(component => componentFragment(component, language, derivation));
+  const fragments = components.map(component => componentFragment(component, language, derivation, graph));
   // A step already gives the explanation for its selected target. Repeating
   // the same sentence beneath that control adds no information.
   fragments.forEach(fragment=>{if(fragment.explanation===explanation)delete fragment.explanation;});
@@ -606,8 +623,8 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
     en:"The specific parent identifies the structure used for this name.",
     es:"El padre específico identifica la estructura utilizada para este nombre.",
   } : isFunction ? {
-    en:"The characteristic group is expressed as the principal function.",
-    es:"El grupo característico se expresa como función principal.",
+    en:`The mapped ${groupNames.en[derivation.principalGroup]} group is the principal function and is expressed by the suffix “${selected.text}”.`,
+    es:`El grupo ${groupNames.es[derivation.principalGroup]} identificado es la función principal y se expresa mediante el sufijo «${localizedCitationName(selected.text,"es")}».`,
   } : isNitro ? {
     en:"The mapped N bonded to two O atoms identifies a nitro group. In substitutive nomenclature nitro is cited as a prefix; this name has no principal characteristic suffix.",
     es:"El N asignado unido a dos átomos de O identifica un grupo nitro. En nomenclatura sustitutiva, nitro se cita como prefijo; este nombre no tiene sufijo característico principal.",
@@ -689,14 +706,37 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
     left.length === right.length && left.every(([a,b]) => right.some(([x,y]) => a === x && b === y || a === y && b === x));
   const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) =>
     left.length === right.length && left.every(([atom,locant]) => right.some(([id,value]) => atom === id && locant === value));
-  const matching = candidate && candidate.evidence?.construction === input.derivation.evidence?.construction
-    && candidate.evidence?.stereo === input.derivation.evidence?.stereo
-    && candidate.evidence?.parentSelection === input.derivation.evidence?.parentSelection
-    && candidate.parentSystem === input.derivation.parentSystem
-    && candidate.principalGroup === input.derivation.principalGroup
-    && candidate.components.length === input.derivation.components.length
+  // Some parsers derive component IDs from text offsets, which change when
+  // the same verified name is translated. Match by graph evidence first and
+  // accept the translated model only when the correspondence is one-to-one.
+  const candidateIds = new Map<string,string>();
+  if(candidate) for(const component of input.derivation.components) {
+    const options=candidate.components.filter(other=>other.role===component.role && other.locant===component.locant
+      && other.attachmentScope===component.attachmentScope && other.externalMultiplier===component.externalMultiplier
+      && sameAtoms(other.atomIds,component.atomIds) && sameBonds(other.bondIds,component.bondIds)
+      && sameBonds(other.attachmentBonds??[],component.attachmentBonds??[])
+      && sameNumbering(other.numbering,component.numbering)
+      && sameNumbering(other.internalNumbering??[],component.internalNumbering??[])
+      && sameNumbering((other.writtenLocants??[]).map(item=>[item.atomId,item.locant]),
+        (component.writtenLocants??[]).map(item=>[item.atomId,item.locant])));
+    if(options.length===1)candidateIds.set(options[0].id,component.id);
+  }
+  const normalizedCandidate=candidate && candidateIds.size===candidate.components.length
+    ? {...candidate,components:candidate.components.map(component=>({...component,
+      id:candidateIds.get(component.id)!,
+      parentId:component.parentId ? candidateIds.get(component.parentId)??component.parentId : component.parentId,
+      numberingScope:component.numberingScope ? candidateIds.get(component.numberingScope)??component.numberingScope : component.numberingScope,
+      equivalenceGroup:component.equivalenceGroup ? candidateIds.get(component.equivalenceGroup)??component.equivalenceGroup : component.equivalenceGroup,
+      mappingGroup:component.mappingGroup ? candidateIds.get(component.mappingGroup)??component.mappingGroup : component.mappingGroup}))} : undefined;
+  const localized=normalizedCandidate ?? candidate;
+  const matching = localized && localized.evidence?.construction === input.derivation.evidence?.construction
+    && localized.evidence?.stereo === input.derivation.evidence?.stereo
+    && localized.evidence?.parentSelection === input.derivation.evidence?.parentSelection
+    && localized.parentSystem === input.derivation.parentSystem
+    && localized.principalGroup === input.derivation.principalGroup
+    && localized.components.length === input.derivation.components.length
     && input.derivation.components.every(component => {
-      const other = candidate.components.find(item => item.id === component.id);
+      const other = localized.components.find(item => item.id === component.id);
       return other && other.role === component.role && other.parentId === component.parentId
         && other.locant === component.locant && other.attachmentScope === component.attachmentScope
         && other.numberingScope === component.numberingScope
@@ -709,10 +749,10 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
         && sameNumbering((other.writtenLocants ?? []).map(item=>[item.atomId,item.locant]),
           (component.writtenLocants ?? []).map(item=>[item.atomId,item.locant]));
     });
-  const stagedInput = matching ? {...input,displayDerivation:candidate} : input;
+  const stagedInput = matching ? {...input,displayDerivation:localized} : input;
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(stagedInput, selection);
-  const compositionInput = matching ? {...input,derivation:candidate} : input;
+  const compositionInput = matching ? {...input,derivation:localized} : input;
   const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(compositionInput,stagedModel));
   const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
@@ -1290,12 +1330,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     ?language==="en"?`The parent ring is numbered C${parentCarbonLocants[0]}–C${parentCarbonLocants.at(-1)}.`:`El anillo principal se numera de C${parentCarbonLocants[0]} a C${parentCarbonLocants.at(-1)}.`
     :language==="en"?`The parent chain is numbered C${parentCarbonLocants[0]}–C${parentCarbonLocants.at(-1)}.`:`La cadena principal se numera de C${parentCarbonLocants[0]} a C${parentCarbonLocants.at(-1)}.`);
   for(const component of roots) {
-    const core=derivation.components.find(child=>child.parentId===component.id&&child.role==="prefix"
-      &&child.atomIds.length>=2&&child.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
     const displayComponent=displayById.get(component.id) ?? component;
-    const displayCore=core && (displayById.get(core.id) ?? core);
-    const body=displayCore?localizedCitationName(displayCore.text,language)
-      :language==="en"?displayComponent.label??displayComponent.text:displayComponent.labelEs??displayComponent.text;
+    const body=localizedCitationName(peerNameForOrder(displayComponent,derivation).cited,language);
     const locants=[...new Set(component.numbering.flatMap(([atomId,locant])=>parentNumbering.has(atomId)&&typeof locant==="number"?[locant]:[]))];
     if(locants.length)concreteNumbering.push(language==="en"
       ?`“${body}” is attached at parent ${locants.map(locant=>`C${locant}`).join(" and ")}.`
@@ -1339,7 +1375,21 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       :`Dentro del sustituyente ${chainName} unido en C${rootLocant??"?"} de la estructura principal, ${assignments.join(" y ")}.`;
     return [desc];
   }):[];
-  const finalNumberExplanation=nestedNumberDetails.length?[detailedNumberExplanation,...nestedNumberDetails].join(" "):detailedNumberExplanation;
+  const numbering=multifunctional?.numbering;
+  const sameLocants=(a:readonly number[],b:readonly number[])=>a.length===b.length&&a.every((value,index)=>value===b[index]);
+  const selected=numbering?.selected, reflected=numbering?.reflected;
+  const selectedCitation=selected?.slice(2).flat(), reflectedCitation=reflected?.slice(2).flat();
+  const firstDifference=selectedCitation?.findIndex((value,index)=>value!==reflectedCitation?.[index]);
+  const citationComparison=input.profile==="blue-book-2013" && numbering?.priorities.join(",")==="suffix,prefix-set,citation" && selected && reflected
+    && selected.length===reflected.length && selected.length>2 && sameLocants(selected[0],reflected[0])
+    && sameLocants(selected[1],reflected[1]) && selectedCitation && reflectedCitation
+    && selected.slice(2).every((value,index)=>value.length===reflected[index+2].length)
+    && selectedCitation.length===reflectedCitation.length && firstDifference!==undefined && firstDifference>=0
+    && selectedCitation[firstDifference]<reflectedCitation[firstDifference];
+  const comparisonDetail=citationComparison && selected && reflected ? (language==="en"
+    ? `Both directions give suffix locants ${selected[0].join(", ")} and prefix locants ${selected[1].join(", ")}. In citation order, the selected locants are ${selected.slice(2).map(v=>v.join(", ")).join("; ")}, compared with ${reflected.slice(2).map(v=>v.join(", ")).join("; ")} in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)).`
+    : `Ambos sentidos dan los localizadores ${selected[0].join(", ")} al sufijo y ${selected[1].join(", ")} a los prefijos. En orden de cita, los localizadores seleccionados son ${selected.slice(2).map(v=>v.join(", ")).join("; ")}, frente a ${reflected.slice(2).map(v=>v.join(", ")).join("; ")} en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)).`) : "";
+  const finalNumberExplanation=[detailedNumberExplanation,comparisonDetail,...nestedNumberDetails].filter(Boolean).join(" ");
   if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",semanticRole:"numbering",
     explanation:finalNumberExplanation, components: numberComponents });
   const unsaturations=derivation.components.filter(component=>component.role==="unsaturation");
@@ -1475,11 +1525,14 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       }
       const last=paragraphs.length-1;
       const rootLevel=scopeOf(component).depth===0;
+      const connector=component.role==="prefix" && component.atomIds.length===1
+        && ["O","N","S"].includes(graph.atoms.find(atom=>atom.id===component.atomIds[0])?.element??"")
+        && last>=0 && paragraphs[last].components.some(item=>item.parentId===component.parentId);
       const canGroup=last>=0 && (!hasNested
         ? paragraphs[last].explanation.length+description.length+1<240
         : rootLevel ? paragraphs[last].components.every(item=>scopeOf(item).depth===0)
           : paragraphs[last].components.every(item=>scopeOf(item).depth>0 && scopeOf(item).root===scopeOf(component).root)
-            && paragraphs[last].explanation.length+description.length+1<240);
+            && (connector || paragraphs[last].explanation.length+description.length+1<240));
       if(canGroup){
         paragraphs[last].explanation+=` ${description}`;paragraphs[last].components.push(componentsToExplain[index]);
       } else paragraphs.push({explanation:description,components:[componentsToExplain[index]]});
@@ -1511,11 +1564,30 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         }
       }
     }
+    const compositionTitle=(components:NameComponent[])=>{
+      const ancestors=(component:NameComponent)=>{
+        const result:NameComponent[]=[];let current:NameComponent|undefined=component;const visited=new Set<string>();
+        while(current && current.id!==parent?.id && !visited.has(current.id)){
+          visited.add(current.id);result.push(current);current=current.parentId?byId.get(current.parentId):undefined;
+        }
+        return result;
+      };
+      const paths=components.map(ancestors);
+      const owner=paths[0]?.find(item=>paths.every(path=>path.some(candidate=>candidate.id===item.id)));
+      if(!owner)return language==="en"?"Composition of complex substituents":"Composición de sustituyentes complejos";
+      const atoms=new Set(owner.atomIds);
+      const aromatic=(graph.rings??[]).some(ring=>ring.kind==="aromatic" && ring.atomIds.every(id=>atoms.has(id)));
+      const elements=owner.atomIds.map(id=>graph.atoms.find(atom=>atom.id===id)?.element);
+      if(aromatic)return language==="en"?"Build the aromatic substituent":"Construcción del sustituyente aromático";
+      if(elements.includes("N"))return language==="en"?"Build the amino substituent":"Construcción del sustituyente amino";
+      if(elements.includes("O") && elements.includes("C"))return language==="en"?"Build the alkoxy substituent":"Construcción del sustituyente alcoxi";
+      return language==="en"?"Nested substituent composition":"Composición del sustituyente anidado";
+    };
     paragraphs.forEach((paragraph,index)=>addStage({
       title:index===0?(language==="en"?"Substituents and locants":"Sustituyentes y localizadores")
         :paragraph.components.some(component=>groupedOccurrences.has(component.id))
           ?(language==="en"?"Separate substituents":"Sustituyentes independientes")
-          :(language==="en"?"Nested substituent composition":"Composición de los sustituyentes anidados"),
+          :compositionTitle(paragraph.components),
       explanation:paragraph.explanation,
       semanticRole:"substituent-composition",
       components:index===0&&derivation.evidence?.construction==="substituted-alkanamide"?substituents:paragraph.components}));
@@ -1591,7 +1663,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     explanation:language==="en" ? `Combine the locants and prefixes with the parent${suffix?" and its characteristic suffix":"; no principal suffix is used"} to obtain ${derivation.name}.`
       +esterOrder : `Se combinan los localizadores y prefijos con la estructura principal${suffix?" y su sufijo característico":"; no se utiliza sufijo principal"} para obtener ${derivation.name}.`+esterOrder,
     components:[]});
-  const steps = stages.map((stage, index) => makeStep({ ...stage, number: String(index + 1).padStart(2, "0"), derivation, language, graph }));
+  const steps = stages.map((stage, index) => makeStep({ ...stage,
+    components:stage.components.map(component=>displayById.get(component.id)??component),
+    number: String(index + 1).padStart(2, "0"), derivation:input.displayDerivation??derivation, language, graph }));
   const citationTie=citationDerivation?.evidence?.numbering.citationTieBreak;
   const orderStage=steps.find(step=>step.semanticRole==="numbering");
   const cited=mappedPeers[0];
@@ -2404,7 +2478,7 @@ function studentStructuralLabel(component: StructuralComponent, language: AppLan
     hydroxyl: "Hydroxy group", ringSystem: "Ring system", stereo: "Stereogenic centre", "N-bound methyl": "N-methyl group",
     "phenoxy fragment": "Phenoxy group", "substituted phenoxy fragment": "Substituted phenoxy group", "methoxy fragment": "Methoxy group",
     "amine fragment": "Amine group", "trifluoromethyl group": "Trifluoromethyl group", "ether linkage": "Ether linkage",
-    "benzyl fragment": "Benzyl group", "carbohydrate backbone": "Carbohydrate chain", "ring oxygen": "Ring oxygen",
+    "benzyl fragment": "Benzylic motif · ring + CH₂", "carbohydrate backbone": "Carbohydrate chain", "ring oxygen": "Ring oxygen",
     hemiacetal: "Hemiacetal group", hemiketal: "Hemiketal group", "configurational reference": "Configurational reference",
     "anomeric centre": "Anomeric centre", "candidate carbon skeleton": "Carbon chain",
     "aromatic ring locant": "Aromatic ring substituent", "aromatic substituent fragment": "Aromatic substituent",
@@ -2414,7 +2488,7 @@ function studentStructuralLabel(component: StructuralComponent, language: AppLan
     hydroxyl: "Grupo hidroxilo", ringSystem: "Sistema de anillos", stereo: "Centro estereogénico", "N-bound methyl": "Grupo N-metilo",
     "phenoxy fragment": "Grupo fenoxi", "substituted phenoxy fragment": "Grupo fenoxi sustituido", "methoxy fragment": "Grupo metoxi",
     "amine fragment": "Grupo amina", "trifluoromethyl group": "Grupo trifluorometilo", "ether linkage": "Enlace éter",
-    "benzyl fragment": "Grupo bencilo", "carbohydrate backbone": "Cadena de carbohidrato", "ring oxygen": "Oxígeno del anillo",
+    "benzyl fragment": "Motivo bencílico · anillo + CH₂", "carbohydrate backbone": "Cadena de carbohidrato", "ring oxygen": "Oxígeno del anillo",
     hemiacetal: "Grupo hemiacetal", hemiketal: "Grupo hemicetal", "configurational reference": "Referencia configuracional",
     "anomeric centre": "Centro anomérico", "candidate carbon skeleton": "Cadena de carbonos",
     "aromatic ring locant": "Sustituyente del anillo aromático", "aromatic substituent fragment": "Sustituyente aromático",
