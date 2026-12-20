@@ -128,8 +128,8 @@ function describeAtoms(component:NameComponent,graph:GeneratedMolecule,language:
   const carbons=component.atomIds.filter(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C").length;
   const hetero=component.atomIds.map(id=>graph.atoms.find(atom=>atom.id===id)?.element).filter(element=>element!==undefined&&element!=="C");
   if(hetero.length)return language==="en"?`a ${carbons}-carbon group containing ${[...new Set(hetero)].join(", ")}`
-    :`un grupo de ${carbons} carbonos que contiene ${[...new Set(hetero)].join(", ")}`;
-  return language==="en"?`a ${carbons}-carbon group`:`un grupo de ${carbons} carbonos`;
+    :`un grupo de ${carbons} carbono${carbons === 1 ? "" : "s"} que contiene ${[...new Set(hetero)].join(", ")}`;
+  return language==="en"?`a ${carbons}-carbon group`:`un grupo de ${carbons} carbono${carbons === 1 ? "" : "s"}`;
 }
 
 function displayedComponentName(text:string,language:"en"|"es") {
@@ -239,8 +239,8 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       if(attachments.length>1)return lang==="en"
         ?`The substituent “${text}” is ${label} with ${attachments.length} connections to its containing group ${attachment}.`
         :`El sustituyente «${text}» es ${label} con ${attachments.length} conexiones con el grupo que lo contiene ${attachment}.`;
-      return lang==="en"?`The substituent “${text}” is ${label} attached ${attachment}. Its structure identifies the complete group.`
-        :`El sustituyente «${text}» es ${label} unido ${attachment}. La estructura identifica el grupo completo.`;
+      return lang==="en"?`The substituent “${text}” is ${label} attached ${attachment}.`
+        :`El sustituyente «${text}» es ${label} unido ${attachment}.`;
     };
     const id=`substituent-composition:${component.id}`;
     const decision:PedagogicalDecision={id,kind:component.role==="substituent"?"substituent-recognition":"side-chain-recognition",
