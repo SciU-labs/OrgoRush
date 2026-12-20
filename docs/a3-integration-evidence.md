@@ -7,3 +7,9 @@ Para VS101, las pruebas verifican Z en 2–3 y E en 5–8, con la primera difere
 La comparación profunda documentada utiliza la subregla 1a dentro de límites explícitos. Los isótopos explícitos, la pseudoasimetría y las reglas que dependen de otras unidades requieren tratamiento adicional. Véanse [el banco CIP](../reports/cip-advanced/README.md) y [el informe acíclico](../reports/cip-advanced/deep-acyclic.md). El informe acíclico conserva una incidencia histórica de VS101 anterior a PR #30. No se ejecutó nuevamente RDKit durante esta integración.
 
 El roadmap recuperado de la planificación establece ocho apartados: A3.1 contrato normativo, A3.2 selección parental, A3.3 numeración y localizadores, A3.4 sustituyentes y composición recursiva, A3.5 multiplicidad y citación, A3.6 estereoquímica, A3.7 construcción del nombre y A3.8 ordenamiento y agrupación automática de etapas. A3 permanece abierta mientras se validan A3.7 y A3.8. La fase posterior no consta en el material recuperado.
+
+## A3.7 y A3.8 · Estado de la implementación
+
+A3.7 dispone de un inventario de intervalos del nombre y de decisiones de ensamblaje condicionadas por componentes conciliados, dependencias y evidencia visible. Los perfiles y familias soportados continúan sujetos a sus propias gramáticas y a la reconciliación con el grafo. Cuando faltan componentes o evidencia, la decisión de ensamblaje completo se omite.
+
+A3.8 cuenta con un organizador para las rutas que usan el plan pedagógico común. Ordena las etapas según las dependencias registradas y conserva las agrupaciones y objetivos declarados. Las decisiones con prerrequisitos ausentes o cíclicos no se presentan como verificadas. La ruta general de derivación todavía construye etapas directamente y no aporta todas sus decisiones al organizador común. La transversalidad de A3.8 y el cierre formal de A3 permanecen pendientes.
