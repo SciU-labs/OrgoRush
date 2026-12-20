@@ -64,3 +64,13 @@ test("a blank decision cannot support its dependents, while unrelated evidence r
     assert.deepEqual(output.flatMap(step=>step.decisionIds),["safe"]);
   }
 });
+
+test("verified evidence may support a stage without a separate presentation group", () => {
+  const decisions=[decision("evidence"),decision("shown",["evidence"])];
+  assert.deepEqual(orderPedagogicalPlan(decisions,[group("shown",["shown"])]).map(step=>step.id),["shown"]);
+});
+
+test("unpresented blank evidence cannot support a separate stage", () => {
+  const blank={...decision("blank"),explanation:{en:"",es:""}};
+  assert.deepEqual(orderPedagogicalPlan([blank,decision("child",["blank"])],[group("child",["child"])]),[]);
+});

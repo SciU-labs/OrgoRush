@@ -287,8 +287,10 @@ export function orderPedagogicalPlan(decisions: readonly PedagogicalDecision[],
       const decision = byId.get(id);
       return !decision || !duplicate.has(id) && decision.dependsOn.every(dependency => {
         const prerequisite = owner.get(dependency);
-        return byId.has(dependency) && !duplicate.has(dependency) && prerequisite !== undefined
-          && (prerequisite === index || completed.has(prerequisite));
+        const evidence = byId.get(dependency);
+        return Boolean(evidence?.explanation.en.trim() && evidence.explanation.es.trim())
+          && !duplicate.has(dependency)
+          && (prerequisite === undefined || prerequisite === index || completed.has(prerequisite));
       });
     }));
     if (next < 0) break;
