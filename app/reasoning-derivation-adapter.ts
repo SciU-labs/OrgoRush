@@ -48,7 +48,8 @@ export type PriorityReasoningStep = {
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
-  initialDecision?: PedagogicalDecision; initialLimitation?: string; pedagogicalDecisions?: PedagogicalDecision[] };
+  initialDecision?: PedagogicalDecision; initialLimitation?: string; pedagogicalDecisions?: PedagogicalDecision[];
+  orderingLimitation?: "cyclic-stage-dependencies" | "ambiguous-stage-dependencies" | "unremappable-visual-targets" };
 
 export function shouldShowStructuralPriorityReasoning(input: {
   hasValidatedDerivation: boolean; reasoningUnsupported: boolean; structuralStatus: StructuralDerivation["status"];
@@ -627,10 +628,60 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
 
 /** The normative sequence establishes the type, characteristic group and parent.
  * The choice of which established fact to teach first is a presentation policy. */
+/** Reorder rendered stages only when their verified decisions identify an
+ * actual dependency. Keep atom/bond selections bound to the renumbered stage. */
+export function orderCompositionStages(model: PriorityReasoningModel): PriorityReasoningModel {
+  const decisions = model.pedagogicalDecisions ?? [];
+  if (!decisions.length) return model;
+  const owner = new Map<string, number>();
+  const duplicate = new Set<string>();
+  model.steps.forEach((step,index) => (step.decisionIds ?? []).forEach(id => {
+    if (owner.has(id) && owner.get(id) !== index) duplicate.add(id);
+    else owner.set(id,index);
+  }));
+  if (decisions.some(decision => duplicate.has(decision.id)
+    || decision.dependsOn.some(id => duplicate.has(id)))) {
+    return {...model,steps:[],orderingLimitation:"ambiguous-stage-dependencies"};
+  }
+  const dependencies = model.steps.map(() => new Set<number>());
+  for (const decision of decisions) {
+    const index = owner.get(decision.id);
+    if (index === undefined || duplicate.has(decision.id)) continue;
+    for (const id of decision.dependsOn) {
+      const prerequisite = owner.get(id);
+      if (prerequisite !== undefined && !duplicate.has(id) && prerequisite !== index) dependencies[index].add(prerequisite);
+    }
+  }
+  const remaining = model.steps.map((_,index) => index), sorted: number[] = [], completed = new Set<number>();
+  while (remaining.length) {
+    const next = remaining.findIndex(index => [...dependencies[index]].every(id => completed.has(id)));
+    if (next < 0) return {...model,steps:[],orderingLimitation:"cyclic-stage-dependencies"};
+    const [index] = remaining.splice(next,1);
+    sorted.push(index); completed.add(index);
+  }
+  if (sorted.every((index,position) => index === position)) return model;
+  const steps: PriorityReasoningStep[] = [];
+  for (const [position,index] of sorted.entries()) {
+    const step = model.steps[index], number = String(position+1).padStart(step.number.length,"0");
+    const fragmentTargets: Record<string, ReasoningVisualTarget> = {};
+    for (const [id,target] of Object.entries(step.fragmentTargets)) {
+      let parts: unknown;
+      try { parts = JSON.parse(id); } catch { return {...model,steps:[],orderingLimitation:"unremappable-visual-targets"}; }
+      if (!Array.isArray(parts) || parts[0] !== step.number || target.stepNumber !== step.number) return {...model,steps:[],orderingLimitation:"unremappable-visual-targets"};
+      parts[0] = number;
+      const fragmentId = JSON.stringify(parts);
+      fragmentTargets[fragmentId] = {...target,stepNumber:number,fragmentId};
+    }
+    if (step.target && step.target.stepNumber !== step.number) return {...model,steps:[],orderingLimitation:"unremappable-visual-targets"};
+    steps.push({...step,number,fragmentTargets,...(step.target ? {target:{...step.target,stepNumber:number}} : {})});
+  }
+  return {...model,steps};
+}
+
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(input, selection);
-  const model = integrateValidatedSubstituentComposition(input,stagedModel);
+  const model = orderCompositionStages(integrateValidatedSubstituentComposition(input,stagedModel));
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
   if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
   if (model.initialDecision) return model;
@@ -1609,6 +1660,20 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         if(common) decisions.push(decision);
         decisions.push(presented);
       }
+      const ensureConstructionStep = () => {
+        const title=language==="en"?"Constructing the name":"Construcción del nombre";
+        const existing=resultSteps.find(step=>step.title===title);
+        if (existing) return existing;
+        const number=String(resultSteps.length+1).padStart(2,"0");
+        const step=makeStep({number,title,explanation:language==="en"
+          ? "The verified component boundaries describe how the written name is organized."
+          : "Los límites de los componentes verificados describen cómo se organiza el nombre escrito.",
+          components:[],derivation,language,graph});
+        const target=unionTarget(number,Object.values(safeValidatedTargets(graph,derivation)));
+        if(target)step.target={...target,locants:[]};
+        resultSteps.push(step);
+        return step;
+      };
       const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
       const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);
       if (assembly) {
@@ -1617,14 +1682,14 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
           assembly.explanation[language]=(language==="en" ? `The verified source name is “${sourceInventory.name}”. `
             : `El nombre de origen verificado es «${sourceInventory.name}». `)+assembly.explanation[language];
         }
-        const step=resultSteps.find(s=>s.title===(language==="en"?"Constructing the name":"Construcción del nombre")) ?? resultSteps.at(-1)!;
+        const step=ensureConstructionStep();
         step.advancedExplanation=[step.advancedExplanation,assembly.explanation[language]].filter(Boolean).join(" ");
         (step.decisionIds ??= []).push(assembly.id);
         decisions.push(assembly);
       }
       const completeAssembly=completeNameAssemblyDecision(semanticDerivation,inventory,graph,decisions,resultSteps);
       if(completeAssembly){
-        const step=resultSteps.find(s=>s.title===(language==="en"?"Constructing the name":"Construcción del nombre")) ?? resultSteps.at(-1)!;
+        const step=ensureConstructionStep();
         step.advancedExplanation=[step.advancedExplanation,completeAssembly.explanation[language]].filter(Boolean).join(" ");
         (step.decisionIds??=[]).push(completeAssembly.id);
         decisions.push(completeAssembly);
