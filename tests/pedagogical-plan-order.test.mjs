@@ -31,3 +31,26 @@ test("ambiguous repeated decisions do not provide prerequisite evidence", () => 
   const plan=[group("a1",["a"]),group("a2",["a"]),group("b",["b"]),group("safe",["safe"])];
   assert.deepEqual(orderPedagogicalPlan(decisions,plan).map(step=>step.id),["safe"]);
 });
+import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
+import { reconcileSystematicName } from "../app/validated-name-derivation.ts";
+import { adaptNaphthaleneEvidence } from "../app/fused-ring-pedagogy-adapters.ts";
+
+test("reversed real fused-ring plans recover dependency order and graph targets", () => {
+  for (const [smiles,name] of [["c1ccc2ccccc2c1","naphthalene"],
+    ["Cc1ccc2ccccc2c1","2-methylnaphthalene"], ["Oc1ccc2ccccc2c1","naphthalen-2-ol"]]) {
+    const graph=moleculeFromSmiles(smiles).molecule;
+    const proof=reconcileSystematicName(graph,name);
+    assert.equal(proof?.status,"FULL",name);
+    const adapted=adaptNaphthaleneEvidence(graph,proof);
+    assert.ok(adapted,name);
+    const stages=orderPedagogicalPlan(adapted.decisions,[...adapted.plan].reverse());
+    const positions=new Map(stages.flatMap((stage,index)=>[...stage.decisionIds,...stage.detailDecisionIds ?? []].map(id=>[id,index])));
+    for(const stage of stages) for(const id of [...stage.decisionIds,...stage.detailDecisionIds ?? []]) {
+      const item=adapted.decisions.find(d=>d.id===id);
+      for(const dependency of item?.dependsOn ?? []) assert.ok(positions.get(dependency)<=positions.get(id),`${name}: ${dependency} precedes ${id}`);
+      for(const atom of item?.atomIds ?? []) assert.ok(graph.atoms.some(a=>a.id===atom));
+      for(const [a,b] of item?.bondIds ?? []) assert.ok(graph.bonds.some(([x,y])=>x===a&&y===b||x===b&&y===a));
+    }
+    for(const language of ["es","en"]) assert.equal(renderPedagogicalDecisionPlan(adapted.decisions,stages,language).length,stages.length);
+  }
+});
