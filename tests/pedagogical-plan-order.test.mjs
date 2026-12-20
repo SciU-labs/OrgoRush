@@ -54,3 +54,13 @@ test("reversed real fused-ring plans recover dependency order and graph targets"
     for(const language of ["es","en"]) assert.equal(renderPedagogicalDecisionPlan(adapted.decisions,stages,language).length,stages.length);
   }
 });
+
+test("a blank decision cannot support its dependents, while unrelated evidence remains visible", () => {
+  const blank={...decision("blank"),explanation:{en:"",es:""}};
+  const decisions=[blank,decision("dependent",["blank"]),decision("safe")];
+  const plan=[group("mixed",["blank","dependent","safe"])];
+  for(const language of ["en","es"]) {
+    const output=renderPedagogicalDecisionPlan(decisions,plan,language);
+    assert.deepEqual(output.flatMap(step=>step.decisionIds),["safe"]);
+  }
+});

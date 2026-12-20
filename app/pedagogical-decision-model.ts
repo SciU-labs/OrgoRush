@@ -238,12 +238,19 @@ export function orderPedagogicalPlan(decisions: readonly PedagogicalDecision[],
     detailDecisionIds: [...step.detailDecisionIds ?? []], componentIds: [...step.componentIds]}));
   const invalid = new Set<number>();
   groups.forEach((group,index) => {
-    const ids = [...group.decisionIds,...group.detailDecisionIds].filter(id => byId.has(id));
-    if (!group.decisionIds.some(id => byId.has(id)) || ids.some(id =>
-      !byId.get(id)!.explanation.en.trim() || !byId.get(id)!.explanation.es.trim())) {
-      invalid.add(index);
-      return;
+    const declared = [...group.decisionIds,...group.detailDecisionIds].filter(id => byId.has(id));
+    const available = new Set(declared.filter(id => byId.get(id)!.explanation.en.trim()
+      && byId.get(id)!.explanation.es.trim()));
+    let removed = true;
+    while (removed) {
+      removed = false;
+      for (const id of [...available]) if (byId.get(id)!.dependsOn.some(dep => declared.includes(dep) && !available.has(dep))) {
+        available.delete(id);
+        removed = true;
+      }
     }
+    const ids = declared.filter(id => available.has(id));
+    if (!group.decisionIds.some(id => available.has(id))) { invalid.add(index); return; }
     const remaining = new Set(ids), sorted: string[] = [];
     while (remaining.size) {
       const next = ids.find(id => remaining.has(id)
