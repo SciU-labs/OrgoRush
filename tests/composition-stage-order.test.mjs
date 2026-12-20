@@ -32,3 +32,19 @@ test('cycles and unremappable visual identifiers are reported without silently c
  const broken={name:'fixture',steps:[stage('1','b',targets),stage('2','a')],pedagogicalDecisions:[decision('a',[]),decision('b',['a'])]};
  const unremapped=orderCompositionStages(broken);assert.equal(unremapped.orderingLimitation,'unremappable-visual-targets');assert.deepEqual(unremapped.steps,[]);
 });
+
+test('stage renumbering preserves the exact atom, bond and locant targets', async()=>{
+ const {orderCompositionStages}=await import('../app/reasoning-derivation-adapter.ts');
+ const originalId=JSON.stringify(['01','substituent',0,'branch','branch']);
+ const target={stepNumber:'01',fragmentId:originalId,atomIds:[2,4],bondIds:[[2,4]],locants:[[2,3]]};
+ const steps=[{number:'01',title:'branch',explanation:'branch',componentIds:['branch'],source:'FULL',decisionIds:['branch'],
+   target:{...target,fragmentId:undefined},fragmentTargets:{[originalId]:target}},
+  {number:'02',title:'inner',explanation:'inner',componentIds:['inner'],source:'FULL',decisionIds:['inner'],fragmentTargets:{}}];
+ const model={name:'fixture',steps,pedagogicalDecisions:[{id:'branch',dependsOn:['inner']},{id:'inner',dependsOn:[]}]};
+ const ordered=orderCompositionStages(model);
+ assert.deepEqual(ordered.steps.map(s=>s.title),['inner','branch']);
+ const branch=ordered.steps[1],newId=JSON.stringify(['02','substituent',0,'branch','branch']);
+ assert.deepEqual(branch.fragmentTargets[newId],{...target,stepNumber:'02',fragmentId:newId});
+ assert.deepEqual(branch.target,{...target,stepNumber:'02',fragmentId:undefined});
+ assert.ok(!branch.fragmentTargets[originalId]);
+});
