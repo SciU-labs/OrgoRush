@@ -682,6 +682,7 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(input, selection);
   const model = orderCompositionStages(integrateValidatedSubstituentComposition(input,stagedModel));
+  if (model.orderingLimitation) return model;
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
   if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
   if (model.initialDecision) return model;
