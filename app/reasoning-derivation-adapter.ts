@@ -769,10 +769,17 @@ function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,
     const alreadyExplained=Boolean(rootExplanation && step.explanation.includes(rootExplanation) && childrenExplained);
     if(isRoot && !alreadyExplained && !step.explanation.includes(decision.explanation[language]))
       step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
-    if(isRoot){
+    {
       const references=[...new Set(decision.rule.split(/\s*;\s*/).filter(Boolean))];
       const rationale=`IUPAC ${references.join("; ")}. ${decision.why?.[language]??""}`.trim();
       if(!step.advancedExplanation?.includes(rationale))step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(" ");
+      if(isRoot) for(const childId of decision.dependsOn){
+        const child=componentByDecision.get(childId);
+        if(!child)continue;
+        for(const childStep of model.steps.filter(candidate=>candidate.semanticRole==="substituent-composition" && candidate.componentIds.includes(child.id))){
+          if(!childStep.advancedExplanation?.includes(rationale))childStep.advancedExplanation=[childStep.advancedExplanation,rationale].filter(Boolean).join(" ");
+        }
+      }
     }
     applied.push(decision);
   }
