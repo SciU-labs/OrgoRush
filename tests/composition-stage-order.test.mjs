@@ -48,3 +48,10 @@ test('stage renumbering preserves the exact atom, bond and locant targets', asyn
  assert.deepEqual(branch.target,{...target,stepNumber:'02',fragmentId:undefined});
  assert.ok(!branch.fragmentTargets[originalId]);
 });
+
+test('reconciled decision dependencies order stages without exposing those decisions as composition output', async()=>{
+ const {orderCompositionStages}=await import('../app/reasoning-derivation-adapter.ts');
+ const stage=(number,id)=>({number,title:id,explanation:id,fragmentTargets:{},componentIds:[],source:'FULL',decisionIds:[id]});
+ const model={name:'fixture',steps:[stage('01','suffix'),stage('02','parent')],orderingDecisions:[{id:'suffix',dependsOn:['parent']},{id:'parent',dependsOn:[]}],pedagogicalDecisions:[]};
+ assert.deepEqual(orderCompositionStages(model).steps.map(step=>step.title),['parent','suffix']);
+});

@@ -49,7 +49,8 @@ export type PriorityReasoningStep = {
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
   initialDecision?: PedagogicalDecision; initialLimitation?: string; pedagogicalDecisions?: PedagogicalDecision[];
-  orderingLimitation?: "cyclic-stage-dependencies" | "ambiguous-stage-dependencies" | "unremappable-visual-targets" };
+  orderingLimitation?: "cyclic-stage-dependencies" | "ambiguous-stage-dependencies" | "unremappable-visual-targets";
+  orderingDecisions?: PedagogicalDecision[] };
 
 export function shouldShowStructuralPriorityReasoning(input: {
   hasValidatedDerivation: boolean; reasoningUnsupported: boolean; structuralStatus: StructuralDerivation["status"];
@@ -631,7 +632,7 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
 /** Reorder rendered stages only when their verified decisions identify an
  * actual dependency. Keep atom/bond selections bound to the renumbered stage. */
 export function orderCompositionStages(model: PriorityReasoningModel): PriorityReasoningModel {
-  const decisions = model.pedagogicalDecisions ?? [];
+  const decisions = [...model.orderingDecisions ?? [],...model.pedagogicalDecisions ?? []];
   if (!decisions.length) return model;
   const owner = new Map<string, number>();
   const duplicate = new Set<string>();
@@ -681,7 +682,8 @@ export function orderCompositionStages(model: PriorityReasoningModel): PriorityR
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(input, selection);
-  const model = orderCompositionStages(integrateValidatedSubstituentComposition(input,stagedModel));
+  const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(input,stagedModel));
+  const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
   if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
@@ -1703,7 +1705,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         inventory,profile: derivation.evidence?.construction ?? "substitutive", decisions, plan,
         steps: resultSteps.map(step => ({title:step.title,explanation:step.explanation,
           componentIds:step.componentIds,decisionIds:step.decisionIds??[]})),componentIds: derivation.components.map(c => c.id)});
-      return { name: derivation.name, steps: resultSteps, coverage };
+      return { name: derivation.name, steps: resultSteps, coverage, orderingDecisions: decisions };
     }
   }
   attachCitation();
