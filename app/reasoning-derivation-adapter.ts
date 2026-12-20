@@ -699,12 +699,15 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
       const other = candidate.components.find(item => item.id === component.id);
       return other && other.role === component.role && other.parentId === component.parentId
         && other.locant === component.locant && other.attachmentScope === component.attachmentScope
+        && other.numberingScope === component.numberingScope
         && other.equivalenceGroup === component.equivalenceGroup && other.mappingGroup === component.mappingGroup
         && other.externalMultiplier === component.externalMultiplier
         && sameAtoms(other.atomIds,component.atomIds) && sameBonds(other.bondIds,component.bondIds)
         && sameBonds(other.attachmentBonds ?? [],component.attachmentBonds ?? [])
         && sameNumbering(other.numbering,component.numbering)
-        && sameNumbering(other.internalNumbering ?? [],component.internalNumbering ?? []);
+        && sameNumbering(other.internalNumbering ?? [],component.internalNumbering ?? [])
+        && sameNumbering((other.writtenLocants ?? []).map(item=>[item.atomId,item.locant]),
+          (component.writtenLocants ?? []).map(item=>[item.atomId,item.locant]));
     });
   const stagedInput = matching ? {...input,displayDerivation:candidate} : input;
   const selection = selectValidatedInitialDecision(input);
