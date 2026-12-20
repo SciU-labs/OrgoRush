@@ -1,5 +1,34 @@
 import type { ReasoningNameFragment } from "./reasoning-name-fragments.ts";
 import type { FunctionalContribution } from "./reasoning-functional-groups.ts";
+import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
+import { translateSpanishIupacToOpsin } from "./iupac-name-normalization.ts";
+
+/** Map a verified English inventory to its generated Spanish presentation.
+ * Accept only a single exact translated interval; repeated or uncertain
+ * matches are deliberately left unlinked. The caller verifies the complete
+ * presentation against the same reconciled derivation first. */
+export function translatedInventoryFragments(inventory:PedagogicalNameInventory, displayedName:string):ReasoningNameFragment[] {
+  const source=inventory.components.filter(item=>item.evidence==="available" && item.aspect==="identity"
+    && ["parent","suffix","prefix","substituent","unsaturation"].includes(item.role)
+    && item.text && inventory.sourceName.slice(item.start,item.end)===item.text);
+  const terms=new Set(source.map(item=>item.text));
+  const matches=new Map<string,{text:string;start:number}[]>();
+  for(let start=0;start<displayedName.length;start++) for(let end=start+1;end<=displayedName.length;end++){
+    const text=displayedName.slice(start,end);
+    if(!/^[\p{L}\d]/u.test(text)||!/[\p{L}\d]$/u.test(text))continue;
+    if(end<displayedName.length && /\p{L}/u.test(displayedName[end]))continue;
+    const translated=translateSpanishIupacToOpsin(text);
+    if(terms.has(translated))matches.set(translated,[...matches.get(translated)??[],{text,start}]);
+  }
+  return source.flatMap(item=>{
+    const found=matches.get(item.text)?.filter(match=>item.role==="suffix" || match.start===0
+      || !/\p{L}/u.test(displayedName[match.start-1]));
+    if(found?.length!==1)return [];
+    const kind:ReasoningNameFragment["kind"]=item.role==="parent"?"parent":item.role==="suffix"?"function"
+      :item.role==="unsaturation"?"unsaturation":"substituent";
+    return [{...found[0],kind,label:found[0].text,semanticId:item.id,atomIds:item.atomIds,bondIds:item.bondIds}];
+  });
+}
 
 export type ReasoningNameLinkPart = {
   text: string;
@@ -19,6 +48,7 @@ export function buildReasoningNameLinkParts(
   name: string,
   fragments: Readonly<Record<string, ReasoningNameFragment>>,
   steps: readonly { number: string }[],
+  options?: { prioritizeSpecific?: boolean },
 ): ReasoningNameLinkPart[] {
   const available = new Set(steps.map((step) => step.number));
   const candidates = Object.entries(fragments).flatMap(([stepNumber, evidence]) =>
@@ -27,7 +57,7 @@ export function buildReasoningNameLinkParts(
       const matchesAtStart = start >= 0 && name.slice(start, start + fragment.text.length) === fragment.text;
       return available.has(stepNumber) && fragment.text && matchesAtStart
         && (fragment.start !== undefined || name.lastIndexOf(fragment.text) === start)
-        ? [{ stepNumber, start, end: start + fragment.text.length, text: fragment.text,
+        ? [{ stepNumber, start, end: start + fragment.text.length, text: fragment.text, kind:fragment.kind,
           contributions: fragment.contributions, atomIds: fragment.atomIds, semanticId: fragment.semanticId,
           bondType: fragment.bondType, locant: fragment.locant, bondIds: fragment.bondIds, explanation: fragment.explanation }]
         : [];
@@ -39,6 +69,7 @@ export function buildReasoningNameLinkParts(
     /^(?:numbering:multiple-attachment:\d+:internal:|stereo:rs:)/.test(item.semanticId ?? "")
     && attachments.some(attachment=>item.start>=attachment.start && item.end<=attachment.end);
   candidates.sort((a, b) => Number(insideAttachment(b)) - Number(insideAttachment(a))
+    || (options?.prioritizeSpecific ? Number(b.kind === "numbering" || b.kind === "function") - Number(a.kind === "numbering" || a.kind === "function") : 0)
     || Number(Boolean(b.contributions?.length || b.atomIds?.length)) - Number(Boolean(a.contributions?.length || a.atomIds?.length))
     || Number(Boolean(b.semanticId || b.bondIds?.length)) - Number(Boolean(a.semanticId || a.bondIds?.length))
     || b.text.length - a.text.length || a.stepNumber.localeCompare(b.stepNumber));

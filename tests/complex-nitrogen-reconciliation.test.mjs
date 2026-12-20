@@ -79,8 +79,9 @@ test("oxygen-linked aromatic branch keeps its internal explanations and targets 
     const activeName=presentValidatedSystematicName(proof,language).name;
     const derivation=reconcileSystematicName(graph,activeName);
     const model=buildValidatedPriorityReasoning({graph,derivation,language,activeName});
-    const nested=model.steps.filter(s=>s.title===(language==="en"?"Nested substituent composition":"Composición de los sustituyentes anidados"));
+    const nested=model.steps.filter(s=>s.semanticRole==="substituent-composition" && s.componentIds.includes("phenoxy-ring-substituent"));
     assert.equal(nested.length,1);
+    assert.match(nested[0].title,language==="en"?/aromatic substituent/i:/sustituyente aromático/i);
     assert.match(nested[0].explanation,/C4/);
     assert.match(nested[0].explanation,language==="en"?/three fluorines/:/tres átomos de flúor/);
     const fragments=[nested[0].fragments,...(nested[0].fragments?.additionalFragments??[])].filter(Boolean);
