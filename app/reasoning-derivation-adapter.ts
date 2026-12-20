@@ -680,9 +680,35 @@ export function orderCompositionStages(model: PriorityReasoningModel): PriorityR
 }
 
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
-  const selection = selectValidatedInitialDecision(input);
-  const stagedModel = buildValidatedPriorityReasoningStages(input, selection);
-  const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(input,stagedModel));
+  const candidate = input.activeName && input.activeName !== input.derivation.name
+    ? reconcileSystematicName(input.graph,input.activeName) : undefined;
+  const sameAtoms = (left: readonly number[], right: readonly number[]) => left.length === right.length
+    && left.every(id => right.includes(id));
+  const sameBonds = (left: readonly (readonly [number,number])[], right: readonly (readonly [number,number])[]) =>
+    left.length === right.length && left.every(([a,b]) => right.some(([x,y]) => a === x && b === y || a === y && b === x));
+  const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) =>
+    left.length === right.length && left.every(([atom,locant]) => right.some(([id,value]) => atom === id && locant === value));
+  const matching = candidate && candidate.evidence?.construction === input.derivation.evidence?.construction
+    && candidate.evidence?.stereo === input.derivation.evidence?.stereo
+    && candidate.evidence?.parentSelection === input.derivation.evidence?.parentSelection
+    && candidate.parentSystem === input.derivation.parentSystem
+    && candidate.principalGroup === input.derivation.principalGroup
+    && candidate.components.length === input.derivation.components.length
+    && input.derivation.components.every(component => {
+      const other = candidate.components.find(item => item.id === component.id);
+      return other && other.role === component.role && other.parentId === component.parentId
+        && other.locant === component.locant && other.attachmentScope === component.attachmentScope
+        && other.equivalenceGroup === component.equivalenceGroup && other.mappingGroup === component.mappingGroup
+        && other.externalMultiplier === component.externalMultiplier
+        && sameAtoms(other.atomIds,component.atomIds) && sameBonds(other.bondIds,component.bondIds)
+        && sameBonds(other.attachmentBonds ?? [],component.attachmentBonds ?? [])
+        && sameNumbering(other.numbering,component.numbering)
+        && sameNumbering(other.internalNumbering ?? [],component.internalNumbering ?? []);
+    });
+  const stagedInput = matching ? {...input,derivation:candidate} : input;
+  const selection = selectValidatedInitialDecision(stagedInput);
+  const stagedModel = buildValidatedPriorityReasoningStages(stagedInput, selection);
+  const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(stagedInput,stagedModel));
   const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
@@ -1340,7 +1366,32 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     } else {
     // Root explanations summarize nested details for substituted alkanamides;
     // child controls remain available for selecting those exact regions.
-    const summaryComponents=derivation.evidence?.construction==="substituted-alkanamide" ? roots : substituents;
+    const sourceComponents=derivation.evidence?.construction==="substituted-alkanamide" ? roots : substituents;
+    const scopeOf = (component:NameComponent) => {
+      let current=component, depth=0;
+      const seen=new Set<string>();
+      while(current.parentId && current.parentId!==parent?.id && !seen.has(current.id)) {
+        seen.add(current.id);
+        const owner=byId.get(current.parentId);
+        if(!owner)break;
+        current=owner; depth++;
+      }
+      return {root:current.id,depth};
+    };
+    const scopeOrder=new Map<string,number>();
+    for(const component of sourceComponents) {
+      const {root}=scopeOf(component);
+      if(!scopeOrder.has(root))scopeOrder.set(root,scopeOrder.size);
+    }
+    // A named occurrence inside its multiplicative prefix is not a further
+    // compositional level. Keep occurrence grouping intact in that case.
+    const hasNested=sourceComponents.some(component=>scopeOf(component).depth>0
+      && (component.role==="prefix" || byId.get(component.parentId ?? "")?.role!=="prefix"));
+    const summaryComponents=hasNested ? [...sourceComponents].sort((a,b) => {
+      const left=scopeOf(a),right=scopeOf(b);
+      return Number(left.depth>0)-Number(right.depth>0)
+        || scopeOrder.get(left.root)!-scopeOrder.get(right.root)! || right.depth-left.depth;
+    }) : sourceComponents;
     const descriptions=summaryComponents.map(component=>{
       const specific = localizedComponentExplanation(component, language);
       if (specific) return specific;
@@ -1372,7 +1423,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       return language==="en" ? `${label} is cited at ${positions.length?`parent position ${locants}`:"the parent structure"}.`
         : `${label} se cita como sustituyente unido a ${positions.length?`la posición ${locants} de la estructura principal`:"la estructura principal"}.`;
     });
-    const componentsToExplain=derivation.evidence?.construction==="substituted-alkanamide" ? summaryComponents : substituents;
+    const componentsToExplain=summaryComponents;
     const paragraphs:{explanation:string;components:NameComponent[]}[]=[];
     const groupedOccurrences=new Set<string>();
     descriptions.forEach((description,index)=>{
@@ -1400,7 +1451,13 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         return;
       }
       const last=paragraphs.length-1;
-      if(last>=0 && paragraphs[last].explanation.length+description.length+1<240){
+      const rootLevel=scopeOf(component).depth===0;
+      const canGroup=last>=0 && (!hasNested
+        ? paragraphs[last].explanation.length+description.length+1<240
+        : rootLevel ? paragraphs[last].components.every(item=>scopeOf(item).depth===0)
+          : paragraphs[last].components.every(item=>scopeOf(item).depth>0 && scopeOf(item).root===scopeOf(component).root)
+            && paragraphs[last].explanation.length+description.length+1<240);
+      if(canGroup){
         paragraphs[last].explanation+=` ${description}`;paragraphs[last].components.push(componentsToExplain[index]);
       } else paragraphs.push({explanation:description,components:[componentsToExplain[index]]});
     });

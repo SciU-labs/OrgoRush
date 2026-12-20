@@ -55,3 +55,34 @@ test('reconciled decision dependencies order stages without exposing those decis
  const model={name:'fixture',steps:[stage('01','suffix'),stage('02','parent')],orderingDecisions:[{id:'suffix',dependsOn:['parent']},{id:'parent',dependsOn:[]}],pedagogicalDecisions:[]};
  assert.deepEqual(orderCompositionStages(model).steps.map(step=>step.title),['parent','suffix']);
 });
+
+test('verified localized active names supply the same graph regions without English fragments in Spanish', async()=>{
+ const {presentValidatedSystematicName}=await import('../app/validated-name-derivation.ts');
+ const graph=moleculeFromSmiles('CNCCC(c1ccccc1)Oc1ccc(cc1)C(F)(F)F').molecule;
+ const source=reconcileSystematicName(graph,'N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine');
+ const activeName=presentValidatedSystematicName(source,'es').name;
+ const model=buildValidatedPriorityReasoning({graph,derivation:source,activeName,language:'es',profile:'blue-book-2013'});
+ assert.ok(model.steps.length);
+ assert.doesNotMatch(model.steps.map(s=>s.explanation).join(' '),/trifluoromethyl|phenoxy|phenyl|N-methyl|1 carbonos|La estructura identifica el grupo completo/);
+ assert.match(model.steps.map(s=>s.explanation).join(' '),/trifluorometil/);
+ for(const step of model.steps) {assert.ok((step.target?.atomIds??[]).every(id=>graph.atoms.some(a=>a.id===id)));}
+});
+
+test('independent nested branches do not form a presentation cycle', async()=>{
+ const {presentValidatedSystematicName}=await import('../app/validated-name-derivation.ts');
+ for(const [smiles,name] of [['COCCc1ccc(OCC(O)CNC(C)C)cc1','1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol'],
+  ['CCNCC(O)c1ccc(O)c(O)c1','4-[2-(ethylamino)-1-hydroxyethyl]benzene-1,2-diol']]) {
+  const graph=moleculeFromSmiles(smiles).molecule,derivation=reconcileSystematicName(graph,name);assert.equal(derivation?.status,'FULL',name);
+  for(const language of ['en','es']) {
+   const activeName=presentValidatedSystematicName(derivation,language).name;
+   const model=buildValidatedPriorityReasoning({graph,derivation,activeName,language,profile:'blue-book-2013'});
+   assert.equal(model.orderingLimitation,undefined,`${name}/${language}`);
+   assert.ok(model.steps.length>0);
+   for(const step of model.steps) for(const [key,target] of Object.entries(step.fragmentTargets)) {
+    assert.equal(JSON.parse(key)[0],step.number);assert.equal(target.stepNumber,step.number);
+    assert.ok(target.atomIds.every(id=>graph.atoms.some(a=>a.id===id)));
+    assert.ok(target.bondIds.every(([a,b])=>graph.bonds.some(([x,y])=>x===a&&y===b||x===b&&y===a)));
+   }
+  }
+ }
+});
