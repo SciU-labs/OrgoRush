@@ -807,10 +807,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       { id: "steroid-name", title: { en: "Assemble the name", es: "Construir el nombre" }, decisionIds: ["steroid.name-assembly"], componentIds: [] },
     ] : [
       { id: "steroid-parent", title: { en: "Identify the steroid skeleton", es: "Identificar el esqueleto esteroideo" },
-        decisionIds: ["steroid.parent", "steroid.side-chain"], componentIds: [parent?.id, byId.get("steroid-side-chain")?.id,
+        decisionIds: ["steroid.parent"], componentIds: [parent?.id, byId.get("steroid-side-chain")?.id,
           byId.get("testosterone-androstane-core")?.id ?? testosteroneCore?.id, byId.get("steroid-c18")?.id ?? byId.get("testosterone-c18")?.id,
           byId.get("steroid-c19")?.id ?? byId.get("testosterone-c19")?.id, ...rings.map(item=>item.id), ...fusions.map(item=>item.id)].filter((id):id is string=>Boolean(id)) },
-      { id: "steroid-numbering", title: { en: "Apply conventional numbering", es: "Aplicar la numeración convencional" }, decisionIds: ["steroid.numbering"], componentIds: locants.map(item=>item.id) },
+      { id: "steroid-numbering", title: { en: "Apply conventional numbering", es: "Aplicar la numeración convencional" }, decisionIds: ["steroid.numbering", "steroid.side-chain"], componentIds: [...locants.map(item=>item.id), ...(byId.has("steroid-side-chain") ? ["steroid-side-chain"] : [])] },
       { id: "steroid-unsaturation", title: { en: "Locate unsaturation", es: "Localizar la insaturación" }, decisionIds: decisionIds("unsaturation"), componentIds: displayedComponents.filter(item=>item.role==="unsaturation").map(item=>item.id) },
       { id: "steroid-functions", title: { en: "Identify functions and their multiplicity", es: "Identificar las funciones y su multiplicidad" },
         decisionIds: ["steroid.principal-function", "steroid.hydroxyls"], componentIds: functions.map(item=>item.id) },

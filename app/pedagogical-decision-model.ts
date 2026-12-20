@@ -228,17 +228,83 @@ export function auditPedagogicalCoverage(input: {
     inventory, componentCoverage, unjustifiedComponents, causes, coverage };
 }
 
+/** Order existing presentation groups by the dependencies of their decisions.
+ * A dependency cycle or a missing prerequisite makes the affected group and its
+ * dependents unavailable, while unrelated groups can still be presented. */
+export function orderPedagogicalPlan(decisions: readonly PedagogicalDecision[],
+  plan: readonly PedagogicalStepPlan[]): PedagogicalStepPlan[] {
+  const byId = new Map(decisions.map(decision => [decision.id, decision]));
+  const groups = plan.map(step => ({...step, decisionIds: [...step.decisionIds],
+    detailDecisionIds: [...step.detailDecisionIds ?? []], componentIds: [...step.componentIds]}));
+  const invalid = new Set<number>();
+  groups.forEach((group,index) => {
+    const ids = [...group.decisionIds,...group.detailDecisionIds].filter(id => byId.has(id));
+    if (!group.decisionIds.some(id => byId.has(id)) || ids.some(id =>
+      !byId.get(id)!.explanation.en.trim() || !byId.get(id)!.explanation.es.trim())) {
+      invalid.add(index);
+      return;
+    }
+    const remaining = new Set(ids), sorted: string[] = [];
+    while (remaining.size) {
+      const next = ids.find(id => remaining.has(id)
+        && byId.get(id)!.dependsOn.every(dep => !remaining.has(dep)));
+      if (!next) { invalid.add(index); return; }
+      sorted.push(next);
+      remaining.delete(next);
+    }
+    const main = new Set(group.decisionIds);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const id of [...main]) for (const dependency of byId.get(id)?.dependsOn ?? []) {
+        if (group.detailDecisionIds.includes(dependency) && !main.has(dependency)) {
+          main.add(dependency);
+          changed = true;
+        }
+      }
+    }
+    group.decisionIds = sorted.filter(id => main.has(id));
+    group.detailDecisionIds = sorted.filter(id => !main.has(id));
+  });
+  const owner = new Map<string, number>();
+  const duplicate = new Set<string>();
+  groups.forEach((step,index) => [...step.decisionIds,...step.detailDecisionIds].forEach(id => {
+    if (owner.has(id) && owner.get(id) !== index) duplicate.add(id);
+    else owner.set(id,index);
+  }));
+  const pending = groups.map((step,index) => ({step,index}));
+  const completed = new Set<number>();
+  const ordered: PedagogicalStepPlan[] = [];
+  while (pending.length) {
+    const next = pending.findIndex(({step,index}) => !invalid.has(index) && [...step.decisionIds,...step.detailDecisionIds].every(id => {
+      const decision = byId.get(id);
+      return !decision || !duplicate.has(id) && decision.dependsOn.every(dependency => {
+        const prerequisite = owner.get(dependency);
+        return byId.has(dependency) && !duplicate.has(dependency) && prerequisite !== undefined
+          && (prerequisite === index || completed.has(prerequisite));
+      });
+    }));
+    if (next < 0) break;
+    const [{step,index}] = pending.splice(next,1);
+    ordered.push(step);
+    completed.add(index);
+  }
+  return ordered;
+}
+
 /** Common projection used by every family adapter. It only combines verified
  * decisions; chemistry and status validation remain in their own grammars. */
 export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDecision[],
   plan: readonly PedagogicalStepPlan[], language: "en" | "es"): RenderedPedagogicalStep[] {
   const byId = new Map(decisions.map(decision => [decision.id, decision]));
-  return plan.flatMap(step => {
+  return orderPedagogicalPlan(decisions, plan).flatMap(step => {
     const selected = step.decisionIds.map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
     const explanation = selected.map(item => item.explanation[language]).filter(Boolean).join(" ");
     if (!explanation) return [];
     const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
-    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...details.map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language])].filter(Boolean).join(" ");
+    const promotedDetails = (plan.find(original => original.id === step.id)?.detailDecisionIds ?? [])
+      .map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item && selected.includes(item)));
+    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...[...promotedDetails,...details].map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language])].filter(Boolean).join(" ");
     const semanticRole = [...selected,...details].some(item=>item.kind==="parent-selection"||item.kind==="parent-recognition"||item.kind==="ring-system-recognition")
       ? "parent" as const
       : [...selected,...details].some(item=>item.kind==="numbering-orientation"||item.kind==="conventional-numbering"||item.kind==="attachment-locants")
