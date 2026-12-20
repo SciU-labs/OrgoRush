@@ -13,3 +13,18 @@ El roadmap recuperado de la planificación establece ocho apartados: A3.1 contra
 A3.7 dispone de un inventario de intervalos del nombre y de decisiones de ensamblaje condicionadas por componentes conciliados, dependencias y evidencia visible. Los perfiles y familias soportados continúan sujetos a sus propias gramáticas y a la reconciliación con el grafo. Cuando faltan componentes o evidencia, la decisión de ensamblaje completo se omite.
 
 A3.8 cuenta con un organizador para las rutas que usan el plan pedagógico común. Ordena las etapas según las dependencias registradas y conserva las agrupaciones y objetivos declarados. Las decisiones con prerrequisitos ausentes o cíclicos no se presentan como verificadas. La ruta FULL general también ordena las etapas de composición con las dependencias verificadas y conserva los identificadores de resaltado al renumerarlas. En casos con ciclos o referencias visuales imposibles de trasladar, suprime las etapas y registra la limitación. No todas las rutas aportan sus decisiones al organizador común. La validación integral de A3.7 y A3.8 y el cierre formal de A3 permanecen pendientes.
+
+## Evidencia por capacidad
+
+| Capacidad | Evidencia de integración |
+| --- | --- |
+| A3.1 · Contrato y primera decisión | PR #7, #8 y #17 |
+| A3.2 · Selección parental | PR #9 y #10 |
+| A3.3 · Numeración | PR #11, #12 y #22 |
+| A3.4 · Sustituyentes y composición | PR #13, #14, #27 y #28 |
+| A3.5 · Multiplicidad y citación | PR #15, #16 y #18–#20 |
+| A3.6 · Estereoquímica | PR #21–#26 y #29–#30 |
+| A3.7 · Construcción del nombre | Inventario reconciliado, `name-construction-pedagogy.ts` y pruebas de cobertura y rechazo |
+| A3.8 · Organización de etapas | Plan común por dependencias, agrupación por ámbito, orden de la composición FULL y pruebas de ciclos, localización y selección exacta |
+
+La planificación recuperada también asigna a A3.8 la reducción de redundancias y diferencias de presentación. El organizador mantiene evidencia independiente y no exige un número fijo de etapas por molécula. La validación remota del candidato de A3.7 y A3.8 sigue siendo necesaria antes del cierre.
