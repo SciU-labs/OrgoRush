@@ -556,6 +556,7 @@ type ValidatedReasoningInput = {
   derivation: ValidatedNameDerivation; graph: GeneratedMolecule; language: AppLanguage;
   alphabeticalOrder?: AlphabeticalOrderPresentation;
   activeName?: string;
+  displayDerivation?: ValidatedNameDerivation;
   structuralEvidence?: StructuralDerivation;
   profile?: "blue-book-2013" | "iupac-1979-legacy";
 };
@@ -705,10 +706,11 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
         && sameNumbering(other.numbering,component.numbering)
         && sameNumbering(other.internalNumbering ?? [],component.internalNumbering ?? []);
     });
-  const stagedInput = matching ? {...input,derivation:candidate} : input;
-  const selection = selectValidatedInitialDecision(stagedInput);
+  const stagedInput = matching ? {...input,displayDerivation:candidate} : input;
+  const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(stagedInput, selection);
-  const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(stagedInput,stagedModel));
+  const compositionInput = matching ? {...input,derivation:candidate} : input;
+  const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(compositionInput,stagedModel));
   const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
@@ -776,6 +778,7 @@ function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,
 
 function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, initial: ReturnType<typeof selectValidatedInitialDecision>): PriorityReasoningModel {
   const { derivation, graph, language } = input, byId = new Map(derivation.components.map(component => [component.id, component]));
+  const displayById = new Map((input.displayDerivation?.components ?? []).map(component => [component.id,component]));
   const parent = byId.get("parent") ?? derivation.components.find(component => component.role === "parent");
   const carbohydrate = derivation.parentSystem === "carbohydrate";
   const suffix = carbohydrate
@@ -1279,8 +1282,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   for(const component of roots) {
     const core=derivation.components.find(child=>child.parentId===component.id&&child.role==="prefix"
       &&child.atomIds.length>=2&&child.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
-    const body=core?localizedCitationName(core.text,language)
-      :language==="en"?component.label??component.text:component.labelEs??component.text;
+    const displayComponent=displayById.get(component.id) ?? component;
+    const displayCore=core && (displayById.get(core.id) ?? core);
+    const body=displayCore?localizedCitationName(displayCore.text,language)
+      :language==="en"?displayComponent.label??displayComponent.text:displayComponent.labelEs??displayComponent.text;
     const locants=[...new Set(component.numbering.flatMap(([atomId,locant])=>parentNumbering.has(atomId)&&typeof locant==="number"?[locant]:[]))];
     if(locants.length)concreteNumbering.push(language==="en"
       ?`“${body}” is attached at parent ${locants.map(locant=>`C${locant}`).join(" and ")}.`
@@ -1401,7 +1406,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         || scopeOrder.get(left.root)!-scopeOrder.get(right.root)! || right.depth-left.depth;
     }) : sourceComponents;
     const descriptions=summaryComponents.map(component=>{
-      const specific = localizedComponentExplanation(component, language);
+      const specific = localizedComponentExplanation(displayById.get(component.id) ?? component, language);
       if (specific) return specific;
       const label=`«${componentLabel(component, language, derivation)}»`;
       const parentAtoms=new Set(parent?.atomIds??[]);
@@ -1488,7 +1493,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
           && graph.bonds.some(([a,b,order])=>order===1 && (a===id&&parentAtoms.has(b)||b===id&&parentAtoms.has(a))));
         const aromatic=root && (graph.rings??[]).some(ring=>ring.kind==="aromatic"&&ring.atomIds.every(id=>root.atomIds.includes(id)));
         if(root&&oxygenLinked&&aromatic && [...left.components,...right.components].every(c=>c.id!==root.id&&branchRoot(c)?.id===root.id)){
-          const rootText=derivation.name.slice(root.start,root.end);
+          const rootText=displayById.get(root.id)?.text ?? derivation.name.slice(root.start,root.end);
           left.explanation+=language==="en"
             ? ` ${right.explanation} These internal pieces form the single substituent “${rootText}”; its parent-chain locant is distinct from the ring locants.`
             : ` ${right.explanation} Estas partes internas forman el único sustituyente «${rootText}»; su localizador en la cadena principal es distinto de los localizadores del anillo.`;
