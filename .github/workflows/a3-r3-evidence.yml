@@ -1,0 +1,51 @@
+name: Evidencia visual y jerarquía A3-R3
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hierarchy-and-visual-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Comprobar jerarquía, teclado y objetivos
+        run: node --test --test-concurrency=1 tests/e2e/a3-r3-control-hierarchy.e2e.mjs
+      - name: Capturar candidato
+        env:
+          A3_R3_VISUAL_OUT: outputs/a3-r3-visual-evidence
+          A3_R3_VISUAL_PHASE: after
+        run: node --test --test-concurrency=1 tests/e2e/a3-r3-visual.e2e.mjs
+      - name: Obtener base del PR
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - name: Capturar base del PR
+        if: github.event_name == 'pull_request'
+        env:
+          A3_R3_VISUAL_OUT: ${{ github.workspace }}/outputs/a3-r3-visual-evidence
+          A3_R3_VISUAL_PHASE: before
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline/node_modules
+          cd baseline
+          node --test --test-concurrency=1 "$GITHUB_WORKSPACE/tests/e2e/a3-r3-visual.e2e.mjs"
+      - name: Guardar capturas comparativas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a3-r3-visual-evidence
+          path: |
+            outputs/a3-r3-visual-evidence/*.png
+            outputs/a3-r3-visual-evidence/*-metrics.json
+          if-no-files-found: error
+          retention-days: 30

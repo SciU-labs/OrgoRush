@@ -13,6 +13,14 @@ export type ReasoningNameEvidence = {
   start?: number;
   language?: AppLanguage;
   numberingScope?: string;
+  /** Presentation is derived from mapped evidence, never from the visible label. */
+  controlPresentation?: {
+    category: "written-locant" | "numbering-reference" | "structural-numbering" | "multiplicity" | "equivalent-occurrence";
+    level: "primary" | "secondary" | "complementary";
+    scopeId: string;
+    scopeLabel: string;
+    positionLabel: string;
+  };
   atomIds?: readonly number[];
   semanticId?: string;
   /** Optional presentation label that does not participate in structural identity. */

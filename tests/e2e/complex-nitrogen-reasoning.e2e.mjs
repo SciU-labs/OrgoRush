@@ -210,6 +210,8 @@ for(const [index,[id,smiles,name,selections]] of cases.entries()) test(id+" has 
           // parent numbering step can legitimately cite the same group again.
           const step=panel.locator("li").filter({has:byMeaning(page)}).filter({hasNot:page.locator('strong:text-is("Alphabetical order"),strong:text-is("Orden alfabético")')}).first();
           const control=byMeaning(step);assert.equal(await control.count(),1,semantic+" available="+JSON.stringify(await panel.locator("[data-name-fragment]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-name-fragment")))));
+          const disclosure=control.locator('xpath=ancestor::details[@data-numbering-support]');
+          if(await disclosure.count() && !await disclosure.evaluate(node=>node.open))await disclosure.locator('summary').press('Enter');
           assert.match(await control.getAttribute("aria-label")??"",/Highlight in the molecule|Resaltar en la molécula/,
             semantic+" is backed by an available visual target");
           assert.equal(await panel.getAttribute("data-reasoning-visual-ready"),"true","visual interaction is ready before activation");

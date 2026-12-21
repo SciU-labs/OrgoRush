@@ -240,6 +240,7 @@ import { activateReasoningReference, cancelReasoningHover, scheduleReasoningHove
 import { buildReasoningVisualReferences, reasoningFragmentId, type ReasoningVisualTarget } from "./reasoning-visual-targets";
 import { functionalizedBranchFragments } from "./reasoning-functionalized-substituents";
 import { ReasoningStepNumber, ReasoningVisualOverlay, useReasoningVisualInteraction } from "./reasoning-visual-interaction";
+import { classifyPedagogicalControl } from "./pedagogical-control-hierarchy";
 import {
   GUIDED_TOUR_STEP_COUNT,
   INITIAL_GUIDED_TOUR_STATE,
@@ -809,6 +810,20 @@ export function ReasoningAlphabeticalContent({ presentation }: { presentation: A
   </>;
 }
 
+type ReasoningNameFragmentViewProps = {
+  fragment: ReasoningNameFragment;
+  onSelectContribution?: (contribution: ReasoningNameFragment) => void;
+  selectedSemanticId?: string | null;
+  stepNumber?: string;
+  visualTargets?: Readonly<Record<string, ReasoningVisualTarget>>;
+  selectedFragmentId?: string | null;
+  onActivateTarget?: (target: ReasoningVisualTarget) => void;
+  language?: AppLanguage;
+  activeName?: string;
+  showLabel?: boolean;
+  organize?: boolean;
+};
+
 export function ReasoningNameFragmentView({
   fragment,
   onSelectContribution,
@@ -820,18 +835,14 @@ export function ReasoningNameFragmentView({
   language = "es",
   activeName,
   showLabel = true,
-}: {
-  fragment: ReasoningNameFragment;
-  onSelectContribution?: (contribution: ReasoningNameFragment) => void;
-  selectedSemanticId?: string | null;
-  stepNumber?: string;
-  visualTargets?: Readonly<Record<string, ReasoningVisualTarget>>;
-  selectedFragmentId?: string | null;
-  onActivateTarget?: (target: ReasoningVisualTarget) => void;
-  language?: AppLanguage;
-  activeName?: string;
-  showLabel?: boolean;
-}) {
+  organize = true,
+}: ReasoningNameFragmentViewProps) {
+  const parts = [fragment, ...(fragment.additionalFragments ?? [])];
+  const classified = parts.filter(part => part.controlPresentation);
+  if (organize && classified.length) return <ReasoningHierarchyView fragment={fragment}
+    onSelectContribution={onSelectContribution} selectedSemanticId={selectedSemanticId} stepNumber={stepNumber}
+    visualTargets={visualTargets} selectedFragmentId={selectedFragmentId} onActivateTarget={onActivateTarget}
+    language={language} activeName={activeName} showLabel={showLabel} />;
   return (
     <>
       {[fragment, ...(fragment.additionalFragments ?? [])].map((part, index) => {
@@ -848,7 +859,8 @@ export function ReasoningNameFragmentView({
           ? language === "en" ? "Multiple-bond locants" : "Localizadores de enlaces múltiples"
           : part.label;
         return (
-          <div key={part.semanticId ? `${part.semanticId}:${part.start ?? index}:${part.text}` : index} className={`reasoning-name-fragment reasoning-name-fragment--${part.kind}`}>
+          <div key={part.semanticId ? `${part.semanticId}:${part.start ?? index}:${part.text}` : index} className={`reasoning-name-fragment reasoning-name-fragment--${part.kind}`}
+            data-control-category={classifyPedagogicalControl(part).category} data-control-level={classifyPedagogicalControl(part).level}>
             {selectable
               ? <button type="button" className={`reasoning-name-fragment-control ${selected ? "is-selected" : ""}`}
                   data-name-fragment={part.semanticId}
@@ -872,6 +884,56 @@ export function ReasoningNameFragmentView({
       })}
     </>
   );
+}
+
+function ReasoningHierarchyView({fragment,onSelectContribution,selectedSemanticId,stepNumber,visualTargets,
+  selectedFragmentId,onActivateTarget,language="es",activeName,showLabel=true}:ReasoningNameFragmentViewProps) {
+  const parts = [fragment, ...(fragment.additionalFragments ?? [])];
+  const classified = parts.filter(part => part.controlPresentation);
+  const [supportOpen,setSupportOpen] = useState(false);
+  const reveal = classified.some(part => part.controlPresentation!.level !== "primary"
+    && (Boolean(part.semanticId && part.semanticId === selectedSemanticId)
+      || Boolean(stepNumber && reasoningFragmentId(stepNumber,part) === selectedFragmentId)));
+  useEffect(()=>{if(reveal)setSupportOpen(true);},[reveal,selectedSemanticId,selectedFragmentId]);
+  {
+    const scopes = [...new Set(classified.map(part => part.controlPresentation!.scopeId))];
+    const other = parts.filter(part => !part.controlPresentation);
+    const primary = classified.filter(part => part.controlPresentation!.level === "primary");
+    const supporting = classified.filter(part => part.controlPresentation!.level !== "primary");
+    const renderPart = (part: ReasoningNameFragment) => <ReasoningNameFragmentView
+      key={reasoningFragmentId(stepNumber ?? "", part)} fragment={{...part,additionalFragments:undefined,
+        displayText:`${part.controlPresentation!.positionLabel} · ${part.controlPresentation!.scopeLabel}`}}
+      onSelectContribution={onSelectContribution} selectedSemanticId={selectedSemanticId} stepNumber={stepNumber}
+      visualTargets={visualTargets} selectedFragmentId={selectedFragmentId} onActivateTarget={onActivateTarget}
+      language={language} activeName={activeName} showLabel={false} organize={false} />;
+    const multiplicity=classified.some(part=>part.controlPresentation!.category==="multiplicity");
+    return <div data-control-hierarchy={multiplicity?"multiplicity":"numbering"}>
+      {other.map(part=><ReasoningNameFragmentView key={reasoningFragmentId(stepNumber ?? "", part)}
+        fragment={{...part,additionalFragments:undefined}} onSelectContribution={onSelectContribution}
+        selectedSemanticId={selectedSemanticId} stepNumber={stepNumber} visualTargets={visualTargets}
+        selectedFragmentId={selectedFragmentId} onActivateTarget={onActivateTarget} language={language}
+        activeName={activeName} showLabel={showLabel} organize={false}/>)}
+      {scopes.map(scope => {
+        const scoped=primary.filter(part=>part.controlPresentation!.scopeId===scope);
+        return scoped.length ? <div key={scope} data-numbering-scope={scope}>
+          {scopes.length>1 && <strong>{scoped[0].controlPresentation!.scopeLabel}</strong>}
+          {scoped.map(renderPart)}
+        </div> : null;
+      })}
+      {supporting.length>0 && <details data-numbering-support open={supportOpen}
+        onToggle={event=>setSupportOpen(event.currentTarget.open)}>
+        <summary>{multiplicity ? language === "en" ? "Show individual groups" : "Ver grupos individuales"
+          : language === "en" ? "Show reference and structural numbering" : "Ver posiciones de referencia y numeración completa"}</summary>
+        {scopes.map(scope => {
+          const scoped=supporting.filter(part=>part.controlPresentation!.scopeId===scope);
+          return scoped.length ? <div key={scope} data-numbering-scope={scope}>
+            {scopes.length>1 && <strong>{scoped[0].controlPresentation!.scopeLabel}</strong>}
+            {scoped.map(renderPart)}
+          </div> : null;
+        })}
+      </details>}
+    </div>;
+  }
 }
 
 function TestosteroneReasoningControls({step,language,visualTarget,selectedFragmentId,onActivateTarget,activeName}: {
@@ -17532,6 +17594,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                     return <li key={step.number} id={`iupac-reasoning-step-${step.number}`}
                       className={activeReasoningStep === step.number ? "reasoning-step-target" : undefined}
                       data-reasoning-role={step.semanticRole}
+                      data-pedagogical-decisions={JSON.stringify(step.decisionIds ?? [])}
                       data-name-component={step.source === "FULL" && step.componentIds.length === 1 ? step.componentIds[0] : undefined}
                       data-structural-kind={step.componentKind}>
                       <ReasoningStepNumber number={step.number} visibleNumber={stepIndex+1} title={step.title} language={language}
@@ -17548,6 +17611,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                           : <>
                               {step.fragments && <ReasoningNameFragmentView fragment={step.fragments} stepNumber={step.number}
                                 language={language} activeName={displayedIupacName} visualTargets={step.fragmentTargets}
+                                selectedSemanticId={selectedUnsaturationSemanticId}
                                 selectedFragmentId={reasoningVisualTarget?.fragmentId}
                                 onActivateTarget={activateReasoningCanvasReference} />}
                               <PedagogicalRationale step={step} language={language} steroid={Boolean(validatedDerivation?.evidence?.steroidPedagogy)} alternatives={meaningfulParentAlternatives(step.parentComparison,molecule)} activeId={reasoningVisualTarget?.fragmentId} onActivate={activateReasoningCanvasReference} />
@@ -17771,6 +17835,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                   ? <a
                       key={`${index}-${part.text}`}
                       className={`iupac-name-reference ${(part.semanticId ? part.semanticId === selectedUnsaturationSemanticId : activeReasoningStep === part.stepNumber) ? "is-active" : ""}`}
+                      data-reasoning-semantic-id={part.semanticId}
                       href={`#iupac-reasoning-step-${part.stepNumber}`}
                       aria-label={`${part.text}: ${language === "en" ? "explain in step" : "explicar en el paso"} ${visibleReasoningNumber(part.stepNumber)}, ${displayedReasoningSteps.find((step) => step.number === part.stepNumber)?.title ?? ""}${part.explanation ? `. ${part.explanation}` : ""}${part.relatedStepNumbers?.length ? `; ${language === "en" ? "also related to step" : "también relacionado con el paso"} ${part.relatedStepNumbers.map(visibleReasoningNumber).join(", ")}` : ""}`}
                       title={`${language === "en" ? "Explain" : "Explicar"} ${part.text} · ${language === "en" ? "step" : "paso"} ${visibleReasoningNumber(part.stepNumber)}`}
