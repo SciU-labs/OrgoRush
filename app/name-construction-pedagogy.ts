@@ -4,6 +4,33 @@ import { auditPedagogicalCoverage, type PedagogicalDecision } from "./pedagogica
 import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
 import { nameComponentBinding } from "./pedagogical-name-inventory.ts";
 
+/** Explain a verified parent/prefix relationship without claiming that the
+ * complete name inventory is covered. One exact parent attachment is needed. */
+export function mappedSinglePrefixSummary(input:{derivation:ValidatedNameDerivation;graph:GeneratedMolecule;
+  language:"en"|"es";activeName:string;localizedNames?:ReadonlyMap<string,string>}):string|undefined {
+  const {derivation,graph,language,activeName}=input;
+  if(derivation.status!=="FULL")return;
+  const parent=derivation.components.find(component=>component.id==="parent");
+  const roots=derivation.components.filter(component=>component.role==="substituent"&&component.parentId==="parent");
+  if(!parent||roots.length!==1||typeof roots[0].locant!=="number")return;
+  const root=roots[0],site=parent.numbering.find(([,locant])=>locant===root.locant)?.[0];
+  if([parent,root].some(component=>component.atomIds.some(id=>!graph.atoms.some(atom=>atom.id===id))
+    || component.bondIds.some(([x,y])=>!graph.bonds.some(([a,b])=>a===x&&b===y||a===y&&b===x))))return;
+  if(site===undefined||!parent.atomIds.includes(site))return;
+  const attachments=root.bondIds.filter(([a,b])=>a===site&&root.atomIds.includes(b)||b===site&&root.atomIds.includes(a));
+  if(attachments.length!==1 || !graph.bonds.some(([a,b])=>attachments.some(([x,y])=>a===x&&b===y||a===y&&b===x)))return;
+  const parentText=language==="en"?parent.text:input.localizedNames?.get(parent.id);
+  const prefixText=language==="en"?root.text:input.localizedNames?.get(root.id);
+  if(!parentText||!prefixText||!activeName.includes(parentText)||!activeName.includes(prefixText))return;
+  const includesParentLocant=root.numbering.some(([atom,locant])=>atom===site&&locant===root.locant);
+  const prefix=includesParentLocant?prefixText.replace(/^(?:\d+(?:,\d+)*-)/,""):prefixText;
+  const parentName=language==="es"&&derivation.principalGroup==="carboxylicAcid"&&/^ácido\s/i.test(activeName)
+    ? `ácido ${parentText}`:parentText;
+  return language==="en"
+    ? `The parent contributes “${parentName}”; the complete substituent “${prefix}” is cited at parent position ${root.locant}.`
+    : `La estructura principal aporta «${parentName}»; el sustituyente completo «${prefix}» se cita en la posición ${root.locant} de esa estructura.`;
+}
+
 /** Surface stem rules are bounded by the already reconciled parent profile. */
 export function parentStemDecision(inventory: PedagogicalNameInventory, parentDecisionId: string): PedagogicalDecision | null {
   const stem = inventory.components.find(c=>c.aspect==="stem"), form = inventory.parentForm;
@@ -36,7 +63,7 @@ export function scopedNameAssemblyDecision(derivation: ValidatedNameDerivation, 
     || inventory.name!==derivation.name || inventory.sourceName!==derivation.name
     || !derivation.components.some(c=>c.role==="suffix")) return null;
   const insideEn=nested.map(({branch,child})=>`Inside “${branch.text}”, locant ${child.locant} places “${child.text}” within that branch.`).join(" ");
-  const insideEs=nested.map(({branch,child})=>`Dentro de «${branch.text}», el localizador ${child.locant} sitúa «${child.text}» en esa rama.`).join(" ");
+  const insideEs=nested.map(({branch,child})=>`Dentro de «${branch.text}», el localizador ${child.locant} sitúa «${child.text}» en ese sustituyente.`).join(" ");
   const order=[...branches,parent].sort((a,b)=>a.start-b.start).map(c=>c.text).join(" + ");
   return {id:"name.scoped-assembly",kind:"scope-composition",family:"mapped-components",rule:"enclosing-prefixes-and-suffix-bearing-parent",
     evidenceSource:"reconciled component hierarchy, attachment map and literal intervals",
@@ -44,7 +71,7 @@ export function scopedNameAssemblyDecision(derivation: ValidatedNameDerivation, 
     nameFragments:[],componentBindings:[nameComponentBinding(assembly)],dependsOn:[],verification:"verified",
     explanation:{
       en:`The suffix-bearing parent is “${parent.text}”. Each enclosing branch is cited as one prefix at the parent level. ${insideEn} The outer written units assemble in the order ${order}.`,
-      es:`La estructura que lleva el sufijo es «${parent.text}». Cada rama envolvente se cita como un único prefijo en el nivel del padre. ${insideEs} Las unidades externas se ensamblan en el orden ${order}.`,
+      es:`La estructura principal que lleva el sufijo es «${parent.text}». Cada sustituyente completo se cita como un único prefijo de esa estructura. ${insideEs} Las unidades externas se ensamblan en el orden ${order}.`,
     }};
 }
 
@@ -76,7 +103,7 @@ export function completeNameAssemblyDecision(derivation: ValidatedNameDerivation
   const nested=branches.flatMap(branch=>derivation.components.filter(c=>c.parentId===branch.id && typeof c.locant==="number")
     .map(child=>({branch,child})));
   const nestedEn=nested.map(({branch,child})=>`Within “${branch.text}”, locant ${child.locant} places “${child.text}” in that branch’s own scope.`).join(" ");
-  const nestedEs=nested.map(({branch,child})=>`Dentro de «${branch.text}», el localizador ${child.locant} coloca «${child.text}» en el ámbito de esa rama.`).join(" ");
+  const nestedEs=nested.map(({branch,child})=>`Dentro de «${branch.text}», el localizador ${child.locant} coloca «${child.text}» en el ámbito de ese sustituyente.`).join(" ");
   const delimiters=inventory.syntax.some(token=>/[()[\]{}]/.test(token.text));
   const delimiterEn=delimiters?"The written brackets and parentheses preserve the recorded nested boundaries. ":"";
   const delimiterEs=delimiters?"Los corchetes y paréntesis escritos conservan los límites anidados registrados. ":"";

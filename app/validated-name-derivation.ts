@@ -656,7 +656,7 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
           const explanationEs = term.kind === "alcohol"
             ? `El prefijo «hidroxi» identifica el grupo –OH unido al C${item.position} del anillo.`
             : internalNumbering
-              ? `La numeración interna de «${item.termName}» comienza en el átomo unido al anillo (C1): la cadena más larga tiene ${internalNumbering.backboneLength} carbonos${internalNumbering.branches.length ? ` y presenta ${internalNumbering.branches.map(branchInfo => `un ramal de ${branchInfo.carbons} ${branchInfo.carbons === 1 ? "carbono" : "carbonos"} en C${branchInfo.locant}`).join(" y ")}` : " y no presenta ramales"}. Esos localizadores son independientes del C${item.position} del fenilo.`
+              ? `La numeración interna de «${item.termName}» comienza en el átomo unido al anillo (C1): la cadena más larga tiene ${internalNumbering.backboneLength} ${internalNumbering.backboneLength === 1 ? "carbono" : "carbonos"}${internalNumbering.branches.length ? ` y presenta ${internalNumbering.branches.map(branchInfo => `un ramal de ${branchInfo.carbons} ${branchInfo.carbons === 1 ? "carbono" : "carbonos"} en C${branchInfo.locant}`).join(" y ")}` : " y no presenta ramales"}. Esos localizadores son independientes del C${item.position} del fenilo.`
               : `El sustituyente «${item.termName}» se une al C${item.position} del fenilo; su numeración interna es independiente de la numeración del anillo.`;
           component(`aryl-prefix-${item.position}`, "prefix", item.termName, termStart, branch.ids, explanation,
             { locant: item.position, parentId: "aryl", numbering: [[branch.ids[0], item.position]],
@@ -679,10 +679,10 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
     bond(ids[position - 1], branch[0]);
     const internalNumbering = rootedAlkylNumbering(term.elements, term.bonds);
     const arylExplanation = locant === "N"
-      ? `The phenyl substituent attaches through the amide nitrogen (N), not directly to an acetamide carbon. Its attachment carbon is ring position 1; the nested substituent is at ring position ${position}.`
+      ? `The phenyl substituent attaches through the amide nitrogen (N), not directly to a carbon of the parent amide. Its attachment carbon is ring position 1; the nested substituent is at ring position ${position}.`
       : `The phenyl substituent attaches at ${locant}. Its attachment carbon is ring position 1; the nested substituent is at ring position ${position}.`;
     const arylExplanationEs = locant === "N"
-      ? `El fenilo se une al nitrógeno de la amida (N), no directamente a un carbono de la acetamida. El carbono de unión es C1 del anillo y el otro sustituyente está en C${position}.`
+      ? `El fenilo se une al nitrógeno de la amida (N), no directamente a un carbono de la amida principal. El carbono de unión es C1 del anillo y el otro sustituyente está en C${position}.`
       : `El grupo fenilo se une a la cadena principal por el C1 del anillo, en el localizador ${locant} de la cadena. El otro sustituyente está en el C${position} del anillo; esta numeración interna no cambia la numeración del padre.`;
     component("aryl", "substituent", text, start, [...ids, ...branch], arylExplanation,
       { explanationEs: arylExplanationEs,
@@ -698,12 +698,12 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
     prefixComponent.explanationEs = term.kind === "alcohol"
       ? `El prefijo «${termName}» señala el grupo –OH unido al C${position} del anillo.`
       : internalNumbering
-        ? `La numeración interna de «${termName}» comienza en el átomo unido al anillo (C1): la cadena más larga tiene ${internalNumbering.backboneLength} carbonos${internalNumbering.branches.length ? ` y presenta ${internalNumbering.branches.map(branch => `un ramal de ${branch.carbons} ${branch.carbons === 1 ? "carbono" : "carbonos"} en C${branch.locant}`).join(" y ")}` : " y no presenta ramales"}. Esos localizadores pertenecen al sustituyente y son independientes del C${position} del fenilo.`
+        ? `La numeración interna de «${termName}» comienza en el átomo unido al anillo (C1): la cadena más larga tiene ${internalNumbering.backboneLength} ${internalNumbering.backboneLength === 1 ? "carbono" : "carbonos"}${internalNumbering.branches.length ? ` y presenta ${internalNumbering.branches.map(branch => `un ramal de ${branch.carbons} ${branch.carbons === 1 ? "carbono" : "carbonos"} en C${branch.locant}`).join(" y ")}` : " y no presenta ramales"}. Esos localizadores pertenecen al sustituyente y son independientes del C${position} del fenilo.`
         : `El sustituyente «${termName}» se une por el C${position} del fenilo; su numeración interna se cuenta desde el punto de unión y es independiente de la numeración del anillo.`;
     prefixComponent.explanation = term.kind === "alcohol"
       ? `Hydroxy specifies the –OH group at ring position ${position}.`
       : internalNumbering
-        ? `Numbering within ${termName} starts at its attachment atom (C1): its longest chain has ${internalNumbering.backboneLength} carbons${internalNumbering.branches.length ? `, with ${internalNumbering.branches.map(branch => `a ${branch.carbons}-carbon branch at C${branch.locant}`).join(" and ")}` : " and no branches"}. These locants belong to the substituent and are independent of phenyl ring position ${position}.`
+        ? `Numbering within ${termName} starts at its attachment atom (C1): its longest chain has ${internalNumbering.backboneLength} ${internalNumbering.backboneLength === 1 ? "carbon" : "carbons"}${internalNumbering.branches.length ? `, with ${internalNumbering.branches.map(branch => `a ${branch.carbons}-carbon branch at C${branch.locant}`).join(" and ")}` : " and no branches"}. These locants belong to the substituent and are independent of phenyl ring position ${position}.`
         : `The ${termName} substituent attaches at phenyl ring position ${position}; its internal numbering starts from its attachment point and is separate from ring numbering.`;
     return true;
   };

@@ -51,7 +51,7 @@ import { classifyValidatedStructureColors, structuralBondKey } from "./structura
 import { resolveDerivationConsistency } from "./derivation-consistency";
 import { addDoubleBondEvidence, addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
-import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
+import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, hasPedagogicalRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
 import { compareGeometricNumbering, compareTetrahedralNumbering, geometricNumberingDecision, numberingDecision, numberingDecisionRationale, numberingDecisionSummary,
   prefixCitationExplanation, tetrahedralNumberingDecision, type GeometricNumberingEvidence, type TetrahedralNumberingEvidence } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
@@ -967,7 +967,7 @@ function TestosteroneReasoningControls({step,language,visualTarget,selectedFragm
 }
 
 function PedagogicalRationale({step,language,steroid,alternatives,onActivate,activeId}:{step:PriorityReasoningStep;language:AppLanguage;steroid:boolean; alternatives: ReturnType<typeof meaningfulParentAlternatives>; onActivate: (target: ReasoningVisualTarget) => void; activeId?: string}) {
-  if(!step.advancedExplanation)return null;
+  if(!hasPedagogicalRationale(step.advancedExplanation))return null;
   return <details className="steroid-advanced-rationale" data-reasoning-rationale={step.number} data-steroid-rationale={steroid ? step.number : undefined}>
     <summary>{language==="en"?"Why?":"¿Por qué?"}</summary>
     <div><p>{step.advancedExplanation}</p>
@@ -7569,6 +7569,27 @@ export function buildActiveIupacReasoning(input: {
   const steps = language === "en"
     ? buildEnglishReasoningSteps(spanishSteps, molecule, analysis, presentation)
     : spanishSteps;
+  // A short synthesis belongs in the existing numbering step when the local
+  // analysis proves every part of a simple, unbranched alcohol name. Do not
+  // infer an assembly for external, partial or otherwise unmatched names.
+  const alcoholGroups=analysis.functionalGroups.filter(group=>group.kind==="alcohol");
+  const alcoholLocant=alcoholGroups.length===1 ? analysis.numberedAtoms.get(alcoholGroups[0].carbonId) : undefined;
+  const root=alkaneRoots[analysis.mainChain.length];
+  const displayedRoot=root && (language==="en"?englishIupacRoot(root):root);
+  const simpleAlcohol=convention==="current" && analysis.family==="acyclic" && analysis.primaryFunctionalGroup==="alcohol"
+    && analysis.functionalGroups.length===1 && analysis.substituents.length===0 && !analysis.doubleBondLocants.length
+    && !analysis.tripleBondLocants.length && molecule.atoms.filter(atom=>(atom.element??"C")==="C").length===analysis.mainChain.length
+    && displayedRoot && alcoholLocant!==undefined && displayedName===`${displayedRoot}an-${alcoholLocant}-ol`
+    && !localNamerCannotSafelyName(molecule,analysis);
+  if(simpleAlcohol){
+    const parent=steps.find(step=>step.nameRole==="parent"),numbering=steps.find(step=>step.nameRole==="numbering");
+    if(parent && !parent.explanation.includes(displayedRoot))parent.explanation+=language==="en"
+      ? ` The ${analysis.mainChain.length}-carbon chain contributes the root “${displayedRoot}-”.`
+      : ` La cadena de ${analysis.mainChain.length} carbonos aporta la raíz «${displayedRoot}-».`;
+    if(numbering)numbering.explanation+=language==="en"
+      ? ` Combining the root “${displayedRoot}-”, the saturated parent and locant ${alcoholLocant} with the alcohol suffix “-ol” gives ${displayedName}.`
+      : ` Al combinar la raíz «${displayedRoot}-», la cadena saturada y el localizador ${alcoholLocant} con el sufijo de alcohol «-ol» se obtiene ${displayedName}.`;
+  }
   const methylidene = convention === "current" && verifyCurrentMethylideneModel(molecule, analysis)
     && displayedName === (language === "en" ? translateSpanishIupacForDisplay(analysis.name) : analysis.name)
     ? analysis.substituents.find(substituent => substituent.name === "metilideno") : undefined;
