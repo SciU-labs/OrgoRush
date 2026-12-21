@@ -8,7 +8,10 @@ const outputDirectory = fileURLToPath(new URL("./dist-pages", import.meta.url));
 export default defineConfig({
   root: pagesRoot,
   base: "/OrgoRush/",
-  cacheDir: fileURLToPath(new URL("./node_modules/.vite-pages", import.meta.url)),
+  // Keep Vite's optimizer cache in this checkout even when node_modules is a
+  // shared junction. Otherwise separate worktrees invalidate each other's
+  // cached dependency graph and contend during browser tests.
+  cacheDir: fileURLToPath(new URL("./outputs/.vite-pages", import.meta.url)),
   plugins: [react()],
   publicDir: fileURLToPath(new URL("./public", import.meta.url)),
   build: {

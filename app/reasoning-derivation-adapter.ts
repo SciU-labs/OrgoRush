@@ -14,6 +14,7 @@ import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type p
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import { translatedInventoryFragments } from "./reasoning-name-links.ts";
+import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
@@ -348,6 +349,29 @@ function makeStep(input: {
   const components = input.components.filter((component, index, all) => all.findIndex(item => item.id === component.id) === index);
   const targets = safeValidatedTargets(graph,derivation);
   const fragments = components.map(component => componentFragment(component, language, derivation, graph));
+  // Preserve the individual controls but promote a collective prefix only
+  // when its verified occurrences are independent and exhaust that region.
+  for (const prefix of components.filter(component=>component.role==="prefix")) {
+    const occurrences=components.filter(component=>component.role==="substituent" && component.parentId===prefix.id);
+    const parentAtoms=new Set(derivation.parentAtomIds), aggregate=new Set(occurrences.flatMap(item=>item.atomIds));
+    const independent=occurrences.length>1 && occurrences.every(item=>item.text===occurrences[0].text
+      && typeof item.locant==="number" && item.numbering.some(([id,n])=>parentAtoms.has(id)&&n===item.locant)
+      && item.bondIds.filter(([a,b])=>parentAtoms.has(a)!==parentAtoms.has(b)).length===1)
+      && new Set(occurrences.map(item=>item.locant)).size===occurrences.length
+      && occurrences.every((item,i)=>occurrences.every((other,j)=>i===j||item.atomIds.every(id=>!other.atomIds.includes(id))))
+      && equivalentRootedControlRegions(graph,occurrences.map(item=>item.atomIds),derivation.parentAtomIds)
+      && aggregate.size===prefix.atomIds.length && prefix.atomIds.every(id=>aggregate.has(id));
+    if(!independent)continue;
+    const scopeLabel=language==="en"?"Equivalent groups":"Grupos equivalentes";
+    for(const item of [prefix,...occurrences]){
+      const index=components.indexOf(item), fragment=fragments[index];if(!fragment)continue;
+      const collective=item===prefix;
+      fragment.controlPresentation={category:collective?"multiplicity":"equivalent-occurrence",
+        level:collective?"primary":"secondary",scopeId:prefix.id,scopeLabel,
+        positionLabel:collective?`${fragment.text} · ${occurrences.length} ${language==="en"?"groups":"grupos"}`
+          :`${fragment.text} · C${item.locant}`};
+    }
+  }
   // A step already gives the explanation for its selected target. Repeating
   // the same sentence beneath that control adds no information.
   fragments.forEach(fragment=>{if(fragment.explanation===explanation)delete fragment.explanation;});
@@ -407,6 +431,7 @@ function makeStep(input: {
         ? `${element}${locant} is bonded within the retained parent to ${neighbors.join(", ")}.`
         : `${element}${locant} está unido dentro del padre retenido a ${neighbors.join(", ")}.`) : undefined;
       const item: ReasoningNameFragment = { text: String(locant), label, kind: "numbering",
+        numberingScope:component.id,
         ...(start!==undefined?{start,language,numberingScope:component.id}:{}),
         semanticId: `locant:${component.id}:${atomId}:${locant}`, atomIds: [atomId], ...(description ? {explanation:description} : {}) };
       locantFragments.push(item);
@@ -423,6 +448,29 @@ function makeStep(input: {
   }
   for (const component of components) if (component.parentId && component.writtenLocants?.length)
     addLocants(component, language==="en" ? "Internal locant" : "Localizador interno");
+  // Only introduce progressive disclosure when the reconciled source provides
+  // at least one exact written locant for the same molecular scope. Unknown
+  // positions stay visible; a displayed translation is not used as proof.
+  for (const component of components) {
+    const scoped=locantFragments.filter(item=>item.numberingScope===component.id);
+    const written=scoped.filter(item=>item.start!==undefined
+      && derivation.name.slice(item.start,item.start+item.text.length)===item.text);
+    if (!written.length || scoped.length<2) continue;
+    const atoms=new Set(component.atomIds);
+    const aromatic=(graph.rings??[]).some(ring=>ring.kind==="aromatic" && ring.atomIds.every(id=>atoms.has(id)));
+    const scopeLabel=component.id==="parent" ? language==="en"?"Parent structure":"Estructura principal"
+      : aromatic ? language==="en"?"Aromatic ring":"Anillo aromático"
+        : language==="en"?"Substituent":"Sustituyente";
+    for (const item of scoped) {
+      const atom=graph.atoms.find(candidate=>candidate.id===item.atomIds?.[0]);
+      if (!atom) continue;
+      const isWritten=written.includes(item);
+      item.controlPresentation={scopeId:component.id,scopeLabel,
+        positionLabel:item.text===atom.element ? item.text : `${atom.element??"C"}${item.text}`,
+        category:isWritten?"written-locant":"structural-numbering",
+        level:isWritten?"primary":"complementary"};
+    }
+  }
   // Literal internal locants select branch atoms only. Never merge these into
   // parent numbering or the canvas's global map.
   if(title===(language==="en"?"Numbering":"Numeración")) for (const component of components)
@@ -2395,9 +2443,10 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   const parentBond=parentC2===undefined?undefined:aryl.bondIds.find(([a,b])=>a===parentC2&&aryl.atomIds.includes(b)||b===parentC2&&aryl.atomIds.includes(a));
   if (parentC2===undefined || ringC1===undefined || !parentBond || !validBond(...parentBond)) return steps;
   const addLocant = (semanticId:string, text:string, label:string, atomId:number, locant:number|string,
-    relatedAtomIds:readonly number[] = [], bondIds:readonly (readonly [number,number])[] = []) => {
+    relatedAtomIds:readonly number[] = [], bondIds:readonly (readonly [number,number])[] = [],
+    presentation?:ReasoningNameFragment["controlPresentation"]) => {
     const atomIds=[atomId,...relatedAtomIds];
-    const fragment:ReasoningNameFragment = {semanticId,text,kind:"numbering",label,atomIds};
+    const fragment:ReasoningNameFragment = {semanticId,text,kind:"numbering",label,atomIds,controlPresentation:presentation};
     const id=reasoningFragmentId(numberingStep.number,fragment);
     numberingStep.fragments=numberingStep.fragments
       ? {...numberingStep.fragments,additionalFragments:[...(numberingStep.fragments.additionalFragments??[]),fragment]}
@@ -2407,7 +2456,10 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   const parentLocants=parent.numbering.filter(([,locant])=>[1,2,3].includes(Number(locant)));
   for(const [atomId,locant] of parentLocants) addLocant(`name:parent-locant-${locant}`,String(locant),
     language === "en" ? `Propanoic acid chain C${locant}` : `Cadena del ácido propanoico C${locant}`,atomId,locant,
-    locant===2?[ringC1]:[],locant===2?[parentBond]:[]);
+    atomId===parentC2?[ringC1]:[],atomId===parentC2?[parentBond]:[],
+    {scopeId:parent.id,scopeLabel:language==="en"?"Parent chain":"Cadena principal",positionLabel:`C${locant}`,
+      category:atomId===parentC2?"written-locant":locant===1?"numbering-reference":"structural-numbering",
+      level:atomId===parentC2?"primary":locant===1?"secondary":"complementary"});
   const ringIds=aryl.atomIds.filter(id=>(atomById.get(id)?.element??"C")==="C" && !alkyl.atomIds.includes(id));
   const ringEdges=graph.bonds.filter(([a,b])=>ringIds.includes(a)&&ringIds.includes(b)).map(([a,b])=>[a,b] as [number,number]);
   if (ringIds.length!==6 || ringEdges.length!==6) return steps;
@@ -2420,8 +2472,10 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   if (internalBonds.length!==alkyl.atomIds.length-1 || alkyl.atomIds.some(id=>(atomById.get(id)?.element??"C")!=="C")) return steps;
   add(substituentStep,"name:phenyl","fenilo","substituent",{atomIds:ringIds,bondIds:ringEdges});
   if(ringC1===undefined)return steps;
-  addLocant("name:phenyl-locant-1","1",language === "en" ? "Phenyl ring C1" : "Anillo fenilo C1",ringC1,1);
-  addLocant("name:phenyl-locant-4","4",language === "en" ? "Phenyl ring C4" : "Anillo fenilo C4",arylC4,4,[],[alkylAttachment]);
+  addLocant("name:phenyl-locant-1","1",language === "en" ? "Phenyl ring C1" : "Anillo fenilo C1",ringC1,1,[],[],
+    {scopeId:aryl.id,scopeLabel:language==="en"?"Aromatic ring":"Anillo aromático",positionLabel:"C1",category:"numbering-reference",level:"secondary"});
+  addLocant("name:phenyl-locant-4","4",language === "en" ? "Phenyl ring C4" : "Anillo fenilo C4",arylC4,4,[],[alkylAttachment],
+    {scopeId:aryl.id,scopeLabel:language==="en"?"Aromatic ring":"Anillo aromático",positionLabel:"C4",category:"written-locant",level:"primary"});
   const rooted=alkyl.atomIds.find(id=>validBond(id,ringSubstituentBond));
   const adjacency=new Map(alkyl.atomIds.map(id=>[id,[] as number[]]));
   for(const [a,b] of internalBonds){adjacency.get(a)?.push(b);adjacency.get(b)?.push(a);}
@@ -2440,7 +2494,10 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   for(const [atomId,locant] of locants) if((locant===1||locant===2||locant===3)&&!displayedAlkylLocants.has(locant)) {
     displayedAlkylLocants.add(locant);
     addLocant(`name:alkyl-locant-${locant}`,String(locant),
-      language === "en" ? `2-methylpropyl substituent C${locant}` : `Sustituyente 2-metilpropilo C${locant}`,atomId,locant);
+      language === "en" ? `2-methylpropyl substituent C${locant}` : `Sustituyente 2-metilpropilo C${locant}`,atomId,locant,[],[],
+      {scopeId:alkyl.id,scopeLabel:language==="en"?"Alkyl substituent":"Sustituyente alquilo",positionLabel:`C${locant}`,
+        category:atomId===internalC2||atomId===rooted?"numbering-reference":"structural-numbering",
+        level:atomId===internalC2?"primary":atomId===rooted?"secondary":"complementary"});
   }
   const alkylLabel=language === "en" ? "2-methylpropyl" : "2-metilpropilo";
   const explanation=language === "en" ? `The rooted substituent is –CH₂–CH(CH₃)₂; its internal C2 numbering starts at the ring attachment and is independent of parent C2.`
