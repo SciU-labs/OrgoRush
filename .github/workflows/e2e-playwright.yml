@@ -79,6 +79,17 @@ jobs:
         run: node --test --test-concurrency=1 tests/e2e/complex-nitrogen-reasoning.e2e.mjs tests/e2e/testosterone-phase5c.e2e.mjs
       - name: Verificar navegación del nombre reconciliado
         run: node --test --test-concurrency=1 tests/e2e/a3-r1-name-navigation.e2e.mjs
+      - name: Verificar calidad pedagógica y sustituyentes anidados
+        env:
+          A3_R2_EVIDENCE: outputs/a3-r2-pedagogical-evidence
+        run: node --test --test-concurrency=1 tests/e2e/a3-r2-pedagogical-quality.e2e.mjs tests/e2e/nested-attachment-pedagogy.e2e.mjs
+      - name: Guardar capturas pedagógicas
+        uses: actions/upload-artifact@v4
+        with:
+          name: a3-r2-pedagogical-evidence
+          path: outputs/a3-r2-pedagogical-evidence/*.png
+          if-no-files-found: error
+          retention-days: 30
       - name: Guardar evidencias de fallo
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

@@ -101,11 +101,12 @@ for (const f of cases) test(`${f.id} exact nested controls, bilingual rationale 
       assert.match(await detail.innerText(),/4/);
       const coverage=JSON.parse(await panel.getAttribute("data-pedagogical-coverage"));
       assert.ok(coverage.explainedDecisions.includes("name.scoped-assembly"));
-      const scopeText=language==="en"?"Each enclosing branch is cited as one prefix":"Cada rama envolvente se cita como un único prefijo";
+      const scopeText=language==="en"?/Each enclosing branch is cited as one prefix|each substituent is incorporated as one unit/i
+        : /Cada sustituyente completo se cita como un único prefijo|El sustituyente «[^»]+» se incorpora como una unidad|cada sustituyente se incorpora como una unidad/i;
       const scopeDetail=panel.locator("details[data-reasoning-rationale]").filter({hasText:scopeText});
       assert.equal(await scopeDetail.count(),1);
       if(!(await scopeDetail.evaluate(node=>node.open)))await scopeDetail.locator("summary").press("Enter");
-      assert.ok((await scopeDetail.innerText()).includes(scopeText));
+      assert.match(await scopeDetail.innerText(),scopeText);
       if(coverage.inventory.components.length) {
         assert.equal(coverage.componentCoverage.find(c=>c.componentId==="name.scopes").status,"explained");
         assert.equal(coverage.componentCoverage.find(c=>c.componentId==="name.assembly").status,"explained");

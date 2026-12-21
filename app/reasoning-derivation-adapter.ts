@@ -13,7 +13,8 @@ import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
 import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type parentSelectionPedagogy } from "./reasoning-parent-selection.ts";
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
-import { completeNameAssemblyDecision, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
+import { translatedInventoryFragments } from "./reasoning-name-links.ts";
+import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -104,6 +105,20 @@ function localizedCitationName(text:string,language:AppLanguage) {
     .replace(/phenoxy/g,"fenoxi").replace(/phenyl/g,"fenilo").replace(/hydroxy/g,"hidroxi")
     .replace(/acetamide/g,"acetamida").replace(/amide/g,"amida").replace(/amine/g,"amina")
     .replace(/yl(?=amino|$|[)\]])/g,"il");
+}
+
+// Reuse only intervals derived from the verified source inventory and the
+// exact generated Spanish presentation. Ambiguous translations stay absent.
+const localizedNamesCache = new WeakMap<ValidatedNameDerivation, {name:string; names:Map<string,string>}>();
+function verifiedSpanishComponentNames(graph:GeneratedMolecule, derivation:ValidatedNameDerivation, name:string|undefined) {
+  if (!name || presentValidatedSystematicName(derivation,"es").name!==name) return new Map<string,string>();
+  if (name===derivation.name && derivation.evidence?.language==="es")
+    return new Map(derivation.components.map(component=>[component.id,component.text]));
+  const cached=localizedNamesCache.get(derivation);
+  if(cached?.name===name)return cached.names;
+  const inventory=buildPedagogicalNameInventory(derivation,graph,derivation.name);
+  const names=new Map(translatedInventoryFragments(inventory,name).map(fragment=>[fragment.semanticId!,fragment.text]));
+  localizedNamesCache.set(derivation,{name,names});return names;
 }
 
 /** A compact chemical label for a CIP ligand, derived only from its mapped
@@ -616,6 +631,7 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
   const isHalogen = !special && selected === halogen[0];
   const isAlkoxy = !special && selected === alkoxy;
   const isFunction = !special && selected === suffix;
+  const spanishSuffix=isFunction ? verifiedSpanishComponentNames(graph,derivation,input.activeName ?? presentValidatedSystematicName(derivation,"es").name).get(selected.id) : undefined;
   const rule = special && derivation.evidence?.steroidPedagogy ? "P-59.1.3; P-101.2"
     : isFunction ? "P-15; P-59.1.1–P-59.1.2; P-41; P-43"
     : isAlkoxy ? "P-59.1.9; Table 5.1; P-63.2.2" : isNitro || isHalogen ? "P-59.1.9; Table 5.1" : "P-59.1.3; P-44";
@@ -624,7 +640,7 @@ export function selectValidatedInitialDecision(input: ValidatedReasoningInput):
     es:"El padre específico identifica la estructura utilizada para este nombre.",
   } : isFunction ? {
     en:`The mapped ${groupNames.en[derivation.principalGroup]} group is the principal function and is expressed by the suffix “${selected.text}”.`,
-    es:`El grupo ${groupNames.es[derivation.principalGroup]} identificado es la función principal y se expresa mediante el sufijo «${localizedCitationName(selected.text,"es")}».`,
+    es:`El grupo ${groupNames.es[derivation.principalGroup]} identificado es la función principal y se expresa mediante ${spanishSuffix ? `el sufijo «${spanishSuffix}»` : "su sufijo característico"}.`,
   } : isNitro ? {
     en:"The mapped N bonded to two O atoms identifies a nitro group. In substitutive nomenclature nitro is cited as a prefix; this name has no principal characteristic suffix.",
     es:"El N asignado unido a dos átomos de O identifica un grupo nitro. En nomenclatura sustitutiva, nitro se cita como prefijo; este nombre no tiene sufijo característico principal.",
@@ -811,7 +827,9 @@ function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,
       step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
     {
       const references=[...new Set(decision.rule.split(/\s*;\s*/).filter(Boolean))];
-      const rationale=`IUPAC ${references.join("; ")}. ${decision.why?.[language]??""}`.trim();
+      const why=decision.why?.[language]??"";
+      const missing=references.filter(reference=>!why.includes(reference));
+      const rationale=`${missing.length?`IUPAC ${missing.join("; ")}. `:""}${why}`.trim();
       if(!step.advancedExplanation?.includes(rationale))step.advancedExplanation=[step.advancedExplanation,rationale].filter(Boolean).join(" ");
       if(isRoot) for(const childId of decision.dependsOn){
         const child=componentByDecision.get(childId);
@@ -1514,25 +1532,25 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         && siblings.every((item,i)=>siblings.every((other,j)=>i===j||item.atomIds.every(id=>!other.atomIds.includes(id))));
       if(independent && prefix) {
         siblings.forEach(item=>groupedOccurrences.add(item.id));
+        groupedOccurrences.add(prefix.id);
         const positions=siblings.map(item=>item.locant as number).sort((a,b)=>a-b).join(", ");
         const label=localizedCitationName(component.text,language);
         const prefixText=localizedCitationName(prefix.text,language);
         paragraphs.push({explanation:language==="en"
           ? `${siblings.length} separate ${label} groups attach directly to the parent at positions ${positions}. The multiplier in “${prefixText}” counts these distinct groups.`
-          : `${siblings.length} grupos ${label} separados se unen directamente al padre en las posiciones ${positions}. El multiplicador de «${prefixText}» cuenta estos grupos distintos.`,
-          components:siblings});
+          : `${siblings.length} grupos ${label} separados se unen directamente a la estructura principal en las posiciones ${positions}. El multiplicador de «${prefixText}» cuenta estos grupos distintos.`,
+          components:[...siblings,prefix]});
         return;
       }
       const last=paragraphs.length-1;
       const rootLevel=scopeOf(component).depth===0;
-      const connector=component.role==="prefix" && component.atomIds.length===1
-        && ["O","N","S"].includes(graph.atoms.find(atom=>atom.id===component.atomIds[0])?.element??"")
-        && last>=0 && paragraphs[last].components.some(item=>item.parentId===component.parentId);
       const canGroup=last>=0 && (!hasNested
         ? paragraphs[last].explanation.length+description.length+1<240
         : rootLevel ? paragraphs[last].components.every(item=>scopeOf(item).depth===0)
-          : paragraphs[last].components.every(item=>scopeOf(item).depth>0 && scopeOf(item).root===scopeOf(component).root)
-            && (connector || paragraphs[last].explanation.length+description.length+1<240));
+          : paragraphs[last].components.every(item=>scopeOf(item).depth>0 && scopeOf(item).root===scopeOf(component).root
+            && (item.parentId===component.parentId || item.parentId===component.id)
+            && !(item.parentId===component.parentId && typeof item.locant==="number"
+              && typeof component.locant==="number" && item.locant!==component.locant)));
       if(canGroup){
         paragraphs[last].explanation+=` ${description}`;paragraphs[last].components.push(componentsToExplain[index]);
       } else paragraphs.push({explanation:description,components:[componentsToExplain[index]]});
@@ -1578,9 +1596,12 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       const atoms=new Set(owner.atomIds);
       const aromatic=(graph.rings??[]).some(ring=>ring.kind==="aromatic" && ring.atomIds.every(id=>atoms.has(id)));
       const elements=owner.atomIds.map(id=>graph.atoms.find(atom=>atom.id===id)?.element);
+      const boundary=owner.bondIds.filter(([a,b])=>atoms.has(a)!==atoms.has(b));
+      const attachmentElements=boundary.map(([a,b])=>graph.atoms.find(atom=>atom.id===(atoms.has(a)?a:b))?.element);
       if(aromatic)return language==="en"?"Build the aromatic substituent":"Construcción del sustituyente aromático";
-      if(elements.includes("N"))return language==="en"?"Build the amino substituent":"Construcción del sustituyente amino";
-      if(elements.includes("O") && elements.includes("C"))return language==="en"?"Build the alkoxy substituent":"Construcción del sustituyente alcoxi";
+      if(attachmentElements.includes("N"))return language==="en"?"Build the amino substituent":"Construcción del sustituyente amino";
+      if(attachmentElements.includes("O") && elements.includes("C"))return language==="en"?"Build the alkoxy substituent":"Construcción del sustituyente alcoxi";
+      if(attachmentElements.includes("C"))return language==="en"?"Build the substituent chain":"Construcción de la cadena del sustituyente";
       return language==="en"?"Nested substituent composition":"Composición del sustituyente anidado";
     };
     paragraphs.forEach((paragraph,index)=>addStage({
@@ -1779,9 +1800,16 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       if(fragment)delete fragment.explanation;
   if (!input.activeName || input.activeName === derivation.name
     || input.activeName === presentValidatedSystematicName(derivation, language).name) {
+    const activeName=input.activeName ?? derivation.name;
+    const localizedNames=language==="es" ? verifiedSpanishComponentNames(graph,derivation,activeName) : undefined;
+    const summary=mappedSinglePrefixSummary({derivation,graph,language,activeName,localizedNames});
+    const root=derivation.components.find(component=>component.role==="substituent" && component.parentId==="parent");
+    const summaryStep=root && resultSteps.find(step=>step.semanticRole==="substituent-composition" && step.componentIds.includes(root.id));
+    if(summary && summaryStep && !summaryStep.explanation.includes(summary))summaryStep.explanation+=` ${summary}`;
     const semanticDerivation=input.activeName && input.activeName !== derivation.name
       ? reconcileSystematicName(graph,input.activeName) ?? derivation : derivation;
-    const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation);
+    const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation,
+      language==="es" ? verifiedSpanishComponentNames(graph,semanticDerivation,input.activeName ?? semanticDerivation.name) : undefined);
     const hasRepeatedAlkylEvidence=semanticDerivation.components.some(component=>
       repeatedAlkylBranchEvidence(component,semanticDerivation,graph)!==null);
     if (nested.length||hasRepeatedAlkylEvidence||mappedParent) {
@@ -1813,8 +1841,16 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         if(common && !step.explanation.includes(common.explanation[language]))
           step.explanation = [step.explanation,common.explanation[language]].filter(Boolean).join(" ");
         else step.advancedExplanation = [step.advancedExplanation, decision.explanation[language]].filter(Boolean).join(" ");
+        step.advancedExplanation = [step.advancedExplanation, language === "es"
+          ? `El mapa estructural respalda la conexión ${decision.result} entre la estructura principal y la posición 1 del anillo.`
+          : `The structural map supports the ${decision.result} connection between the parent and ring position 1.`].filter(Boolean).join(" ");
         (step.decisionIds ??= []).push(presented.id);
-        if(common) decisions.push(decision);
+        if(common) {
+          // The mapped decision reuses the source explanation, so both the
+          // attachment and its mapped locant are presented by this step.
+          step.decisionIds!.push(decision.id);
+          decisions.push(decision);
+        }
         decisions.push(presented);
       }
       const ensureConstructionStep = () => {
@@ -1836,8 +1872,15 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       if (assembly) {
         if (sourceInventory.name !== inventory.name) {
           assembly.componentBindings=[];
-          assembly.explanation[language]=(language==="en" ? `The verified source name is “${sourceInventory.name}”. `
-            : `El nombre de origen verificado es «${sourceInventory.name}». `)+assembly.explanation[language];
+          const names=language==="es"?verifiedSpanishComponentNames(graph,derivation,input.activeName):new Map<string,string>();
+          const parent=derivation.components.find(component=>component.id==="parent");
+          const branches=derivation.components.filter(component=>component.role==="substituent" && component.parentId==="parent").sort((a,b)=>a.start-b.start);
+          const parentText=parent && names.get(parent.id),branchTexts=branches.map(branch=>names.get(branch.id));
+          const named=Boolean(parentText && branchTexts.length && branchTexts.every(Boolean));
+          assembly.explanation[language]=language==="es"
+            ? named ? `La estructura principal aporta «${parentText}». ${branchTexts.map(text=>`El sustituyente «${text}» se incorpora como una unidad.`).join(" ")} Los localizadores internos pertenecen a cada sustituyente y los signos de agrupación conservan sus límites.`
+              : "La estructura principal aporta el sufijo y cada sustituyente se incorpora como una unidad. Los localizadores internos pertenecen al ámbito de cada sustituyente y los signos de agrupación conservan sus límites."
+            : "The parent contributes the suffix and each substituent is incorporated as one unit. Internal locants belong to their own substituent scopes, and grouping marks retain those boundaries.";
         }
         const step=ensureConstructionStep();
         step.advancedExplanation=[step.advancedExplanation,assembly.explanation[language]].filter(Boolean).join(" ");
@@ -2414,7 +2457,8 @@ function buildNSubstitutedAmideFragments(steps: PriorityReasoningStep[], derivat
   const byId = new Map(derivation.components.map(component => [component.id, component]));
   const parent = byId.get("parent"), suffix = byId.get("suffix"), aryl = byId.get("aryl");
   const hydroxy = derivation.components.find(component => component.id.startsWith("aryl-prefix") && component.text === "hydroxy");
-  if (derivation.principalGroup !== "amide" || !parent || !suffix || !aryl || aryl.locant !== "N" || !hydroxy) return;
+  if (derivation.principalGroup !== "amide" || !parent || parent.text !== "acetamide" || !suffix || !aryl || aryl.locant !== "N" || !hydroxy
+    || hydroxy.locant !== 4 || !aryl.numbering.some(([,value])=>value===4)) return;
   const visual = validatedNameTargets(derivation), atoms = new Map(graph.atoms.map(atom => [atom.id, atom]));
   const parentStep = steps.find(step => step.title === (language === "en" ? "Parent structure" : "Estructura principal"));
   const numberingStep = steps.find(step => step.title === (language === "en" ? "Numbering" : "Numeración"));

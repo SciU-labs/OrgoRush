@@ -2,7 +2,13 @@ import type { NameComponentBinding, PedagogicalNameInventory } from "./pedagogic
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 
 /** Presentation-neutral decisions derived from already validated chemical evidence.
- * This layer is deliberately unable to establish molecular equivalence or FULL. */
+ * Semantic contract: evidenceSource and atom/bond maps describe the observed
+ * fact; kind, result and explanation describe its consequence; rule and why
+ * provide the applicable reason when known; nameFragments/componentBindings
+ * identify written contributions only when their intervals are verified.
+ * dependsOn preserves the order of prerequisites. A decision need not produce
+ * a name fragment, and missing rationale never constitutes proof. This layer
+ * is deliberately unable to establish molecular equivalence or FULL. */
 export type PedagogicalDecisionKind = "parent-recognition" | "ring-system-recognition" | "ring-fusion"
   | "conventional-numbering" | "numbering-orientation" | "parent-selection" | "substituent-recognition" | "side-chain-recognition" | "unsaturation" | "functional-priority"
   | "subordinate-functional-group" | "functional-multiplicity" | "attachment-locants" | "parent-hydrogenation" | "retained-identity" | "relative-stereochemistry" | "absolute-stereochemistry" | "name-assembly" | "parent-stem" | "scope-composition";
@@ -33,6 +39,11 @@ export type PedagogicalStepPlan = {
   detailDecisionIds?: string[];
   componentIds: string[];
 };
+
+/** A collapsed rationale with text is available; whitespace is not evidence. */
+export function hasPedagogicalRationale(text:string|undefined):boolean {
+  return Boolean(text?.trim());
+}
 
 /** Local evidence verifies only this structural fact, never the complete name. */
 export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; profile: "blue-book-2013" | "iupac-1979-legacy";

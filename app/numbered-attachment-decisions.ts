@@ -59,7 +59,8 @@ export function numberedAttachmentDecisions(input: {
 
 /** Relate a written locant in an aryl branch to its own ring and to the
  * separately mapped parent attachment. No choice of ring orientation here. */
-export function nestedAromaticAttachmentDecisions(graph: GeneratedMolecule, derivation: ValidatedNameDerivation) {
+export function nestedAromaticAttachmentDecisions(graph: GeneratedMolecule, derivation: ValidatedNameDerivation,
+  localizedNames?:ReadonlyMap<string,string>) {
   const results: { componentId: string; decision: PedagogicalDecision }[] = [];
   const parent = derivation.components.find(c => c.id === "parent");
   if (derivation.status !== "FULL" || !parent) return results;
@@ -97,14 +98,17 @@ export function nestedAromaticAttachmentDecisions(graph: GeneratedMolecule, deri
     const parens = derivation.name[owner.start-1] === "(" && derivation.name[owner.end] === ")";
     const enclosure = bracket ? ["square brackets", "corchetes"] : parens ? ["parentheses", "paréntesis"] : null;
     const path = bridge ? `${outer}–${graph.atoms.find(a=>a.id===link)?.element ?? "C"}–C1` : `${outer}–C1`;
+    const esOwner=localizedNames?.get(owner.id),esChild=localizedNames?.get(child.id);
+    const connectionEs=bridge ? `El anillo aromático se une a ${outer} de la estructura principal a través del átomo de ${graph.atoms.find(a=>a.id===link)?.element ?? "C"}; el carbono del anillo unido a ese átomo es su posición 1.`
+      : `El anillo aromático se une a ${outer} de la estructura principal; el carbono del anillo que establece esa unión es su posición 1.`;
     results.push({componentId: child.id, decision: {
       id: `branch.${owner.id}.${child.id}.attachment`, family: "aryl-substituent", kind: "attachment-locants",
       rule: "locants-of-enclosing-aromatic-substituent", evidenceSource: "reconciled nested components, aromatic cycle and attachment bonds",
       numberingScope: owner.id, locants: [child.locant], atomIds: [...new Set(bonds.flat())], bondIds: bonds,
       result: path, nameFragments: [groupText, owner.text], dependsOn: [], verification: "verified",
       explanation: {
-        en: `Follow ${path} from the parent to position 1 of the branch ring. The locant ${child.locant} in “${owner.text}” places “${groupText}” on that ring.${enclosure ? ` The ${enclosure[0]} enclose the substituted branch attached at ${outer}.` : ""}`,
-        es: `Sigue ${path} desde el padre hasta la posición 1 del anillo de la rama. El localizador ${child.locant} en «${owner.text}» sitúa «${groupText}» en ese anillo.${enclosure ? ` Los ${enclosure[1]} delimitan la rama sustituida unida a ${outer}.` : ""}`,
+        en: `${bridge ? `The aromatic ring is attached to ${outer} of the parent through a ${graph.atoms.find(a=>a.id===link)?.element ?? "C"} atom; the ring atom joined to it is position 1.` : `The aromatic ring is attached to ${outer} of the parent; the ring atom at that attachment is position 1.`} Locant ${child.locant} in “${owner.text}” places “${groupText}” on that ring.${enclosure ? ` The ${enclosure[0]} enclose the substituent attached at ${outer}.` : ""}`,
+        es: `${connectionEs} El localizador ${child.locant}${esOwner ? ` en «${esOwner}»` : ""} sitúa ${esChild ? `«${esChild}»` : "el sustituyente interior"} en ese anillo.${enclosure ? ` Los ${enclosure[1]} delimitan el sustituyente unido a ${outer}.` : ""}`,
       },
     }});
   }
