@@ -1926,10 +1926,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
       const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);
       if (assembly) {
-        if (language==="es") {
-          // Preserve bindings when the active inventory supplied them. A fallback
-          // inventory has different offsets and cannot justify active-name spans.
-          if(sourceInventory.name!==inventory.name)assembly.componentBindings=[];
+        if (sourceInventory.name!==inventory.name) {
+          // A fallback inventory has different offsets and cannot justify
+          // active-name spans. Preserve bindings for the active inventory.
+          assembly.componentBindings=[];
           const names=language==="es"?verifiedSpanishComponentNames(graph,derivation,input.activeName):new Map<string,string>();
           const parent=derivation.components.find(component=>component.id==="parent");
           const branches=derivation.components.filter(component=>component.role==="substituent" && component.parentId==="parent").sort((a,b)=>a.start-b.start);
@@ -1948,7 +1948,13 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       const completeAssembly=completeNameAssemblyDecision(semanticDerivation,inventory,graph,decisions,resultSteps);
       if(completeAssembly){
         const step=ensureConstructionStep();
-        if(!assembly)step.advancedExplanation=[step.advancedExplanation,completeAssembly.explanation[language]].filter(Boolean).join(" ");
+        // The scoped explanation already describes the parent, branches and
+        // nested positions. Retain the distinct whole-name conclusion once.
+        const conclusion=assembly?(language==="en"
+          ? `Together, these already explained intervals form the exact active name “${completeAssembly.result}”.`
+          : `En conjunto, estos intervalos ya explicados forman exactamente el nombre activo «${completeAssembly.result}».`)
+          :completeAssembly.explanation[language];
+        step.advancedExplanation=[step.advancedExplanation,conclusion].filter(Boolean).join(" ");
         (step.decisionIds??=[]).push(completeAssembly.id);
         decisions.push(completeAssembly);
       }
