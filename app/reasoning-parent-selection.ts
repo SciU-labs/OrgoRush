@@ -592,8 +592,8 @@ export function reconciledParentSelectionEvidence(input: {
     "name-reconciled", parentAtomIds);
   return { level: "name-reconciled", reconciliation: "verified",
     explanation: language === "en"
-      ? "The FULL derivation maps this parent component to the active name. It does not expose a comparison against every admissible parent candidate."
-      : "La derivación FULL asigna este componente padre al nombre activo. No expone una comparación con todos los candidatos admisibles a padre.",
+      ? "This parent is mapped to the written name. A comparison with every admissible parent candidate is unavailable."
+      : "Esta estructura principal corresponde al nombre escrito. No se dispone de una comparación con todos los candidatos admisibles.",
     candidates: [parent] };
 }
 

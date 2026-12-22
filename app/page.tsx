@@ -17617,7 +17617,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                               {step.fragments && <ReasoningNameFragmentView fragment={step.fragments} stepNumber={step.number}
                                 language={language} activeName={displayedIupacName} visualTargets={step.fragmentTargets}
                                 selectedSemanticId={selectedUnsaturationSemanticId}
-                                selectedFragmentId={reasoningVisualTarget?.fragmentId}
+                                selectedFragmentId={reasoningVisualTarget?.fragmentId
+                                  ? step.controlAliases?.[reasoningVisualTarget.fragmentId] ?? reasoningVisualTarget.fragmentId : undefined}
                                 onActivateTarget={activateReasoningCanvasReference} />}
                               <PedagogicalRationale step={step} language={language} steroid={Boolean(validatedDerivation?.evidence?.steroidPedagogy)} alternatives={meaningfulParentAlternatives(step.parentComparison,molecule)} activeId={reasoningVisualTarget?.fragmentId} onActivate={activateReasoningCanvasReference} />
                             </>}

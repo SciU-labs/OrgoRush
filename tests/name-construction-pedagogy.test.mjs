@@ -54,7 +54,8 @@ test("scope composition and complete assembly follow verified component coverage
         assert.ok(model.coverage.availableDecisions.includes("name.complete-assembly"));
         assert.ok(model.coverage.explainedDecisions.includes("name.complete-assembly"));
         const completeStep=model.steps.find(s=>s.decisionIds?.includes("name.complete-assembly"));
-        assert.ok(completeStep?.advancedExplanation?.includes(language==="en"?"already explained intervals":"intervalos ya explicados"));
+        assert.ok(completeStep?.advancedExplanation?.includes(activeName));
+        assert.match(completeStep.advancedExplanation,language==="en"?/parent stem.*locants.*suffix/:/tema de la estructura principal.*localizadores.*sufijo/);
         const assembly=model.coverage.inventory.components.find(c=>c.id==="name.assembly");
         assert.deepEqual(assembly.dependsOn,model.coverage.inventory.components
           .filter(c=>c.id!=="name.assembly").map(c=>c.id));

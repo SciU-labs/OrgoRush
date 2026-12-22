@@ -112,7 +112,7 @@ export function adaptNaphthaleneEvidence(graph: GeneratedMolecule, derivation: V
             : derivation.principalGroup === "alcohol" ? "El hidroxilo mapeado se expresa mediante la terminación de alcohol validada en su localizador del naftaleno."
               : derivation.principalGroup === "amine" ? "El grupo amino mapeado es el grupo principal y se expresa mediante la terminación de amina validada en su localizador del naftaleno."
                 : "El grupo con sufijo validado determina la terminación del nombre en su localizador mapeado del naftaleno." },
-      why: { en: "The principal-group label and the suffix atom/bond mapping come from the independent FULL derivation; no priority is inferred from the drawing.", es: "La función principal y el mapa de átomos y enlaces del sufijo proceden de la derivación FULL independiente; la prioridad no se deduce del dibujo." },
+      why: { en: "The suffix identifies the principal group through its atoms and bonds. The drawing alone does not establish priority.", es: "Los átomos y enlaces del sufijo identifican el grupo principal. El dibujo por sí solo no establece la prioridad." },
       nameFragments: [suffix.text], dependsOn: ["naphthalene.numbering"], verification: "verified" as const }] : []),
     ...detachable.map((component,index) => ({ id: `naphthalene.substituent.${index+1}`, kind: "substituent-recognition" as const, family: "naphthalene" as const,
       rule: "validated-substituent-identity-and-attachment-locant", evidenceSource: "FULL mapped name component and attachment bonds",
@@ -126,7 +126,7 @@ export function adaptNaphthaleneEvidence(graph: GeneratedMolecule, derivation: V
       evidenceSource: "FULL reconciled name and mapped components", atomIds: [...parent.atomIds], bondIds: [...parent.bondIds], locants: locantIds, result: derivation.name,
       explanation: { en: `The validated name combines the fused parent${substituents.length ? " with its mapped substituents or characteristic group" : ""}; the displayed spelling and locants are those independently reconciled to the graph.`,
         es: `El nombre validado combina el padre fusionado${substituents.length ? " con sus sustituyentes o grupo característico localizado" : ""}; la grafía y los localizadores mostrados son los conciliados de forma independiente con el grafo.` },
-      why: { en: "Only components present in the validated derivation contribute; the adapter does not infer absent functions or locants.", es: "Solo contribuyen los componentes presentes en la derivación validada; el adaptador no infiere funciones ni localizadores ausentes." },
+      why: { en: "Only groups and locants supported by the structure are included.", es: "Se incluyen solo los grupos y localizadores respaldados por la estructura." },
       nameFragments: [derivation.name, ...substituents.map(item => item.text)],
       dependsOn: ["naphthalene.numbering", ...(suffix ? ["naphthalene.functional-priority"] : []), ...detachable.map((_,index)=>`naphthalene.substituent.${index+1}`)], verification: "verified" as const },
   ];

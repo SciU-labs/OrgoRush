@@ -16,6 +16,7 @@ import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranc
 import { translatedInventoryFragments } from "./reasoning-name-links.ts";
 import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
 import { refineAcceptancePresentation } from "./manual-acceptance-presentation.ts";
+import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
@@ -36,6 +37,7 @@ export type PriorityReasoningStep = {
   target?: ReasoningVisualTarget;
   fragments?: ReasoningNameFragment;
   fragmentTargets: Record<string, ReasoningVisualTarget>;
+  controlAliases?: Record<string,string>;
   alphabeticalOrder?: AlphabeticalOrderPresentation;
   componentIds: string[];
   componentKind?: StructuralComponent["kind"];
@@ -622,9 +624,9 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     plan[0].detailDecisionIds.push(initialDecision.id);
   }
   const steps = renderCommonPedagogy({...input,decisions,plan});
-  refineAcceptancePresentation({steps,derivation:input.derivation,graph:input.graph,language:input.language,
-      names:input.language==="es"?new Map([...input.derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
-        ...verifiedSpanishComponentNames(input.graph,input.derivation,name)]):new Map()});
+  const names=input.language==="es"?new Map([...input.derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
+        ...verifiedSpanishComponentNames(input.graph,input.derivation,name)]):new Map<string,string>();
+  refineAcceptancePresentation({steps,derivation:input.derivation,graph:input.graph,language:input.language,names});
   const coverage = auditPedagogicalCoverage({ name, chemicalStatus: "FULL", decisions, plan,
     profile: input.decisions.some(d => d.kind === "retained-identity") ? "common-steroid-name"
       : input.derivation.evidence?.steroidPedagogy ? "conventional-steroid" : input.derivation.parentSystem ?? input.derivation.evidence?.construction,
@@ -826,6 +828,15 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   if (model.orderingLimitation) return model;
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
   if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
+  // Composition and stage ordering can add controls or move their targets.
+  // Apply presentation changes to the final stages and their current IDs.
+  const presentationNames=input.language==="es"?new Map([
+    ...input.derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
+    ...verifiedSpanishComponentNames(input.graph,input.derivation,input.activeName),
+  ]):new Map<string,string>();
+  summarizePreviouslyExplainedBranches(model.steps,input.derivation,input.graph,input.language,presentationNames);
+  model.steps.forEach(consolidateSemanticControls);
+  refineRepeatedControlExplanations(model.steps);
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
@@ -1783,9 +1794,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   const amideFragments = buildNSubstitutedAmideFragments(steps, derivation, graph, language);
   const acidFragments = buildSubstitutedArylAcidFragments(steps, derivation, graph, language);
   const resultSteps = amideFragments ?? acidFragments ?? steps;
-  const refinePresentation=()=>refineAcceptancePresentation({steps:resultSteps,derivation,graph,language,
-    names:language==="es"?new Map([...derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
-      ...verifiedSpanishComponentNames(graph,derivation,presentValidatedSystematicName(derivation,"es").name)]):new Map()});
+  const refinePresentation=()=>{const names=language==="es"?new Map([...derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
+      ...verifiedSpanishComponentNames(graph,derivation,presentValidatedSystematicName(derivation,"es").name)]):new Map<string,string>();
+    refineAcceptancePresentation({steps:resultSteps,derivation,graph,language,names});
+  };
   const mappedParent = parent && mappedParentLocants({parent,graph,name:derivation.name,profile:input.profile});
   if (mappedParent) {
     const owner = resultSteps.find(step => step.componentIds.includes(parent!.id)
@@ -1950,10 +1962,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         const step=ensureConstructionStep();
         // The scoped explanation already describes the parent, branches and
         // nested positions. Retain the distinct whole-name conclusion once.
-        const conclusion=assembly?(language==="en"
-          ? `Together, these already explained intervals form the exact active name “${completeAssembly.result}”.`
-          : `En conjunto, estos intervalos ya explicados forman exactamente el nombre activo «${completeAssembly.result}».`)
-          :completeAssembly.explanation[language];
+        const conclusion=completeAssembly.explanation[language];
         step.advancedExplanation=[step.advancedExplanation,conclusion].filter(Boolean).join(" ");
         (step.decisionIds??=[]).push(completeAssembly.id);
         decisions.push(completeAssembly);

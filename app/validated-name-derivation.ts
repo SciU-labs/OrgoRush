@@ -650,11 +650,14 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
           const term = legacyPrefixTerm(item.termName)!;
           const termStart = start + item.offset;
           const internalNumbering = rootedAlkylNumbering(term.elements, term.bonds);
-          const explanation = term.kind === "alcohol"
+            const trivialInternalChain=internalNumbering?.backboneLength===1 && internalNumbering.branches.length===0;
+            const explanation = term.kind === "alcohol"
             ? `Hydroxy specifies the –OH group at ring position ${item.position}.`
+              : trivialInternalChain ? `The ${item.termName} group is attached at ring position ${item.position}.`
             : `The rooted ${item.termName} graph attaches at ring position ${item.position}; its internal numbering starts at the attachment atom and is separate from ring numbering.`;
           const explanationEs = term.kind === "alcohol"
             ? `El prefijo «hidroxi» identifica el grupo –OH unido al C${item.position} del anillo.`
+              : trivialInternalChain ? `El grupo «${item.termName}» se une al C${item.position} del anillo.`
             : internalNumbering
               ? `La numeración interna de «${item.termName}» comienza en el átomo unido al anillo (C1): la cadena más larga tiene ${internalNumbering.backboneLength} ${internalNumbering.backboneLength === 1 ? "carbono" : "carbonos"}${internalNumbering.branches.length ? ` y presenta ${internalNumbering.branches.map(branchInfo => `un ramal de ${branchInfo.carbons} ${branchInfo.carbons === 1 ? "carbono" : "carbonos"} en C${branchInfo.locant}`).join(" y ")}` : " y no presenta ramales"}. Esos localizadores son independientes del C${item.position} del fenilo.`
               : `El sustituyente «${item.termName}» se une al C${item.position} del fenilo; su numeración interna es independiente de la numeración del anillo.`;
@@ -695,13 +698,18 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
         : `The rooted alkyl graph defines ${termName}, attached at ring position ${position}; internal branch locants belong to this substituent.`,
       { locant: position, parentId: "aryl", bondIds: [...graph.bonds.filter(([a,b]) => branch.includes(a) && branch.includes(b)).map(([a,b]): [number,number] => [a,b]), [ids[position - 1], branch[0]]] });
     const prefixComponent = components[components.length - 1];
+    const trivialInternalChain=internalNumbering?.backboneLength===1 && internalNumbering.branches.length===0;
     prefixComponent.explanationEs = term.kind === "alcohol"
       ? `El prefijo «${termName}» señala el grupo –OH unido al C${position} del anillo.`
+      : trivialInternalChain
+        ? `El sustituyente «${termName}» es un grupo de un carbono unido al C${position} del anillo.`
       : internalNumbering
         ? `La numeración interna de «${termName}» comienza en el átomo unido al anillo (C1): la cadena más larga tiene ${internalNumbering.backboneLength} ${internalNumbering.backboneLength === 1 ? "carbono" : "carbonos"}${internalNumbering.branches.length ? ` y presenta ${internalNumbering.branches.map(branch => `un ramal de ${branch.carbons} ${branch.carbons === 1 ? "carbono" : "carbonos"} en C${branch.locant}`).join(" y ")}` : " y no presenta ramales"}. Esos localizadores pertenecen al sustituyente y son independientes del C${position} del fenilo.`
         : `El sustituyente «${termName}» se une por el C${position} del fenilo; su numeración interna se cuenta desde el punto de unión y es independiente de la numeración del anillo.`;
     prefixComponent.explanation = term.kind === "alcohol"
       ? `Hydroxy specifies the –OH group at ring position ${position}.`
+      : trivialInternalChain
+        ? `The ${termName} substituent is a one-carbon group attached at ring position ${position}.`
       : internalNumbering
         ? `Numbering within ${termName} starts at its attachment atom (C1): its longest chain has ${internalNumbering.backboneLength} ${internalNumbering.backboneLength === 1 ? "carbon" : "carbons"}${internalNumbering.branches.length ? `, with ${internalNumbering.branches.map(branch => `a ${branch.carbons}-carbon branch at C${branch.locant}`).join(" and ")}` : " and no branches"}. These locants belong to the substituent and are independent of phenyl ring position ${position}.`
         : `The ${termName} substituent attaches at phenyl ring position ${position}; its internal numbering starts from its attachment point and is separate from ring numbering.`;
