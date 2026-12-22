@@ -203,7 +203,7 @@ export function presentedComponentDecisions(derivation: ValidatedNameDerivation,
         result:expected.map(c=>c.text).join(","),nameFragments:[],componentBindings:expected.map(nameComponentBinding),
         dependsOn:["component.suffix",...nGroups.map(c=>"component."+c.id)],verification:"verified",
         explanation:{en:`${nGroups.map(c=>c.text.replace(/^N(?:,N)*-/,"")).join(" and ")} is directly bonded to the ${heteroatom}. The mapped N–substituent bond identifies that atom as the suffix-bearing ${derivation.principalGroup}; it has no numeric locant in the parent map, so the name uses ${expected.map(c=>c.text).join(" and ")} instead of a carbon locant.`,
-          es:`${nGroups.map(c=>c.text.replace(/^N(?:,N)*-/,"")).join(" y ")} se une directamente al nitrógeno de la función ${derivation.principalGroup}. El enlace N–sustituyente mapeado identifica el heteroátomo funcional; no tiene localizador numérico en el mapa del padre, por eso se utiliza ${expected.map(c=>c.text).join(" y ")} en lugar de un localizador de carbono.`}};
+          es:`Los sustituyentes indicados por ${expected.map(c=>c.text).join(" y ")} se unen directamente al nitrógeno de la ${derivation.principalGroup==="amide"?"amida":"amina"}. El enlace verificado identifica el heteroátomo funcional, que no tiene localizador numérico en el mapa de la estructura principal.`}};
       decisions.push(decision);
       const target=steps.find(s=>s.componentIds.some(c=>nGroups.some(g=>g.id===c)) && s.title!==numberingTitle);
       if(target){(target.decisionIds??=[]).push(id);target.advancedExplanation=[target.advancedExplanation,decision.explanation[language]].filter(Boolean).join(" ");}

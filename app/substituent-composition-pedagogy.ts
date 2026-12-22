@@ -122,6 +122,19 @@ function attachmentEvidence(component:NameComponent,owner:NameComponent,graph:Ge
 
 function describeAtoms(component:NameComponent,graph:GeneratedMolecule,language:"en"|"es") {
   const ids=new Set(component.atomIds);
+  // An acyloxy group attaches through its single-bonded oxygen. Require
+  // the carbonyl and the actual external attachment before describing it.
+  const element=(id:number)=>graph.atoms.find(a=>a.id===id)?.element;
+  const acylO=component.atomIds.find(o=>element(o)==="O"&&graph.bonds.some(([a,b,order])=>
+    (order??1)===1&&(a===o&&!ids.has(b)||b===o&&!ids.has(a)))
+    &&graph.bonds.some(([a,b,order])=>(order??1)===1&&(a===o||b===o)
+      &&element(a===o?b:a)==="C"&&graph.bonds.some(([x,y,n])=>(n??1)===2
+        &&(x===(a===o?b:a)&&element(y)==="O"||y===(a===o?b:a)&&element(x)==="O"))));
+  if(acylO!==undefined){
+    const carbons=component.atomIds.filter(id=>element(id)==="C").length;
+    return language==="en"?`a ${carbons}-carbon acyloxy group attached through oxygen`
+      :`un grupo aciloxi de ${carbons} carbono${carbons===1?"":"s"} unido mediante oxígeno`;
+  }
   const ring=(graph.rings??[]).find(item=>item.atomIds.length>=3&&item.atomIds.every(id=>ids.has(id)));
   if(ring?.kind==="aromatic")return language==="en"?"an aromatic ring unit":"una unidad de anillo aromático";
   if(ring)return language==="en"?"a ring unit":"una unidad de anillo";
@@ -134,7 +147,7 @@ function describeAtoms(component:NameComponent,graph:GeneratedMolecule,language:
 
 function displayedComponentName(text:string,language:"en"|"es") {
   if(language==="en")return text;
-  return text.replace(/trifluoromethyl/g,"trifluorometil").replace(/diethyl/g,"dietil")
+  return text.replace(/acetyloxy/g,"acetiloxi").replace(/hydroxy/g,"hidroxi").replace(/trifluoromethyl/g,"trifluorometil").replace(/diethyl/g,"dietil")
     .replace(/dimethyl/g,"dimetil").replace(/methyl/g,"metil").replace(/ethyl/g,"etil")
     .replace(/phenoxy/g,"fenoxi").replace(/phenyl/g,"fenil").replace(/propyl/g,"propil")
     .replace(/butyl/g,"butil").replace(/chloro/g,"cloro").replace(/bromo/g,"bromo")
@@ -231,8 +244,13 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       const text=displayedComponentName(component.text,lang);
       const label=describeAtoms(component,graph,lang);
       const attachment=externalLocant==="N"?(lang==="en"?"at the parent nitrogen":"en el nitrógeno parental")
-        :typeof externalLocant==="number"?(lang==="en"?`at ${owner.id==="parent"?"parent":"internal"} C${externalLocant}`:`en C${externalLocant} ${owner.id==="parent"?"parental":"interno"}`)
+        :typeof externalLocant==="number"?(lang==="en"?`at ${owner.id==="parent"?"parent":"internal"} C${externalLocant}`:
+          `en C${externalLocant} ${owner.id==="parent"?"de la estructura principal":"del sustituyente que lo contiene"}`)
           :(lang==="en"?"through the graph-backed attachment bond":"mediante el enlace de unión identificado en el grafo");
+      if(label.endsWith("unido mediante oxígeno")&&lang==="es"&&typeof externalLocant==="number")
+        return `El sustituyente «${text}» es ${label.replace(/ unido mediante oxígeno$/,"")}. Se une ${attachment} mediante un átomo de oxígeno.`;
+      if(label.endsWith("attached through oxygen")&&lang==="en"&&typeof externalLocant==="number")
+        return `The substituent “${text}” is ${label.replace(/ attached through oxygen$/,"")}. It attaches ${attachment} through an oxygen atom.`;
       if(childDecisions.length)return lang==="en"
         ?`The substituent “${text}” is ${label} attached ${attachment}; its named parts include ${locatedChildren(lang).join(", ")}. Together they form this substituent.`
         :`El sustituyente «${text}» es ${label} unido ${attachment}; sus partes denominadas incluyen ${locatedChildren(lang).join(", ")}. Juntas forman este sustituyente.`;

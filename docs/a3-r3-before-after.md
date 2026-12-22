@@ -1,5 +1,7 @@
 # A3-R3: métricas comparativas por etapa
 
+Para A3-R3-R1, el workflow [de aceptación visual](../.github/workflows/a3-r3-r1-acceptance.yml) compara el candidato con el SHA A3-R3 `68cfccb5`. El artefacto `a3-r3-r1-visual-evidence` contiene las capturas, los registros JSON y `comparison.md`. Los datos siguientes pertenecen a la comparación anterior de A3-R3. Véase [la intervención actual](a3-r3-r1-manual-acceptance.md).
+
 Indicadores DOM, no una medición empírica de carga cognitiva. Se cuentan botones de fragmentos en la etapa; no incluyen botones de etapa ni fundamentaciones. La visibilidad se midió con expansiones cerradas. La columna de duplicación visible cuenta controles con texto idéntico en una misma etapa y no prueba redundancia semántica. Los ámbitos solo se cuentan cuando están etiquetados explícitamente. Los JSON del artefacto conservan identificadores, etiquetas accesibles y decisiones disponibles para revisión.
 
 | Estructura | Idioma | Etapa | Visibles antes → después | Disponibles ocultos antes → después | Texto visible duplicado antes → después | Ámbitos etiquetados antes → después |

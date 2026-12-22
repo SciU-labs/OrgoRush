@@ -1,0 +1,49 @@
+name: A3-R3-R1 aceptación visual
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Pruebas focalizadas
+        run: node --test --test-concurrency=1 tests/a3-r3-r1-manual-acceptance.test.mjs
+      - name: Selecciones interactivas
+        run: node --test --test-concurrency=1 tests/e2e/a3-r3-r1-acceptance.e2e.mjs
+      - name: Capturar candidato
+        env:
+          A3_R3_R1_VISUAL_OUT: ${{ github.workspace }}/outputs/a3-r3-r1-evidence
+          A3_R3_R1_VISUAL_PHASE: after
+        run: node --test --test-concurrency=1 tests/e2e/a3-r3-r1-visual.e2e.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 68cfccb5da54156a3cdf7dec5981c6450eacd7d5
+          path: baseline
+      - name: Capturar candidato A3-R3 validado
+        env:
+          A3_R3_R1_VISUAL_OUT: ${{ github.workspace }}/outputs/a3-r3-r1-evidence
+          A3_R3_R1_VISUAL_PHASE: before
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline/node_modules
+          cd baseline
+          node --test --test-concurrency=1 "$GITHUB_WORKSPACE/tests/e2e/a3-r3-r1-visual.e2e.mjs"
+      - name: Comparar indicadores
+        run: node scripts/a3-r3-r1-compare.mjs outputs/a3-r3-r1-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-r3-r1-visual-evidence
+          path: outputs/a3-r3-r1-evidence
+          if-no-files-found: error
+          retention-days: 30

@@ -902,12 +902,15 @@ function ReasoningHierarchyView({fragment,onSelectContribution,selectedSemanticI
     const supporting = classified.filter(part => part.controlPresentation!.level !== "primary");
     const renderPart = (part: ReasoningNameFragment) => <ReasoningNameFragmentView
       key={reasoningFragmentId(stepNumber ?? "", part)} fragment={{...part,additionalFragments:undefined,
-        displayText:`${part.controlPresentation!.positionLabel} · ${part.controlPresentation!.scopeLabel}`}}
+        displayText:part.controlPresentation!.category==="complete-substituent"?part.controlPresentation!.positionLabel:
+          `${part.controlPresentation!.positionLabel} · ${part.controlPresentation!.scopeLabel}`}}
       onSelectContribution={onSelectContribution} selectedSemanticId={selectedSemanticId} stepNumber={stepNumber}
       visualTargets={visualTargets} selectedFragmentId={selectedFragmentId} onActivateTarget={onActivateTarget}
       language={language} activeName={activeName} showLabel={false} organize={false} />;
     const multiplicity=classified.some(part=>part.controlPresentation!.category==="multiplicity");
-    return <div data-control-hierarchy={multiplicity?"multiplicity":"numbering"}>
+    const substituents=classified.some(part=>part.controlPresentation!.category==="complete-substituent");
+    const fused=classified.some(part=>part.controlPresentation!.scopeId==="fused-system");
+    return <div data-control-hierarchy={multiplicity?"multiplicity":substituents?"substituents":fused?"fused":"numbering"}>
       {other.map(part=><ReasoningNameFragmentView key={reasoningFragmentId(stepNumber ?? "", part)}
         fragment={{...part,additionalFragments:undefined}} onSelectContribution={onSelectContribution}
         selectedSemanticId={selectedSemanticId} stepNumber={stepNumber} visualTargets={visualTargets}
@@ -922,7 +925,9 @@ function ReasoningHierarchyView({fragment,onSelectContribution,selectedSemanticI
       })}
       {supporting.length>0 && <details data-numbering-support open={supportOpen}
         onToggle={event=>setSupportOpen(event.currentTarget.open)}>
-        <summary>{multiplicity ? language === "en" ? "Show individual groups" : "Ver grupos individuales"
+        <summary>{substituents ? language==="en"?"Show internal components":"Ver componentes internos"
+          : fused ? language==="en"?"Show ring and fusion details":"Ver detalles de anillos y fusión"
+          : multiplicity ? language === "en" ? "Show individual groups" : "Ver grupos individuales"
           : language === "en" ? "Show reference and structural numbering" : "Ver posiciones de referencia y numeración completa"}</summary>
         {scopes.map(scope => {
           const scoped=supporting.filter(part=>part.controlPresentation!.scopeId===scope);

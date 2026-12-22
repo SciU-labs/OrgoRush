@@ -15,7 +15,8 @@ export type ReasoningNameEvidence = {
   numberingScope?: string;
   /** Presentation is derived from mapped evidence, never from the visible label. */
   controlPresentation?: {
-    category: "written-locant" | "numbering-reference" | "structural-numbering" | "multiplicity" | "equivalent-occurrence";
+    category: "written-locant" | "numbering-reference" | "structural-numbering" | "multiplicity" | "equivalent-occurrence"
+      | "complete-substituent" | "internal-component";
     level: "primary" | "secondary" | "complementary";
     scopeId: string;
     scopeLabel: string;

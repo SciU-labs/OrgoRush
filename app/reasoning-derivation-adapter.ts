@@ -15,6 +15,7 @@ import { presentValidatedSystematicName, reconcileSystematicName, validatedNameT
 import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
 import { translatedInventoryFragments } from "./reasoning-name-links.ts";
 import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
+import { refineAcceptancePresentation } from "./manual-acceptance-presentation.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
@@ -621,6 +622,9 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     plan[0].detailDecisionIds.push(initialDecision.id);
   }
   const steps = renderCommonPedagogy({...input,decisions,plan});
+  refineAcceptancePresentation({steps,derivation:input.derivation,graph:input.graph,language:input.language,
+      names:input.language==="es"?new Map([...input.derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
+        ...verifiedSpanishComponentNames(input.graph,input.derivation,name)]):new Map()});
   const coverage = auditPedagogicalCoverage({ name, chemicalStatus: "FULL", decisions, plan,
     profile: input.decisions.some(d => d.kind === "retained-identity") ? "common-steroid-name"
       : input.derivation.evidence?.steroidPedagogy ? "conventional-steroid" : input.derivation.parentSystem ?? input.derivation.evidence?.construction,
@@ -1779,6 +1783,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   const amideFragments = buildNSubstitutedAmideFragments(steps, derivation, graph, language);
   const acidFragments = buildSubstitutedArylAcidFragments(steps, derivation, graph, language);
   const resultSteps = amideFragments ?? acidFragments ?? steps;
+  const refinePresentation=()=>refineAcceptancePresentation({steps:resultSteps,derivation,graph,language,
+    names:language==="es"?new Map([...derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
+      ...verifiedSpanishComponentNames(graph,derivation,presentValidatedSystematicName(derivation,"es").name)]):new Map()});
   const mappedParent = parent && mappedParentLocants({parent,graph,name:derivation.name,profile:input.profile});
   if (mappedParent) {
     const owner = resultSteps.find(step => step.componentIds.includes(parent!.id)
@@ -1865,6 +1872,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
         const counts=repeatedAlkylMultiplicityDecisions(semanticDerivation,inventory,resultSteps,language,graph,input.profile);
         attachCitation(counts);
+        refinePresentation();
         return {name:derivation.name,steps:resultSteps};
       }
       const inventory=buildPedagogicalNameInventory(semanticDerivation,graph,input.activeName ?? derivation.name);
@@ -1918,8 +1926,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
       const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);
       if (assembly) {
-        if (sourceInventory.name !== inventory.name) {
-          assembly.componentBindings=[];
+        if (language==="es") {
+          // Preserve bindings when the active inventory supplied them. A fallback
+          // inventory has different offsets and cannot justify active-name spans.
+          if(sourceInventory.name!==inventory.name)assembly.componentBindings=[];
           const names=language==="es"?verifiedSpanishComponentNames(graph,derivation,input.activeName):new Map<string,string>();
           const parent=derivation.components.find(component=>component.id==="parent");
           const branches=derivation.components.filter(component=>component.role==="substituent" && component.parentId==="parent").sort((a,b)=>a.start-b.start);
@@ -1938,7 +1948,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       const completeAssembly=completeNameAssemblyDecision(semanticDerivation,inventory,graph,decisions,resultSteps);
       if(completeAssembly){
         const step=ensureConstructionStep();
-        step.advancedExplanation=[step.advancedExplanation,completeAssembly.explanation[language]].filter(Boolean).join(" ");
+        if(!assembly)step.advancedExplanation=[step.advancedExplanation,completeAssembly.explanation[language]].filter(Boolean).join(" ");
         (step.decisionIds??=[]).push(completeAssembly.id);
         decisions.push(completeAssembly);
       }
@@ -1950,10 +1960,12 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         inventory,profile: derivation.evidence?.construction ?? "substitutive", decisions, plan,
         steps: resultSteps.map(step => ({title:step.title,explanation:step.explanation,
           componentIds:step.componentIds,decisionIds:step.decisionIds??[]})),componentIds: derivation.components.map(c => c.id)});
+      refinePresentation();
       return { name: derivation.name, steps: resultSteps, coverage, orderingDecisions: decisions };
     }
   }
   attachCitation();
+  refinePresentation();
   return { name: derivation.name, steps: resultSteps };
 }
 

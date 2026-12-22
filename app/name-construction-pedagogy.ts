@@ -43,7 +43,7 @@ export function parentStemDecision(inventory: PedagogicalNameInventory, parentDe
     result:stem.text,nameFragments:[],componentBindings:[nameComponentBinding(stem)],dependsOn:[parentDecisionId],verification:"verified",
     explanation:form.mode === "suffix-elision" ? {
       en:`The retained parent is ${form.en}. In this suffix construction its parent ending gives way to -${suffix}, leaving the written stem ${stem.text}-. The functional locant goes between that stem and -${suffix}.`,
-      es:`El padre retenido es ${form.es}. En esta construcción con sufijo, la terminación del padre da paso a -${suffix} y queda el tema escrito ${stem.text}-. El localizador funcional se coloca entre ese tema y -${suffix}.`,
+      es:`El padre retenido es ${form.es}. En esta construcción, la terminación del padre da paso a -${suffix} y se escribe ${stem.text}-. El localizador funcional se coloca antes de -${suffix}.`,
     } : {
       en:`The saturated parent ${form.en} supplies the stem ${stem.text}-. The verified ene unit replaces the saturated -ane ending. The characteristic suffix then follows its own locants.`,
       es:`El padre saturado ${form.es} aporta el tema ${stem.text}-. La unidad eno verificada sustituye la terminación saturada -ano. A continuación se sitúa el sufijo característico con sus propios localizadores.`,
