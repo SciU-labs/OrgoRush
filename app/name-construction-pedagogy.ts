@@ -99,15 +99,21 @@ export function completeNameAssemblyDecision(derivation: ValidatedNameDerivation
   if (presentation) return {...verified,...presentation};
   if (!suffix) return null;
   const branches=derivation.components.filter(c=>c.role==="substituent" && c.parentId==="parent").sort((a,b)=>a.start-b.start);
-  const order=[...branches.map(c=>c.text),parent.text].join(" → ");
   const nested=branches.flatMap(branch=>derivation.components.filter(c=>c.parentId===branch.id && typeof c.locant==="number")
     .map(child=>({branch,child})));
-  const nestedEn=nested.map(({branch,child})=>`Within “${branch.text}”, locant ${child.locant} places “${child.text}” in that branch’s own scope.`).join(" ");
-  const nestedEs=nested.map(({branch,child})=>`Dentro de «${branch.text}», el localizador ${child.locant} coloca «${child.text}» en el ámbito de ese sustituyente.`).join(" ");
+  const has=(aspect:string)=>inventory.components.some(c=>c.aspect===aspect);
   const delimiters=inventory.syntax.some(token=>/[()[\]{}]/.test(token.text));
-  const delimiterEn=delimiters?"The written brackets and parentheses preserve the recorded nested boundaries. ":"";
-  const delimiterEs=delimiters?"Los corchetes y paréntesis escritos conservan los límites anidados registrados. ":"";
+  const stereo=Boolean(derivation.stereochemicalDescriptors?.length
+    || /^(?:ácido |acid )?\((?:\d*[RSEZαβ])(?:,\d*[RSEZαβ])*\)-/.test(inventory.name));
+  const enParts=["the parent stem",...(has("locants")?["locants in their respective scopes"]:[]),
+    ...(branches.length?["substituents in citation order"]:[]),...(has("multiplicity")?["multipliers for repeated groups"]:[]),
+    ...(stereo?["stereochemical descriptors"]:[]),...(suffix?["the characteristic suffix"]:[]),
+    ...(delimiters?["grouping marks around nested units"]:[])];
+  const esParts=["el tema de la estructura principal",...(has("locants")?["los localizadores de cada ámbito"]:[]),
+    ...(branches.length?["los sustituyentes en orden de cita"]:[]),...(has("multiplicity")?["los multiplicadores de grupos repetidos"]:[]),
+    ...(stereo?["los descriptores estereoquímicos"]:[]),...(suffix?["el sufijo característico"]:[]),
+    ...(delimiters?["los signos de agrupación de las unidades anidadas"]:[])];
   return {...verified,id:"name.complete-assembly",family:"verified-name-composition",
-    explanation:{en:`The parent-level parts occupy the validated written order ${order}; the functional ending ${suffix.text} stays with the suffix-bearing parent ${parent.text}. ${nestedEn} ${delimiterEn}Together, these already explained intervals form the exact active name “${inventory.name}”.`,
-      es:`Las partes del nivel del padre ocupan el orden escrito validado ${order}; la terminación funcional ${suffix.text} permanece con el padre que lleva el sufijo, ${parent.text}. ${nestedEs} ${delimiterEs}En conjunto, estos intervalos ya explicados forman exactamente el nombre activo «${inventory.name}».`}};
+    explanation:{en:`Combine ${new Intl.ListFormat("en").format(enParts)}. Together they form “${inventory.name}”.`,
+      es:`Se combinan ${new Intl.ListFormat("es").format(esParts)}. El nombre resultante es «${inventory.name}».`}};
 }

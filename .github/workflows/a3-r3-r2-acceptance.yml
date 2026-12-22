@@ -1,0 +1,58 @@
+name: A3-R3-R2 semantic acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Focused regressions
+        run: node --test --test-concurrency=1 tests/a3-r3-r2-semantic-deduplication.test.mjs tests/a3-r3-r1-manual-acceptance.test.mjs
+      - name: Interactive navigation
+        run: |
+          node --test --test-concurrency=1 tests/e2e/a3-r1-name-navigation.e2e.mjs
+          node --test --test-concurrency=1 tests/e2e/a3-r2-pedagogical-quality.e2e.mjs
+          node --test --test-concurrency=1 tests/e2e/a3-r3-control-hierarchy.e2e.mjs
+          node --test --test-concurrency=1 tests/e2e/a3-r3-r1-acceptance.e2e.mjs
+          node --test --test-concurrency=1 tests/e2e/a3-r3-r2-navigation.e2e.mjs
+      - name: Candidate screenshots and metrics
+        env:
+          A3_R3_R2_VISUAL_OUT: ${{ github.workspace }}/outputs/a3-r3-r2-evidence
+          A3_R3_R2_VISUAL_PHASE: after
+        run: node --test --test-concurrency=1 tests/e2e/a3-r3-r2-visual.e2e.mjs
+      - name: Candidate semantic metrics
+        run: node scripts/a3-r3-r2-model-metrics.mjs . after outputs/a3-r3-r2-evidence
+      - uses: actions/checkout@v4
+        with:
+          ref: 768a40fd85f36e4d1b945b13aa66a84f89b22a64
+          path: baseline
+      - name: Baseline screenshots and metrics
+        env:
+          A3_R3_R2_VISUAL_OUT: ${{ github.workspace }}/outputs/a3-r3-r2-evidence
+          A3_R3_R2_VISUAL_PHASE: before
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline/node_modules
+          cd baseline
+          node --test --test-concurrency=1 "$GITHUB_WORKSPACE/tests/e2e/a3-r3-r2-visual.e2e.mjs"
+      - name: Baseline semantic metrics
+        run: node scripts/a3-r3-r2-model-metrics.mjs baseline before outputs/a3-r3-r2-evidence
+      - name: Compare metrics
+        run: node scripts/a3-r3-r2-compare.mjs outputs/a3-r3-r2-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-r3-r2-visual-evidence
+          path: outputs/a3-r3-r2-evidence
+          if-no-files-found: warn
+          retention-days: 30

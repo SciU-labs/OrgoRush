@@ -234,7 +234,8 @@ test("whole-name assembly is explained only after all exact components are indep
     assert.ok(result.coverage.componentCoverage.every(component=>component.status==="explained"));
     const assembly=result.steps.find(step=>step.decisionIds?.includes("name.complete-assembly"));
     assert.ok(assembly);
-    assert.match(assembly.advancedExplanation,/exact active name/);
+    assert.ok(assembly.advancedExplanation.includes(name));
+    assert.match(assembly.advancedExplanation,/parent stem.*locants.*suffix/);
     const inventory=buildPedagogicalNameInventory(derivation,graph);
     assert.equal(completeNameAssemblyDecision(derivation,inventory,graph,[],[]),null);
   }
