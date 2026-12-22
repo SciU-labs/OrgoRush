@@ -123,6 +123,8 @@ for (const f of cases) test(`${f.id} exact nested controls, bilingual rationale 
         for (const region of f.regions) {
           const control = panel.locator(`[data-name-fragment="${region.id}"]`);
           assert.equal(await control.count(),1,`${region.id} unique control`);
+          const support=control.locator('xpath=ancestor::details[@data-numbering-support]');
+          if(await support.count()&&!await support.evaluate(el=>el.open))await support.locator("summary").press("Enter");
           await page.locator(".reasoning-visual-overlay").waitFor({state:"hidden"});
           const expected = {atoms:sorted(region.atoms.map(id=>map.get(id))),bonds:region.bonds.map(([a,b])=>edgeKey([map.get(a),map.get(b)])).sort()};
           await control.scrollIntoViewIfNeeded();

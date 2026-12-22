@@ -120,7 +120,8 @@ export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; pro
 /** Render a complementary rationale only for a verified initial decision. */
 export function initialDecisionRationale(decision: PedagogicalDecision, language: "en" | "es", existing?: string): string {
   const detail = decision.why?.[language] ?? decision.explanation[language];
-  const reference = `IUPAC ${decision.rule}.`;
+  const displayRule=language==="es"?decision.rule.split("; ").map(part=>part.startsWith("Table ")?"Tabla "+part.slice(6):part).join("; "):decision.rule;
+  const reference = `IUPAC ${displayRule}.`;
   if (existing?.includes(decision.rule)) return existing.trim();
   return existing?.trim() ? `${existing.trim()} ${reference}` : `${reference} ${detail}`;
 }

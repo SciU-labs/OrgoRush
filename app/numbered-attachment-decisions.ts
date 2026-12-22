@@ -108,7 +108,7 @@ export function nestedAromaticAttachmentDecisions(graph: GeneratedMolecule, deri
       result: path, nameFragments: [groupText, owner.text], dependsOn: [], verification: "verified",
       explanation: {
         en: `${bridge ? `The aromatic ring is attached to ${outer} of the parent through a ${graph.atoms.find(a=>a.id===link)?.element ?? "C"} atom; the ring atom joined to it is position 1.` : `The aromatic ring is attached to ${outer} of the parent; the ring atom at that attachment is position 1.`} Locant ${child.locant} in “${owner.text}” places “${groupText}” on that ring.${enclosure ? ` The ${enclosure[0]} enclose the substituent attached at ${outer}.` : ""}`,
-        es: `${connectionEs} El localizador ${child.locant}${esOwner ? ` en «${esOwner}»` : ""} sitúa ${esChild ? `«${esChild}»` : "el sustituyente interior"} en ese anillo.${enclosure ? ` Los ${enclosure[1]} delimitan el sustituyente unido a ${outer}.` : ""}`,
+        es: `${connectionEs} El localizador ${child.locant} sitúa ${esChild ? `«${esChild}»` : "el sustituyente interior"} en C${child.locant} del anillo${esOwner ? ` de «${esOwner}»` : ""}.${enclosure ? ` Los ${enclosure[1]} delimitan el sustituyente unido a ${outer}.` : ""}`,
       },
     }});
   }

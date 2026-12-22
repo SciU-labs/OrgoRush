@@ -1,5 +1,7 @@
 # A3-R3: jerarquía de controles pedagógicos
 
+La revisión manual posterior se recoge en [A3-R3-R1](a3-r3-r1-manual-acceptance.md). Añade ámbitos para heteroátomos y anillos, agrupación de componentes internos y detalles de sistemas fusionados.
+
 Base: `8150b0666fca01dca779095c77e8bee0054a6b52`. Este documento describe el incremento implementado y sus límites; la aceptación pedagógica definitiva corresponde al propietario tras revisión manual.
 
 ## Diagnóstico
