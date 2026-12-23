@@ -16,6 +16,7 @@ import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranc
 import { translatedInventoryFragments } from "./reasoning-name-links.ts";
 import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
 import { refineAcceptancePresentation } from "./manual-acceptance-presentation.ts";
+import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyExplanation } from "./hydroxy-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
@@ -309,10 +310,12 @@ function componentFragment(component: NameComponent, language: AppLanguage, deri
   const positions=component.numbering.flatMap(([id,locant])=>parentAtoms.has(id)&&typeof locant==="number"?[locant]:[]);
   const attachments=component.bondIds.filter(([a,b])=>parentAtoms.has(a)!==parentAtoms.has(b)).length;
   const repeated=component.role==="prefix" && positions.length>1 && attachments===positions.length;
-  const explanation=repeated
+  const parent=derivation.components.find(item=>item.id==="parent");
+  const attachment=parent?substituentAttachmentExplanation(component,parent,derivation.components,graph,language):undefined;
+  const explanation=attachment??(repeated
     ? language==="en" ? `The selected prefix represents ${positions.length} separate groups at parent positions ${positions.join(", ")}.`
       : `El prefijo seleccionado representa ${positions.length} grupos separados en las posiciones ${positions.join(", ")} de la estructura principal.`
-    : localizedComponentExplanation(component, language);
+    : localizedComponentExplanation(component, language));
   const atom=component.atomIds.length===1?graph.atoms.find(item=>item.id===component.atomIds[0]):undefined;
   const chemicalLabel=component.role==="prefix" && atom?.element==="C" && /^(?:meth|met)$/i.test(text)
     ? language==="en"?"Select the methyl carbon":"Seleccionar el carbono del metilo"
@@ -1262,12 +1265,31 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         &&!parentAtomSet.has(id))):[];
     const countWord=language==="en"?(ringHydroxyls.length===1?"One":ringHydroxyls.length===2?"Two":String(ringHydroxyls.length))
       :(ringHydroxyls.length===1?"Un":ringHydroxyls.length===2?"Dos":String(ringHydroxyls.length));
+    const suffixHydroxyls=derivation.principalGroup==="alcohol" ? suffix.atomIds.flatMap(id=>{
+      const group=hydroxylPresentation([id],graph,derivation.components,language);
+      return group?[group]:[];
+    }):[];
+    const prefixHydroxyls=derivation.principalGroup==="alcohol" ? [...new Set(derivation.components
+      .filter(c=>c.role==="prefix"&&c.atomIds.length===1).flatMap(c=>{
+        const group=hydroxylPresentation(c.atomIds,graph,derivation.components,language);
+        return group?[group.oxygen]:[];
+      }))].filter(id=>!suffix.atomIds.includes(id)):[];
+    const hydroxylExplanation=suffixHydroxyls.length && !(ringHydroxyls.length && sideHydroxy.length) ? (()=>{
+      const phenolic=suffixHydroxyls.filter(g=>g.aromatic).length, aliphatic=suffixHydroxyls.length-phenolic;
+      const types=language==="en"
+        ? [phenolic?`${phenolic} phenolic`:null,aliphatic?`${aliphatic} aliphatic`:null].filter(Boolean).join(" and ")
+        : [phenolic?`${phenolic} fenólico${phenolic===1?"":"s"}`:null,aliphatic?`${aliphatic} alifático${aliphatic===1?"":"s"}`:null].filter(Boolean).join(" y ");
+      return language==="en"
+        ? `P-41 places phenolic and alcoholic hydroxyls in the same class. The ${suffix.text} suffix expresses ${suffixHydroxyls.length} hydroxyl group(s) (${types}).${prefixHydroxyls.length?` Another ${prefixHydroxyls.length} hydroxyl group(s) are cited as hydroxy- prefixes.`:""}`
+        : `P-41 sitúa los hidroxilos fenólicos y alcohólicos en la misma clase. El sufijo ${suffix.text} expresa ${suffixHydroxyls.length} grupo(s) hidroxilo (${types}).${prefixHydroxyls.length?` Otros ${prefixHydroxyls.length} grupo(s) se citan mediante el prefijo hidroxi-.`:""}`;
+    })():undefined;
     const functionalExplanation=aminePrefix
       ? language==="en"?"Amide is the principal group. It takes priority over the amine, so amide uses the suffix and the amine is cited as amino-."
         : "La amida es la función principal y tiene prioridad sobre la amina: aporta el sufijo y la amina se cita como «amino-»."
+      : hydroxylExplanation ? hydroxylExplanation
       : ringHydroxyls.length>=1&&sideHydroxy.length
-        ?language==="en"?`Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. ${countWord} hydroxyl group${ringHydroxyls.length===1?"":"s"} bonded directly to the aromatic ring ${ringHydroxyls.length===1?"is":"are"} expressed by the ${derivation.components.find(c=>c.id==="suffix")?.text??"polyol"} suffix. Hydroxyl groups on the side chains are cited as hydroxy- prefixes.`
-          :`Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. ${countWord} grupo${ringHydroxyls.length===1?"":"s"} hidroxilo unido${ringHydroxyls.length===1?"":"s"} directamente al anillo aromático ${ringHydroxyls.length===1?"se expresa":"se expresan"} mediante el sufijo ${derivation.components.find(c=>c.id==="suffix")?.text??"poliol"}. Los hidroxilos de las cadenas laterales se citan como prefijos hidroxi-.`
+        ?language==="en"?`Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. ${countWord} hydroxyl group${ringHydroxyls.length===1?"":"s"} bonded directly to the aromatic ring ${ringHydroxyls.length===1?"is":"are"} expressed by the ${derivation.components.find(c=>c.id==="suffix")?.text??"polyol"} suffix (${ringHydroxyls.length}). ${sideHydroxy.length===1?"One additional hydroxyl group on a side chain is":`${sideHydroxy.length} additional hydroxyl groups on side chains are`} cited as hydroxy- prefixes.`
+          :`Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. ${countWord} grupo${ringHydroxyls.length===1?"":"s"} hidroxilo unido${ringHydroxyls.length===1?"":"s"} directamente al anillo aromático ${ringHydroxyls.length===1?"se expresa":"se expresan"} mediante el sufijo ${derivation.components.find(c=>c.id==="suffix")?.text??"poliol"} (${ringHydroxyls.length}). ${sideHydroxy.length===1?"El hidroxilo de la cadena lateral se cita como prefijo hidroxi-":`Los ${sideHydroxy.length} hidroxilos de las cadenas laterales se citan como prefijos hidroxi-`}.`
       : derivation.principalGroup === "ester"
         ? language === "en" ? "The ester name cites the alcohol-derived group before the acid-derived alkanoate."
           : "El nombre del éster cita el grupo procedente del alcohol antes del alcanoato derivado del ácido."
@@ -1369,6 +1391,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     ? derivation.evidence : undefined;
   const writtenPositions=[...new Set(parent?.writtenLocants?.map(item=>item.locant)??[])].sort((a,b)=>a-b);
   const multifunctional=derivation.evidence && ["polycarboxylic-acid","multifunctional-alcohol"].includes(derivation.evidence.construction) ? derivation.evidence : undefined;
+  const orientation=multifunctional?.numbering;
+  const decisiveOrientation=orientation && orientation.comparison<0
+    ? orientation.selected.findIndex((values,i)=>JSON.stringify(values)!==JSON.stringify(orientation.reflected[i])) : -1;
   const parentContainsRing=Boolean(parent&&(graph.rings??[]).some(candidate=>candidate.atomIds.length>=3
     &&candidate.atomIds.every(id=>parent.atomIds.includes(id))));
     const numberExplanation=derivation.evidence?.construction==="fused-naphthalene"
@@ -1377,6 +1402,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
       : derivation.evidence?.construction==="fused-tricyclic-arene"
         ? language==="en" ? `The retained ${derivation.components.find(component=>component.id==="parent")?.explanation.includes("linear")?"linear anthracene":"angular phenanthrene"} numbering covers peripheral positions 1–10 and fusion atoms ${derivation.components.find(component=>component.id==="parent")?.numbering.filter(([,locant])=>/[a-z]/i.test(String(locant))).sort(([,a],[,b])=>String(a).localeCompare(String(b),"en",{numeric:true})).map(([,locant])=>locant).join(", ")}.`
           : `La numeración tradicional del sistema ${derivation.components.find(component=>component.id==="parent")?.explanationEs?.includes("lineal")?"lineal de antraceno":"angular de fenantreno"} comprende las posiciones periféricas 1–10 y los átomos de fusión ${derivation.components.find(component=>component.id==="parent")?.numbering.filter(([,locant])=>/[a-z]/i.test(String(locant))).sort(([,a],[,b])=>String(a).localeCompare(String(b),"es",{numeric:true})).map(([,locant])=>locant).join(", ")}.`
+      : multifunctional && orientation && decisiveOrientation>=0
+        ? (language==="en"
+          ? `The compared orientations give suffix locants ${orientation.selected[0].join(",")} and ${orientation.reflected[0].join(",")}. The first difference is in ${decisiveOrientation===1?"the set of prefix locants":"citation order"}: ${orientation.selected[decisiveOrientation].join(",")} precedes ${orientation.reflected[decisiveOrientation].join(",")}.`
+          : `Las orientaciones comparadas dan los localizadores de sufijo ${orientation.selected[0].join(",")} y ${orientation.reflected[0].join(",")}. La primera diferencia aparece en ${decisiveOrientation===1?"el conjunto de localizadores de prefijos":"el orden de cita"}: ${orientation.selected[decisiveOrientation].join(",")} precede a ${orientation.reflected[decisiveOrientation].join(",")}.`)
       : multifunctional ? (language==="en" ? "Compare suffix locants first, then all prefix locants, then positions in citation order." : "Se comparan primero los localizadores del sufijo, después los de todos los prefijos y finalmente los de cada prefijo en orden de cita.") + (multifunctional.numbering.comparison===0 ? (language==="en" ? " The drawing shows one of the tied numberings." : " El dibujo muestra una de las numeraciones empatadas.") : "") : derivation.evidence?.construction==="polysubstituted-benzene-prefixes"
     ? language==="en" ? `Benzene has no suffix-bearing group. Compare the admissible starting positions and directions by the complete set of substituent locants, then by prefix locants in citation order. The written locants are ${writtenPositions.join(", ")}.`
       : `El benceno no tiene un grupo expresado mediante sufijo. Se comparan los puntos de inicio y sentidos admisibles por el conjunto completo de localizadores y luego por los de cada prefijo en orden de cita. Los localizadores escritos son ${writtenPositions.join(", ")}.`
@@ -1547,7 +1576,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         || scopeOrder.get(left.root)!-scopeOrder.get(right.root)! || right.depth-left.depth;
     }) : sourceComponents;
     const descriptions=summaryComponents.map(component=>{
-      const specific = localizedComponentExplanation(displayById.get(component.id) ?? component, language);
+      const specific = (parent?substituentAttachmentExplanation(component,parent,derivation.components,graph,language):undefined)
+        ?? localizedComponentExplanation(displayById.get(component.id) ?? component, language);
       if (specific) return specific;
       const label=`«${componentLabel(component, language, derivation)}»`;
       const parentAtoms=new Set(parent?.atomIds??[]);
@@ -1744,8 +1774,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         ? " The alcohol-derived group is cited before the acid-derived parent."
         : "" : "";
   if (parent && literalActiveName) addStage({title:language==="en"?"Constructing the name":"Construcción del nombre",
-    explanation:language==="en" ? `Combine the locants and prefixes with the parent${suffix?" and its characteristic suffix":"; no principal suffix is used"} to obtain ${derivation.name}.`
-      +esterOrder : `Se combinan los localizadores y prefijos con la estructura principal${suffix?" y su sufijo característico":"; no se utiliza sufijo principal"} para obtener ${derivation.name}.`+esterOrder,
+    explanation:nestedAssemblyExplanation(derivation.name,parent,derivation.components,graph,language) ?? (language==="en" ? `Combine the locants and prefixes with the parent${suffix?" and its characteristic suffix":"; no principal suffix is used"} to obtain ${derivation.name}.`
+      +esterOrder : `Se combinan los localizadores y prefijos con la estructura principal${suffix?" y su sufijo característico":"; no se utiliza sufijo principal"} para obtener ${derivation.name}.`+esterOrder),
     components:[]});
   const steps = stages.map((stage, index) => makeStep({ ...stage,
     components:stage.components.map(component=>displayById.get(component.id)??component),
@@ -1784,7 +1814,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   if (hierarchical && input.structuralEvidence) {
     const composition=steps.find(step=>step.title===(language==="en"?"Composition of substituents":"Composición de sustituyentes"))
       ?? steps.find(step=>step.title===(language==="en"?"Substituents and locants":"Sustituyentes y localizadores"));
-    if(composition) retainStructuralControls(composition,steps,input.structuralEvidence,language,graph);
+    if(composition) retainStructuralControls(composition,steps,input.structuralEvidence,language,graph,derivation);
   }
   const finalStep=steps.find(step=>step.title===(language==="en"?"Constructing the name":"Construcción del nombre"));
   if(finalStep){const target=unionTarget(finalStep.number,Object.values(safeValidatedTargets(graph,derivation)));
@@ -2325,7 +2355,7 @@ export function addTetrahedralStereoEvidence(input: {
 /** Retain additional chemical views available before reconciliation. Never
  * attach a name locant or an individual identity to a swappable occurrence. */
 function retainStructuralControls(step:PriorityReasoningStep, allSteps:PriorityReasoningStep[], evidence:StructuralDerivation,
-  language:AppLanguage, graph:GeneratedMolecule) {
+  language:AppLanguage, graph:GeneratedMolecule, derivation:ValidatedNameDerivation) {
   const signature=(atoms:readonly number[],bonds:readonly (readonly [number,number])[])=>JSON.stringify([
     [...atoms].sort((a,b)=>a-b),bonds.map(([a,b])=>[Math.min(a,b),Math.max(a,b)].join(":")).sort()]);
   const seen=new Set(allSteps.flatMap(s=>Object.values(s.fragmentTargets).map(t=>signature(t.atomIds,t.bondIds))));
@@ -2353,7 +2383,10 @@ function retainStructuralControls(step:PriorityReasoningStep, allSteps:PriorityR
       const hasAuthoredParentExplanation=step.title===(language==="en"?"Parent structure":"Estructura principal")
         &&(step.explanation.startsWith("The aromatic ring is the parent because")
           ||step.explanation.startsWith("El anillo aromático es la estructura principal porque"));
+      const source=evidence.components.find(component=>component.id===fragment.semanticId);
+      const hydroxyl=source?.kind==="hydroxyl"?hydroxylPresentation(original.atomIds,graph,derivation.components,language):undefined;
       const part={...fragment,additionalFragments:undefined,
+        ...(hydroxyl?{text:hydroxyl.label,label:language==="en"?`Select ${hydroxyl.label}`:`Seleccionar ${hydroxyl.label}`}:{}),
         ...(hasAuthoredParentExplanation?{explanation:undefined}:{})};
       const id=reasoningFragmentId(step.number,part);
       step.fragmentTargets[id]={...original,fragmentId:id,stepNumber:step.number,locants:[]};

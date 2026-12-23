@@ -1,4 +1,5 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
+import { substituentAttachmentExplanation } from "./hydroxy-pedagogy.ts";
 import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory, NameComponentBinding } from "./pedagogical-name-inventory.ts";
@@ -242,6 +243,10 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
     const rule=retained?"P-63.2.2.2":type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es")=>{
       const text=displayedComponentName(component.text,lang);
+      const attachmentEvidence=owner.id==="parent" ? substituentAttachmentExplanation(component,owner,derivation.components,graph,lang) : undefined;
+      if(attachmentEvidence && childDecisions.length) return lang==="en"
+        ? `${attachmentEvidence} Its named parts include ${locatedChildren(lang).join(", ")}.`
+        : `${attachmentEvidence} Sus componentes nombrados incluyen ${locatedChildren(lang).join(", ")}.`;
       const label=describeAtoms(component,graph,lang);
       const attachment=externalLocant==="N"?(lang==="en"?"at the parent nitrogen":"en el nitrógeno parental")
         :typeof externalLocant==="number"?(lang==="en"?`at ${owner.id==="parent"?"parent":"internal"} C${externalLocant}`:

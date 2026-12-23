@@ -1,0 +1,42 @@
+name: A3-HF1 mixed hydroxy acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:pages && npm run validate:pages
+      - run: node scripts/validation-014-audit.mjs --verify
+      - run: node scripts/a3-hf1-reference-matrix.mjs --report
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Regresiones de navegación y estereoquímica
+        run: |
+          for file in stereochemistry-reasoning aminoalcohol-nested-stereo a3-r1-name-navigation a3-r2-pedagogical-quality a3-r3-control-hierarchy a3-r3-r1-acceptance a3-r3-r2-navigation; do
+            node --test --test-concurrency=1 "tests/e2e/$file.e2e.mjs"
+          done
+      - name: Navegación y capturas del candidato
+        env:
+          A3_HF1_EVIDENCE: outputs/a3-hf1-evidence
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf1-navigation.e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-hf1-evidence
+          path: |
+            outputs/a3-hf1-evidence
+            docs/evidence/a3-hf1/matrix.json
+          if-no-files-found: warn
+          retention-days: 30

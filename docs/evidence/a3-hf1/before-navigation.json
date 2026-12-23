@@ -1,0 +1,56 @@
+{
+  "entries": [
+    {
+      "text": "4",
+      "id": "locant:parent:6:4",
+      "href": "#iupac-reasoning-step-03"
+    },
+    {
+      "text": "-[(1R)-",
+      "id": "group-0",
+      "href": "#iupac-reasoning-step-04"
+    },
+    {
+      "text": "1",
+      "id": "locant:group-0-core:7:1",
+      "href": "#iupac-reasoning-step-04"
+    },
+    {
+      "text": "-hidroxi-",
+      "id": "group-0",
+      "href": "#iupac-reasoning-step-04"
+    },
+    {
+      "text": "2",
+      "id": "locant:group-0-core:9:2",
+      "href": "#iupac-reasoning-step-04"
+    },
+    {
+      "text": "-(propilamino)etil]",
+      "id": "group-0",
+      "href": "#iupac-reasoning-step-04"
+    },
+    {
+      "text": "benceno-",
+      "id": "parent",
+      "href": "#iupac-reasoning-step-02"
+    },
+    {
+      "text": "1",
+      "id": "locant:parent:2:1",
+      "href": "#iupac-reasoning-step-03"
+    },
+    {
+      "text": "2",
+      "id": "locant:parent:3:2",
+      "href": "#iupac-reasoning-step-03"
+    },
+    {
+      "text": "diol",
+      "id": "suffix",
+      "href": "#iupac-reasoning-step-01"
+    }
+  ],
+  "stereoStep": "05",
+  "center": 7
+}

@@ -65,10 +65,15 @@ export function buildReasoningNameLinkParts(
   // Explicit graph semantics take precedence over an overlapping generic prefix
   // span. Otherwise keep the existing longest-literal and step-number ordering.
   const attachments = candidates.filter(item=>item.semanticId?.startsWith("substituent:multiple-attachment:"));
+  // A graph-backed descriptor owns its written interval even when it sits
+  // inside the span of a complete substituent. Keep its stage and target.
+  const descriptor = (item: typeof candidates[number]) => item.kind === "stereo"
+    && Boolean(item.semanticId?.startsWith("stereo-descriptor:") || item.semanticId?.startsWith("stereo:"));
   const insideAttachment = (item: typeof candidates[number]) =>
     /^(?:numbering:multiple-attachment:\d+:internal:|stereo:rs:)/.test(item.semanticId ?? "")
     && attachments.some(attachment=>item.start>=attachment.start && item.end<=attachment.end);
-  candidates.sort((a, b) => Number(insideAttachment(b)) - Number(insideAttachment(a))
+  candidates.sort((a, b) => Number(descriptor(b)) - Number(descriptor(a))
+    || Number(insideAttachment(b)) - Number(insideAttachment(a))
     || (options?.prioritizeSpecific ? Number(b.kind === "numbering" || b.kind === "function") - Number(a.kind === "numbering" || a.kind === "function") : 0)
     || Number(Boolean(b.contributions?.length || b.atomIds?.length)) - Number(Boolean(a.contributions?.length || a.atomIds?.length))
     || Number(Boolean(b.semanticId || b.bondIds?.length)) - Number(Boolean(a.semanticId || a.bondIds?.length))
