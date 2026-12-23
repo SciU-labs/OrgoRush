@@ -8330,6 +8330,13 @@ export function externalCandidateNeedsNeutralLocalName(molecule: Molecule, analy
     ...analysis.substituents.flatMap((substituent) => substituent.atomIds),
     ...analysis.functionalGroups.flatMap((group) => group.atomIds),
   ]);
+  // Mixed ring/side-chain hydroxyl names can otherwise omit the carbon
+  // skeleton of the side chain. Require complete carbon coverage before
+  // presenting this local name; a reconciled external name remains available.
+  const hydroxylCarbons=analysis.functionalGroups.filter(group=>group.kind==="alcohol").map(group=>group.carbonId);
+  const aromaticCarbons=new Set((molecule.rings??[]).filter(ring=>ring.kind==="aromatic").flatMap(ring=>ring.atomIds));
+  if(hydroxylCarbons.some(id=>aromaticCarbons.has(id)) && hydroxylCarbons.some(id=>!aromaticCarbons.has(id))
+    && molecule.atoms.some(atom=>atom.element==="C"&&!representedAtomIds.has(atom.id)))return true;
   return molecule.atoms.some((atom) => atom.element && atom.element !== "C" && !representedAtomIds.has(atom.id));
 }
 
