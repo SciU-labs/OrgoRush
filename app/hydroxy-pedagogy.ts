@@ -39,13 +39,15 @@ export function substituentAttachmentExplanation(root: NameComponent, parent: Na
   const outer=parent.numbering.find(([id])=>id===anchor)?.[1];
   const core=components.find(c=>c.parentId===root.id&&c.atomIds.includes(attached)
     &&c.atomIds.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
-  if(!components.some(c=>c.parentId===root.id))return;
+  // This explanation supplements the mixed-hydroxyl carbon-chain grammar.
+  // Other attachment grammars retain their own nitrogen/oxygen explanations.
+  if(element!=="C"||!core||!hydroxylPresentation(root.atomIds,graph,components,language))return;
   const inner=core?.numbering.find(([id])=>id===attached)?.[1];
   if(outer===undefined||!element)return;
   const en=language==="en";
-  const atom=element==="C"&&inner!==undefined?`C${inner}`:element;
-  return en?`The substituent attaches at parent C${outer} through its ${atom} atom.`
-    :`El sustituyente se une en C${outer} de la estructura principal mediante su átomo ${atom}.`;
+  if(inner===undefined)return;
+  return en?`The substituent connects parent C${outer} to its C${inner}.`
+    :`El enlace de unión conecta C${outer} de la estructura principal con C${inner} del sustituyente.`;
 }
 
 /** Explain nested descriptor scopes only when all relevant intervals have graph mappings. */
