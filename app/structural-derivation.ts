@@ -677,6 +677,10 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
     // Classify only neutral, non-amide nitrogens whose single-bond carbon
     // count and implicit hydrogens give a valid primary/secondary/tertiary amine.
     for (const nitrogen of graph.atoms.filter(a => a.element === "N" && neutral(a.id))) {
+      // A pyrrolic or other aromatic ring nitrogen can have three single
+      // bonds in a Kekulé representation. Its valence alone does not make
+      // it a tertiary amine.
+      if (molecule.isAromaticAtom(atomIdToIndex.get(nitrogen.id)!)) continue;
       const ns = neighbors(nitrogen.id), carbonNeighbors = ns.filter(next => next.order === 1 && (atom(next.id).element ?? "C") === "C");
       if (ns.length !== carbonNeighbors.length || ![1,2,3].includes(carbonNeighbors.length)
         || hydrogen(nitrogen.id) !== 3 - carbonNeighbors.length) continue;

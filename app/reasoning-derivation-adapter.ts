@@ -17,6 +17,7 @@ import { translatedInventoryFragments } from "./reasoning-name-links.ts";
 import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
 import { refineAcceptancePresentation } from "./manual-acceptance-presentation.ts";
 import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyExplanation } from "./hydroxy-pedagogy.ts";
+import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
@@ -2699,6 +2700,15 @@ function studentStructuralLabel(component: StructuralComponent, language: AppLan
 function studentStructuralExplanation(component: StructuralComponent, language: AppLanguage, derivation: StructuralDerivation,
   graph?: GeneratedMolecule) {
   const en = language === "en";
+  if(graph){
+    const kinds:Partial<Record<StructuralComponent["kind"],string[]>>={
+      carboxylicAcid:["carboxyl"],ester:["ester"],amide:["amide"],carbonyl:["carbonyl"],
+      hydroxyl:["hydroxyl","phenolic-hydroxyl"],"ether linkage":["ether"],"amine fragment":["amine"]
+    };
+    const role=heteroatomEvidence(graph).find(r=>kinds[component.kind]?.includes(r.role)
+      &&r.atomIds.every(id=>component.atomIds.includes(id)));
+    if(role)return heteroatomRoleExplanation(role,language);
+  }
   const child = component.parentComponentId
     ? derivation.components.find(candidate => candidate.id === component.parentComponentId) : undefined;
   const childName = studentStructuralLabel(component, language, graph);

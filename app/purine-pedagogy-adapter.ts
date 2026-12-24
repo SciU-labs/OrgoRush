@@ -55,8 +55,10 @@ export function adaptPurineEvidence(graph: GeneratedMolecule, derivation: Valida
       es:"Un anillo de seis miembros y otro de cinco comparten C4–C5. Sus nueve átomos distintos y la disposición de los cuatro nitrógenos identifican el padre retenido purina."}, []);
   step(parentId,{en:"Choose the fused parent",es:"Elegir el padre fusionado"},[parent.id,fusion.id]);
   const numberingId = decide("purine.numbering","conventional-numbering","retained-purine-atom-map",parentRegion,[],
-    {en:"Trace the six-membered ring from N1 through C2, N3, C4, C5 and C6. From C5 the other ring continues through N7, C8 and N9 back to C4. All written locants in this name refer to this parent map.",
-      es:"Recorre el anillo de seis desde N1 por C2, N3, C4, C5 y C6. Desde C5 el otro anillo sigue por N7, C8 y N9 hasta C4. Todos los localizadores escritos en este nombre remiten a este mapa parental."},[parentId]);
+    {en:"The conventional purine map places nitrogen at 1, 3, 7 and 9 and the shared carbons at 4 and 5. The written locants refer to this map.",
+      es:"El mapa convencional de la purina sitúa los nitrógenos en 1, 3, 7 y 9 y los carbonos compartidos en 4 y 5. Los localizadores escritos remiten a este mapa."},[parentId],
+    {en:"The six-membered path is N1–C2–N3–C4–C5–C6; the other path runs C5–N7–C8–N9–C4.",
+      es:"El recorrido de seis miembros es N1–C2–N3–C4–C5–C6; el otro sigue C5–N7–C8–N9–C4."});
   step(numberingId,{en:"Numbering",es:"Numeración"},[parent.id,nitrogens.id]);
 
   function attachments(component: NameComponent, externalElement: "C" | "O", order: 1 | 2) {

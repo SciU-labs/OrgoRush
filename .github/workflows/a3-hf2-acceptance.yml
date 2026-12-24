@@ -1,0 +1,66 @@
+name: A3-HF2 heteroatom pedagogy
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:pages && npm run validate:pages
+      - run: node scripts/validation-014-audit.mjs --verify
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Historical navigation regressions
+        run: |
+          for file in derivation stereochemistry-reasoning aminoalcohol-nested-stereo a3-r1-name-navigation a3-r2-pedagogical-quality a3-r3-control-hierarchy a3-r3-r1-acceptance a3-r3-r2-navigation a3-hf1-navigation; do
+            node --test --test-concurrency=1 "tests/e2e/$file.e2e.mjs"
+          done
+      - name: Candidate evidence
+        env:
+          A3_HF2_PREVIEW: "1"
+          A3_HF2_EVIDENCE: outputs/a3-hf2-evidence
+          A3_HF2_PHASE: after
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf2-navigation.e2e.mjs
+      - name: Candidate metrics
+        run: |
+          mkdir -p outputs/a3-hf2-evidence
+          node scripts/build-a3-audit-page.mjs
+          node scripts/audit-a3-hf2.mjs > outputs/a3-hf2-evidence/after.json
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - name: Baseline evidence and metrics
+        if: github.event_name == 'pull_request'
+        env:
+          A3_BASELINE: "1"
+          A3_BASELINE_ROOT: ${{ github.workspace }}/baseline
+          A3_HF2_PREVIEW: "1"
+          A3_HF2_EVIDENCE: ${{ github.workspace }}/outputs/a3-hf2-evidence
+          A3_HF2_PHASE: before
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline/node_modules
+          node scripts/build-a3-audit-page.mjs
+          node scripts/audit-a3-hf2.mjs > outputs/a3-hf2-evidence/before.json
+          cd baseline
+          npm run build:pages
+          node --test --test-concurrency=1 "$GITHUB_WORKSPACE/tests/e2e/a3-hf2-navigation.e2e.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-hf2-evidence
+          path: outputs/a3-hf2-evidence
+          if-no-files-found: warn
+          retention-days: 30
