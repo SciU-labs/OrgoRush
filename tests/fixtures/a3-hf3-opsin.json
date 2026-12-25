@@ -1,0 +1,274 @@
+[
+  {
+    "id": "(2R)-butan-2-ol",
+    "name": "(2R)-butan-2-ol",
+    "status": "SUCCESS",
+    "smiles": "C[C@H](CC)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/%282R%29-butan-2-ol.json"
+  },
+  {
+    "id": "1-ethyl-3-methylpiperidine",
+    "name": "1-ethyl-3-methylpiperidine",
+    "status": "SUCCESS",
+    "smiles": "C(C)N1CC(CCC1)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/1-ethyl-3-methylpiperidine.json"
+  },
+  {
+    "id": "1,3,5-trichlorobenzene",
+    "name": "1,3,5-trichlorobenzene",
+    "status": "SUCCESS",
+    "smiles": "ClC1=CC(=CC(=C1)Cl)Cl",
+    "url": "https://www.ebi.ac.uk/opsin/ws/1%2C3%2C5-trichlorobenzene.json"
+  },
+  {
+    "id": "2-methoxybutane",
+    "name": "2-methoxybutane",
+    "status": "SUCCESS",
+    "smiles": "COC(C)CC",
+    "url": "https://www.ebi.ac.uk/opsin/ws/2-methoxybutane.json"
+  },
+  {
+    "id": "3-nitrophenol",
+    "name": "3-nitrophenol",
+    "status": "SUCCESS",
+    "smiles": "[N+](=O)([O-])C=1C=C(C=CC1)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/3-nitrophenol.json"
+  },
+  {
+    "id": "4-(2-hydroxyethyl)phenol",
+    "name": "4-(2-hydroxyethyl)phenol",
+    "status": "SUCCESS",
+    "smiles": "OCCC1=CC=C(C=C1)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/4-%282-hydroxyethyl%29phenol.json"
+  },
+  {
+    "id": "4-nitrophenol",
+    "name": "4-nitrophenol",
+    "status": "SUCCESS",
+    "smiles": "[N+](=O)([O-])C1=CC=C(C=C1)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/4-nitrophenol.json"
+  },
+  {
+    "id": "acetic acid",
+    "name": "acetic acid",
+    "status": "SUCCESS",
+    "smiles": "C(C)(=O)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/acetic%20acid.json"
+  },
+  {
+    "id": "anisole",
+    "name": "methoxybenzene",
+    "status": "SUCCESS",
+    "smiles": "COC1=CC=CC=C1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/methoxybenzene.json"
+  },
+  {
+    "id": "aspirin",
+    "name": "2-(acetyloxy)benzoic acid",
+    "status": "SUCCESS",
+    "smiles": "C(C)(=O)OC1=C(C(=O)O)C=CC=C1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/2-%28acetyloxy%29benzoic%20acid.json"
+  },
+  {
+    "id": "caffeine",
+    "name": "1,3,7-trimethylpurine-2,6-dione",
+    "status": "SUCCESS",
+    "smiles": "CN1C(N(C=2N=CN(C2C1=O)C)C)=O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/1%2C3%2C7-trimethylpurine-2%2C6-dione.json"
+  },
+  {
+    "id": "equivalent amine",
+    "name": "N,N-dimethylethanamine",
+    "status": "SUCCESS",
+    "smiles": "CN(CC)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N%2CN-dimethylethanamine.json"
+  },
+  {
+    "id": "ethyl acetate",
+    "name": "ethyl acetate",
+    "status": "SUCCESS",
+    "smiles": "C(C)(=O)OCC",
+    "url": "https://www.ebi.ac.uk/opsin/ws/ethyl%20acetate.json"
+  },
+  {
+    "id": "fluoxetine",
+    "name": "N-methyl-3-phenyl-3-[4-(trifluoromethyl)phenoxy]propan-1-amine",
+    "status": "SUCCESS",
+    "smiles": "CNCCC(OC1=CC=C(C=C1)C(F)(F)F)C1=CC=CC=C1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N-methyl-3-phenyl-3-%5B4-%28trifluoromethyl%29phenoxy%5Dpropan-1-amine.json"
+  },
+  {
+    "id": "hydroxy methyl acetanilide",
+    "name": "N-(3-hydroxy-4-methylphenyl)acetamide",
+    "status": "SUCCESS",
+    "smiles": "OC=1C=C(C=CC1C)NC(C)=O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N-%283-hydroxy-4-methylphenyl%29acetamide.json"
+  },
+  {
+    "id": "ibuprofen",
+    "name": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+    "status": "SUCCESS",
+    "smiles": "CC(CC1=CC=C(C=C1)C(C(=O)O)C)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/2-%5B4-%282-methylpropyl%29phenyl%5Dpropanoic%20acid.json"
+  },
+  {
+    "id": "isopropyl acetate",
+    "name": "propan-2-yl acetate",
+    "status": "SUCCESS",
+    "smiles": "C(C)(=O)OC(C)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/propan-2-yl%20acetate.json"
+  },
+  {
+    "id": "methoxyethane",
+    "name": "methoxyethane",
+    "status": "SUCCESS",
+    "smiles": "COCC",
+    "url": "https://www.ebi.ac.uk/opsin/ws/methoxyethane.json"
+  },
+  {
+    "id": "methyl propanoate",
+    "name": "methyl propanoate",
+    "status": "SUCCESS",
+    "smiles": "C(CC)(=O)OC",
+    "url": "https://www.ebi.ac.uk/opsin/ws/methyl%20propanoate.json"
+  },
+  {
+    "id": "metoprolol",
+    "name": "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+    "status": "SUCCESS",
+    "smiles": "COCCC1=CC=C(OCC(CNC(C)C)O)C=C1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/1-%5B4-%282-methoxyethyl%29phenoxy%5D-3-%28propan-2-ylamino%29propan-2-ol.json"
+  },
+  {
+    "id": "morpholine",
+    "name": "morpholine",
+    "status": "SUCCESS",
+    "smiles": "N1CCOCC1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/morpholine.json"
+  },
+  {
+    "id": "N-ethyl-N-methylpropan-1-amine",
+    "name": "N-ethyl-N-methylpropan-1-amine",
+    "status": "SUCCESS",
+    "smiles": "C(C)N(CCC)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N-ethyl-N-methylpropan-1-amine.json"
+  },
+  {
+    "id": "N-ethylacetamide",
+    "name": "N-ethylacetamide",
+    "status": "SUCCESS",
+    "smiles": "C(C)NC(C)=O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N-ethylacetamide.json"
+  },
+  {
+    "id": "N-methylacetamide",
+    "name": "N-methylacetamide",
+    "status": "SUCCESS",
+    "smiles": "CNC(C)=O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N-methylacetamide.json"
+  },
+  {
+    "id": "N-methylpiperidine",
+    "name": "1-methylpiperidine",
+    "status": "SUCCESS",
+    "smiles": "CN1CCCCC1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/1-methylpiperidine.json"
+  },
+  {
+    "id": "N,N-dimethylacetamide",
+    "name": "N,N-dimethylacetamide",
+    "status": "SUCCESS",
+    "smiles": "CN(C(C)=O)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N%2CN-dimethylacetamide.json"
+  },
+  {
+    "id": "naphthalen-2-ol",
+    "name": "naphthalen-2-ol",
+    "status": "SUCCESS",
+    "smiles": "C1=C(C=CC2=CC=CC=C12)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/naphthalen-2-ol.json"
+  },
+  {
+    "id": "paracetamol",
+    "name": "N-(4-hydroxyphenyl)acetamide",
+    "status": "SUCCESS",
+    "smiles": "OC1=CC=C(C=C1)NC(C)=O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/N-%284-hydroxyphenyl%29acetamide.json"
+  },
+  {
+    "id": "piperazine",
+    "name": "piperazine",
+    "status": "SUCCESS",
+    "smiles": "N1CCNCC1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/piperazine.json"
+  },
+  {
+    "id": "piperidine",
+    "name": "piperidine",
+    "status": "SUCCESS",
+    "smiles": "N1CCCCC1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/piperidine.json"
+  },
+  {
+    "id": "propan-2-ol",
+    "name": "propan-2-ol",
+    "status": "SUCCESS",
+    "smiles": "CC(C)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/propan-2-ol.json"
+  },
+  {
+    "id": "pyridine",
+    "name": "pyridine",
+    "status": "SUCCESS",
+    "smiles": "N1=CC=CC=C1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/pyridine.json"
+  },
+  {
+    "id": "R",
+    "name": "4-[(1R)-1-hydroxy-2-(propylamino)ethyl]benzene-1,2-diol",
+    "status": "SUCCESS",
+    "smiles": "O[C@@H](CNCCC)C=1C=C(C(=CC1)O)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/4-%5B%281R%29-1-hydroxy-2-%28propylamino%29ethyl%5Dbenzene-1%2C2-diol.json"
+  },
+  {
+    "id": "S",
+    "name": "4-[(1S)-1-hydroxy-2-(propylamino)ethyl]benzene-1,2-diol",
+    "status": "SUCCESS",
+    "smiles": "O[C@H](CNCCC)C=1C=C(C(=CC1)O)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/4-%5B%281S%29-1-hydroxy-2-%28propylamino%29ethyl%5Dbenzene-1%2C2-diol.json"
+  },
+  {
+    "id": "substituted acid",
+    "name": "2-methylpropanoic acid",
+    "status": "SUCCESS",
+    "smiles": "CC(C(=O)O)C",
+    "url": "https://www.ebi.ac.uk/opsin/ws/2-methylpropanoic%20acid.json"
+  },
+  {
+    "id": "testosterone",
+    "name": "testosterone",
+    "status": "unavailable",
+    "url": "https://www.ebi.ac.uk/opsin/ws/testosterone.json"
+  },
+  {
+    "id": "tetrahydrofuran",
+    "name": "oxolane",
+    "status": "SUCCESS",
+    "smiles": "O1CCCC1",
+    "url": "https://www.ebi.ac.uk/opsin/ws/oxolane.json"
+  },
+  {
+    "id": "TNT",
+    "name": "1-methyl-2,4,6-trinitrobenzene",
+    "status": "SUCCESS",
+    "smiles": "CC1=C(C=C(C=C1[N+](=O)[O-])[N+](=O)[O-])[N+](=O)[O-]",
+    "url": "https://www.ebi.ac.uk/opsin/ws/1-methyl-2%2C4%2C6-trinitrobenzene.json"
+  },
+  {
+    "id": "unspecified A3-HF1",
+    "name": "4-[1-hydroxy-2-(propylamino)ethyl]benzene-1,2-diol",
+    "status": "SUCCESS",
+    "smiles": "OC(CNCCC)C=1C=C(C(=CC1)O)O",
+    "url": "https://www.ebi.ac.uk/opsin/ws/4-%5B1-hydroxy-2-%28propylamino%29ethyl%5Dbenzene-1%2C2-diol.json"
+  }
+]

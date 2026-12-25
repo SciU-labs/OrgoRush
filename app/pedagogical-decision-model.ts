@@ -319,9 +319,14 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
     const explanation = selected.map(item => item.explanation[language]).filter(Boolean).join(" ");
     if (!explanation) return [];
     const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
-    const promotedDetails = (plan.find(original => original.id === step.id)?.detailDecisionIds ?? [])
-      .map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item && selected.includes(item)));
-    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...[...promotedDetails,...details].map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language])].filter(Boolean).join(" ");
+    // A detail promoted to the main explanation has already been presented
+    // under the same decision ID. Its additional rationale remains available.
+    const mainIds=new Set(selected.map(item=>item.id));
+    const mainText=new Set(selected.map(item=>item.explanation[language].trim()));
+    const advancedExplanation = [...selected.map(item => item.why?.[language]),
+      ...details.filter(item=>!mainIds.has(item.id)).map(item=>item.id==="initial.normative"
+        ?initialDecisionRationale(item,language):item.explanation[language])]
+      .filter((text):text is string=>Boolean(text?.trim())&&!mainText.has(text!.trim())).join(" ");
     const semanticRole = [...selected,...details].some(item=>item.kind==="parent-selection"||item.kind==="parent-recognition"||item.kind==="ring-system-recognition")
       ? "parent" as const
       : [...selected,...details].some(item=>item.kind==="numbering-orientation"||item.kind==="conventional-numbering"||item.kind==="attachment-locants")

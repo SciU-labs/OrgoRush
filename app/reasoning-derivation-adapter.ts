@@ -628,6 +628,41 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     plan[0].detailDecisionIds.push(initialDecision.id);
   }
   const steps = renderCommonPedagogy({...input,decisions,plan});
+  // Conventional fused-system positions are structural references unless
+  // written in the name. Keep individual targets in the secondary hierarchy.
+  const parent=input.derivation.components.find(c=>c.id==="parent");
+  const numberingStep=steps.find(s=>s.semanticRole==="numbering"&&s.componentIds.includes("parent"));
+  if(parent&&numberingStep&&parent.numbering.length>6&&(input.graph.rings?.filter(r=>
+    r.atomIds.every(id=>parent.atomIds.includes(id))).length??0)>=2){
+    const en=input.language==="en", atoms=new Map(input.graph.atoms.map(a=>[a.id,a]));
+    const parts=numberingStep.fragments?[numberingStep.fragments,...numberingStep.fragments.additionalFragments??[]]:[];
+    for(const part of parts){
+      if(part.numberingScope!==parent.id||part.start!==undefined||!part.atomIds?.length)continue;
+      const id=part.atomIds[0]!, n=parent.numbering.find(([a])=>a===id)?.[1];
+      if(n===undefined)continue;
+      part.structuralReference="local-structural-role";
+      part.controlPresentation={category:"structural-numbering",level:"secondary",scopeId:"fused-positions",
+        scopeLabel:en?"All ring positions":"Todas las posiciones del anillo",positionLabel:(atoms.get(id)?.element??"C")+n};
+      delete part.explanation;
+    }
+    const fusion= input.graph.rings!.filter(r=>r.atomIds.every(id=>parent.atomIds.includes(id)))
+      .flatMap(r=>r.atomIds).filter((id,i,all)=>all.indexOf(id)!==i);
+    const nitrogen=parent.numbering.filter(([id])=>atoms.get(id)?.element==="N").map(([id])=>id);
+    for(const [key,ids,label] of [["hetero",nitrogen,en?"Ring nitrogens":"Nitrógenos del anillo"],
+      ["fusion",[...new Set(fusion)],en?"Fusion atoms":"Átomos de fusión"]] as const){
+      if(!ids.length)continue;
+      if(parts.some(p=>p.atomIds?.length===ids.length&&ids.every(id=>p.atomIds!.includes(id))))continue;
+      const part:ReasoningNameFragment={text:label,label,kind:"numbering",semanticId:"fused-group:"+key,
+        structuralReference:"local-structural-role",atomIds:ids,bondIds:[],
+        controlPresentation:{category:"written-locant",level:"primary",scopeId:"fused-system",scopeLabel:label,
+          positionLabel:parent.numbering.filter(([id])=>ids.includes(id)).map(([id,n])=>(atoms.get(id)?.element??"C")+n).join(", ")}};
+      const id=reasoningFragmentId(numberingStep.number,part);
+      numberingStep.fragmentTargets[id]={stepNumber:numberingStep.number,fragmentId:id,atomIds:ids,bondIds:[],
+        locants:parent.numbering.filter(([id])=>ids.includes(id))};
+      numberingStep.fragments=numberingStep.fragments?{...numberingStep.fragments,
+        additionalFragments:[...numberingStep.fragments.additionalFragments??[],part]}:part;
+    }
+  }
   const names=input.language==="es"?new Map([...input.derivation.components.map(c=>[c.id,localizedCitationName(c.text,"es")] as const),
         ...verifiedSpanishComponentNames(input.graph,input.derivation,name)]):new Map<string,string>();
   refineAcceptancePresentation({steps,derivation:input.derivation,graph:input.graph,language:input.language,names});
@@ -2225,7 +2260,7 @@ export function addTetrahedralStereoEvidence(input: {
       ? attached ? lang==="en" ? `C${locant} of the ${attached.substituentName} substituent`
         : `C${locant} del sustituyente ${attached.substituentName}`
         : !inParent&&containingSubstituent?lang==="en"?`C${locant} of the ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"side-chain"} substituent`:`C${locant} de la cadena ${namedSideChain?localizedCitationName(namedSideChain.text,lang):"lateral"} sustituyente`:`C${locant}`
-      : lang==="en"?`Carbon atom ${centerId}`:`Átomo de carbono ${centerId}`;
+      : lang==="en"?"The indicated stereogenic carbon":"El carbono estereogénico señalado";
     const centerLabel = label(language);
     const ligandLabel=(priority: NonNullable<typeof evidence>["priorities"][number], lang:AppLanguage)=>{
       if (!priority.ringPath || priority.atomId===null) return describeCipLigand(graph,centerId,priority,lang);
@@ -2838,6 +2873,11 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
   };
   const studentComponents = derivation.components.filter(component => component.kind !== "fragment connection"
     && studentStructuralLabel(component, language, input.graph) !== undefined);
+  const isStructuralMotif=(component:StructuralComponent)=>{
+    const label=studentStructuralLabel(component,language,input.graph)??"";
+    return ["aromatic substituent fragment","phenoxy fragment","benzyl fragment","substituted phenoxy fragment"].includes(component.kind)
+      && !derivation.name.text.toLowerCase().includes(label.toLowerCase());
+  };
   const kinds = [...new Set(studentComponents.map(component => component.kind))]
     .sort((a, b) => ranks[a] - ranks[b] || a.localeCompare(b));
   const steps = kinds.map((kind, index): PriorityReasoningStep => {
@@ -2850,7 +2890,13 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     };
     const fragments = group.flatMap(component => {
       const label = labelFor(component);
-      const whole = { text: label, label: language === "en" ? `Select ${label}` : `Seleccionar ${label}`,
+      const structuralMotif=isStructuralMotif(component);
+      const visibleLabel=structuralMotif&&!/^(Motivo|Structural motif)/i.test(label)
+        ?(language==="en"?`Structural motif · ${label}`:`Motivo estructural · ${label}`):label;
+      const whole = { text: visibleLabel, label: language === "en" ? `Select ${visibleLabel}` : `Seleccionar ${visibleLabel}`,
+        ...(structuralMotif?{structuralReference:"local-structural-role" as const,
+          controlPresentation:{category:"internal-component" as const,level:"secondary" as const,
+            scopeId:"structural-motifs",scopeLabel:language==="en"?"Structural motifs":"Motivos estructurales",positionLabel:visibleLabel}}:{}),
         kind: "substituent" as const, semanticId: component.id, atomIds: component.atomIds, bondIds: component.bondIds };
       const nested = (component.nestedSelections ?? []).map(selection => {
         const text = language === "en" ? selection.label : selection.labelEs;
@@ -2879,7 +2925,13 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
       [...component.atomIds].sort((a, b) => a - b), component.bondIds.map(([a, b]) => `${Math.min(a, b)}:${Math.max(a, b)}`).sort(),
     ]);
     const uniqueGroup = group.filter((component, position) => group.findIndex(other => signature(other) === signature(component)) === position);
-    const componentText = (component: StructuralComponent) => studentStructuralExplanation(component, language, derivation, input.graph);
+    const componentText = (component: StructuralComponent) => {
+      const label=labelFor(component);
+      if(isStructuralMotif(component))
+        return language==="en"?"This region is a structural reference. Its label describes the detected motif and does not establish a prefix in the displayed name."
+          :"Esta región es una referencia estructural. Su etiqueta describe el motivo detectado y no establece un prefijo en el nombre mostrado.";
+      return studentStructuralExplanation(component, language, derivation, input.graph);
+    };
     const explanation = uniqueGroup.length === 1 ? componentText(uniqueGroup[0])
       : uniqueGroup.map(component => `${labelFor(component)}: ${componentText(component)}`).join(" ");
     const visibleGroup = uniqueGroup;
@@ -2891,13 +2943,15 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
       const semanticId = fragments.find(fragment => reasoningFragmentId(number, fragment) === fragmentId)?.semanticId;
       return visibleFragments.some(fragment => fragment.semanticId === semanticId);
     }));
-    return { number, title: studentStructuralLabel(visibleGroup[0], language, input.graph) ?? structuralLabel(visibleGroup[0], language), explanation,
+    return { number, title: isStructuralMotif(visibleGroup[0])?fragments[0]!.text:
+      studentStructuralLabel(visibleGroup[0], language, input.graph) ?? structuralLabel(visibleGroup[0], language), explanation,
       target: unionTarget(number, targets),
       fragments: visibleFragments[0] ? { ...visibleFragments[0], additionalFragments: visibleFragments.slice(1) } : undefined,
       fragmentTargets: visibleTargets, componentIds: visibleGroup.map(component => component.id), componentKind: kind, source: "structural" };
   });
   if(input.graph&&input.profile==='blue-book-2013')for(const step of steps){
     for(const component of derivation.components.filter(item=>step.componentIds.includes(item.id))){
+      if(isStructuralMotif(component))continue;
       const decision=structuralLocantAssignmentDecision({source:component,graph:input.graph,profile:input.profile});
       if(!decision||!step.target||decision.atomIds.some(id=>!step.target!.atomIds.includes(id)))continue;
       (step.decisionIds??=[]).push(decision.id);
@@ -2923,6 +2977,8 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
   const applied:PedagogicalDecision[]=[];
   for(const decision of pedagogicalDecisions){
     const componentId=decision.id.replace(/^substituent-composition:/,"");
+    const component=derivation.components.find(c=>c.id===componentId);
+    if(component&&isStructuralMotif(component))continue;
     const step=steps.find(candidate=>candidate.source==="structural"&&candidate.componentIds.includes(componentId));
     if(!step)continue;
     (step.decisionIds??=[]).push(decision.id);
