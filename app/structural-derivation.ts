@@ -677,6 +677,10 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
     // Classify only neutral, non-amide nitrogens whose single-bond carbon
     // count and implicit hydrogens give a valid primary/secondary/tertiary amine.
     for (const nitrogen of graph.atoms.filter(a => a.element === "N" && neutral(a.id))) {
+      // A pyrrolic or other aromatic ring nitrogen can have three single
+      // bonds in a Kekulé representation. Its valence alone does not make
+      // it a tertiary amine.
+      const aromaticNitrogen=molecule.isAromaticAtom(atomIdToIndex.get(nitrogen.id)!);
       const ns = neighbors(nitrogen.id), carbonNeighbors = ns.filter(next => next.order === 1 && (atom(next.id).element ?? "C") === "C");
       if (ns.length !== carbonNeighbors.length || ![1,2,3].includes(carbonNeighbors.length)
         || hydrogen(nitrogen.id) !== 3 - carbonNeighbors.length) continue;
@@ -690,6 +694,12 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
       result.components[index].displayLabel = `${environment[0].toUpperCase()}${environment.slice(1)} amine · N and ${carbonNeighbors.length} C substituents`;
       result.components[index].displayLabelEs = `Amina ${environment === "primary" ? "primaria" : environment === "secondary" ? "secundaria" : "terciaria"} · N y ${carbonNeighbors.length} sustituyentes C`;
       result.components[index].id = structuralComponentId("amine fragment", ids);
+      if(aromaticNitrogen){
+        result.components[index].evidence="The nitrogen belongs to the aromatic ring. Its bonds describe the ring environment.";
+        result.components[index].evidenceEs="El nitrógeno pertenece al anillo aromático. Sus enlaces describen el entorno anular.";
+        result.components[index].displayLabel="Aromatic ring nitrogen";
+        result.components[index].displayLabelEs="Nitrógeno del anillo aromático";
+      }
     }
     for(const c of graph.atoms.filter(a=>(a.element??"C")==="C" && neutral(a.id))) {
       const ns=neighbors(c.id);

@@ -229,6 +229,7 @@ import { historicalPrefixKey, numberLegacyBenzene } from "./legacy-name-numberin
 import { legacyFragmentAtomOrder, legacyGraphsIdentical, legacyPrefixTerm } from "./iupac1979-name-structure.ts";
 import { deriveLegacyParentNamePresentation, deriveReasoningNameFragments, deriveUnsaturationNameContributions, deriveCyclicKetoneMultiplicityEvidence, type ReasoningNameFragment, type UnsaturationNameContribution } from "./reasoning-name-fragments";
 import { functionalContributionReasoning, retainedFunctionalParentReasoning } from "./reasoning-functional-groups";
+import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy";
 import { aromaticFunctionalChainReasoning } from "./reasoning-aromatic-substituents";
 import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, parentSelectionPedagogy, meaningfulParentAlternatives, type ParentSelectionEvidence } from "./reasoning-parent-selection";
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
@@ -7927,6 +7928,7 @@ export function buildActiveIupacReasoning(input: {
   if (canHighlight && nitrogenSubstituents.length
     && (displayedName === analysis.name || generatedNames.includes(displayedName))) {
     const step = steps.find((item) => item.nameRole === "substituent")!;
+    const seenNitrogens=new Set<number>();
     for (const match of displayedName.matchAll(/\bN(?:,N)*(?=,|-)/g)) {
       const tail = displayedName.slice(match.index! + match[0].length);
       const linkedSubstituents = nitrogenSubstituents.filter((item) => {
@@ -7937,12 +7939,149 @@ export function buildActiveIupacReasoning(input: {
       const evidence: ReasoningNameFragment = {
         text: match[0], start: match.index, kind: "substituent",
         label: language === "en" ? "Substitution on nitrogen" : "Sustitución sobre nitrógeno",
-        explanation: nitrogenExplanation,
-        atomIds: [...new Set(linkedSubstituents.flatMap((item) => [item.nitrogenAtomId, ...item.atomIds]))],
+        explanation:convention==="current"?undefined:nitrogenExplanation,
+        atomIds: [...new Set(linkedSubstituents.flatMap(item=>[item.nitrogenAtomId,...item.atomIds]))],
       };
-      const previous = fragments[step.number];
-      if (previous) (previous.additionalFragments ??= []).push(evidence);
-      else fragments[step.number] = evidence;
+      const term=language==="en"?translateSpanishIupacToOpsin(linkedSubstituents[0]!.systematicName):linkedSubstituents[0]!.systematicName;
+      const written=new RegExp(`^-(?:di|tri|tetra)?${term}`).exec(tail)?.[0];
+      const additions:ReasoningNameFragment[]=[];
+      const nitrogen=linkedSubstituents[0]!.nitrogenAtomId;
+      additions.push(evidence);
+      if(!seenNitrogens.has(nitrogen)){
+        additions.push({text:language==="en"?"Functional nitrogen":"Nitrógeno funcional",
+          kind:"numbering",label:language==="en"?"Functional nitrogen":"Nitrógeno funcional",
+          semanticId:`nitrogen-atom:${nitrogen}`,structuralReference:"functional-nitrogen",atomIds:[nitrogen],bondIds:[]});
+        seenNitrogens.add(nitrogen);
+      }
+      if(written){
+        const ids=new Set(linkedSubstituents.flatMap(item=>[item.nitrogenAtomId,...item.atomIds]));
+        additions.push({text:written.slice(1),displayText:match[0]+written,
+          start:match.index!+match[0].length+1,kind:"substituent",
+          label:language==="en"?"Group bonded to nitrogen":"Grupo unido al nitrógeno",
+          semanticId:`nitrogen-substituent:${match.index}`,atomIds:[...ids],
+          bondIds:molecule.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(([a,b])=>[a,b])});
+      }
+      for(const addition of additions){
+        const previous=fragments[step.number];
+        if(previous)(previous.additionalFragments??=[]).push(addition);
+        else fragments[step.number]=addition;
+      }
+    }
+  }
+  // The local naming route has its own presentation. Use graph roles only
+  // when the displayed name belongs to this local analysis.
+  const localSpelling=language==="en"?translateSpanishIupacForDisplay(analysis.name):analysis.name;
+  if(convention==="current"&&displayedName===localSpelling){
+    const roles=heteroatomEvidence(molecule,analysis.mainChain);
+    const parentStep=steps.find(s=>s.nameRole==="parent");
+    const functionStep=steps.find(s=>s.nameRole==="function");
+    const numberingStep=steps.find(s=>s.nameRole==="numbering");
+    const substituentStep=steps.find(s=>s.nameRole==="substituent");
+    const en=language==="en";
+    const element=(id:number)=>molecule.atoms.find(a=>a.id===id)?.element??"C";
+    const append=(step:typeof parentStep,text:string)=>{
+      if(step&&!step.explanation.includes(text))step.explanation=[step.explanation,text].filter(Boolean).join(" ");
+    };
+    const rationale=(step:typeof parentStep,rule:string,text:string)=>{
+      if(step&&!step.advancedExplanation?.includes(rule))
+        step.advancedExplanation=[step.advancedExplanation,`IUPAC ${rule}. ${text}`].filter(Boolean).join(" ");
+    };
+    for(const role of roles){
+      if(role.role==="carboxyl"||role.role==="ester"||role.role==="amide"){
+        if(functionStep)append(functionStep,heteroatomRoleExplanation(role,language));
+        if(role.role==="carboxyl")rationale(functionStep,"P-65.1.2.1",en
+          ?"An acyclic terminal carboxyl group supplies the acid suffix."
+          :"Un carboxilo terminal acíclico aporta el sufijo del ácido.");
+        if(role.role==="ester")rationale(functionStep,"P-65.6.3.3.1",en
+          ?"A monoester combines the organyl portion with the acid-derived component."
+          :"Un monoéster combina la porción orgánica con el componente derivado del ácido.");
+        if((role.role==="carboxyl"||role.role==="ester")&&analysis.numberedAtoms.get(role.center)===1&&numberingStep){
+          numberingStep.explanation=en
+            ? "The carboxyl carbon is position 1 of this acyclic parent. Its position is fixed by the characteristic group."
+            : "El carbono carboxílico ocupa la posición 1 de esta estructura acíclica. La función característica fija su posición.";
+        }
+        if(role.role==="ester"&&functionStep)append(functionStep,en
+          ? `The acid-derived and oxygen-bound organic portions contribute to the displayed name “${displayedName}”.`
+          : `La porción derivada del ácido y la porción orgánica unida al oxígeno contribuyen al nombre mostrado «${displayedName}».`);
+      }
+      if(role.role==="ether"&&role.attachment&&substituentStep
+        &&(analysis.family!=="acyclic"||analysis.substituents.length!==1)){
+        append(substituentStep,heteroatomRoleExplanation(role,language));
+      }
+      if(role.role==="ether"&&role.attachment&&parentStep&&substituentStep
+        &&analysis.family==="acyclic"&&analysis.substituents.length===1){
+        const {joining,parent}=role.attachment;
+        const outer=analysis.numberedAtoms.get(parent);
+        const other=role.atomIds.find(id=>element(id)==="C"&&!analysis.mainChain.includes(id));
+        if(element(joining)==="O"&&outer!==undefined&&other!==undefined){
+          rationale(substituentStep,"P-63.2.2",en
+            ?"An alkoxy prefix includes the oxygen through which the group is attached."
+            :"El prefijo alcoxi incluye el oxígeno mediante el que se une el grupo.");
+          parentStep.explanation=parentStep.explanation.replace(/El carbono restante se cita como sustituyente:[^.]+\.|The remaining carbon is cited as a substituent:[^.]+\./g,"").trim();
+          numberingStep&&(numberingStep.explanation=en
+            ? `The ether oxygen is attached at parent position ${outer}. This structural position is omitted from “${displayedName}” when it is unambiguous.`
+            : `El oxígeno éter se une a la posición ${outer} de la estructura principal. Esta posición estructural se omite en «${displayedName}» cuando no hay ambigüedad.`);
+          substituentStep.explanation=en
+            ? `The alkoxy group joins the parent through oxygen. The carbon bonded to that oxygen belongs to the substituent. The displayed name is ${displayedName}.`
+            : `El grupo alcoxi se une a la estructura principal mediante oxígeno. El carbono unido a ese oxígeno pertenece al sustituyente. El nombre mostrado es ${displayedName}.`;
+          if(numberingStep&&new RegExp("(?:^|[^0-9])"+outer+"-").test(displayedName)){
+            numberingStep.explanation=en?`The ether oxygen is attached at parent position ${outer}.`
+              :`El oxígeno éter se une a la posición ${outer} de la estructura principal.`;
+          }
+        }
+      }
+      if(role.role==="nitro"&&substituentStep){
+        append(substituentStep,heteroatomRoleExplanation(role,language));
+      }
+      if(role.role==="phenolic-hydroxyl"&&functionStep){
+        append(functionStep,heteroatomRoleExplanation(role,language));
+      }
+    }
+    if(nitrogenSubstituents.length&&substituentStep){
+      const labels=nitrogenSubstituents.map(item=>{
+        const term=en?translateSpanishIupacToOpsin(item.systematicName):item.systematicName;
+        return en?`N-${term}`:`N-${term}`;
+      });
+      const list=new Intl.ListFormat(language).format(labels);
+      substituentStep.explanation=en
+        ? `N identifies the functional nitrogen. ${list} name the groups bonded directly to it, outside the numbered carbon chain.`
+        : `N identifica el nitrógeno funcional. ${list} nombran los grupos unidos directamente a él, fuera de la cadena carbonada numerada.`;
+      if(analysis.primaryFunctionalGroup==="amine")rationale(substituentStep,"P-62.2.2",en
+        ?"Secondary and tertiary amines can cite groups attached to the functional nitrogen."
+        :"Las aminas secundarias y terciarias pueden citar los grupos unidos al nitrógeno funcional.");
+      if(analysis.primaryFunctionalGroup==="amide")rationale(substituentStep,"P-66.1.1",en
+        ?"Substitution on the amide nitrogen is indicated with a letter locant."
+        :"La sustitución sobre el nitrógeno amídico se indica mediante un localizador literal.");
+    }
+    const ring=(molecule.rings??[]).find(r=>r.atomIds.length===analysis.mainChain.length
+      &&r.atomIds.every(id=>analysis.mainChain.includes(id))&&r.atomIds.some(id=>element(id)!=="C"));
+    if(ring&&parentStep){
+      rationale(parentStep,"P-22.2.1",en
+        ?"The retained heteromonocyclic parent has its own ring numbering."
+        :"El padre heteromonocíclico retenido tiene su propia numeración anular.");
+      const hetero=ring.atomIds.flatMap(id=>{
+        const n=analysis.numberedAtoms.get(id);
+        return element(id)!=="C"&&n!==undefined?[element(id)+n]:[];
+      }).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+      if(hetero.length&&numberingStep){
+        append(numberingStep,en
+          ?`The conventional ring numbering places ${hetero.join(" and ")} in the skeleton. These atoms belong to the ring.`
+          :`La numeración convencional del anillo sitúa ${hetero.join(" y ")} en el esqueleto. Estos átomos forman parte del anillo.`);
+      }
+      if(hetero.length&&!numberingStep)append(parentStep,en
+        ? `The retained ring numbering places ${hetero.join(" and ")} in the ring skeleton.`
+        : `La numeración retenida sitúa ${hetero.join(" y ")} en el esqueleto del anillo.`);
+      if(substituentStep&&analysis.substituents.length){
+        const lines=analysis.substituents.flatMap(sub=>{
+          const site=[...analysis.numberedAtoms].find(([,n])=>n===sub.locant)?.[0];
+          if(site===undefined||!sub.atomIds?.some(id=>molecule.bonds.some(([a,b])=>a===site&&b===id||b===site&&a===id)))return [];
+          const term=en?translateSpanishIupacToOpsin(sub.name):sub.name;
+          const position=element(site)+sub.locant;
+          return [en?`${term} attaches to ${position}.`:`El grupo ${term} se une a ${position}.`];
+        });
+        if(lines.length===analysis.substituents.length)substituentStep.explanation=lines.join(" ");
+      }
+      parentStep.explanation=parentStep.explanation.replace(/nombre IUPAC completo/g,"nombre mostrado").replace(/complete IUPAC name/g,"displayed name");
     }
   }
   return { analysis, profile, displayedName, steps, fragments,

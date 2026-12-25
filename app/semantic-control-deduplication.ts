@@ -109,8 +109,9 @@ export function summarizePreviouslyExplainedBranches(steps:PriorityReasoningStep
         ? `“${label}” attaches to the parent nitrogen.` : `«${label}» se une al nitrógeno de la estructura principal.`);
       else if (typeof locant==="number" && root.locant===locant) {
         const via=joining?.element&&joining.element!=="C"?joining.element:undefined;
-        sentences.push(en?`“${label}” attaches at C${locant}${via?` through ${via}`:""}.`
-          :`«${label}» se une a C${locant}${via?` mediante ${via}`:""}.`);
+        const site=(atom?.element??"C")+locant;
+        sentences.push(en?`“${label}” attaches at ${site}${via?` through ${via}`:""}.`
+          :`«${label}» se une a ${site}${via?` mediante ${via}`:""}.`);
       } else break;
     }
     if (sentences.length===roots.length) step.explanation=sentences.join(" ");

@@ -35,7 +35,7 @@ export type ReasoningNameEvidence = {
   structuralContext?: { functionKind: string; numberingScope: "parent" | "substituent";
     attachment: readonly [number, number]; locant?: number };
   /** Graph-derived structural reference that is not a literal span in the name. */
-  structuralReference?: "detected-nitro-groups" | "cip-priority-branch" | "stereogenic-center";
+  structuralReference?: "detected-nitro-groups" | "cip-priority-branch" | "stereogenic-center" | "functional-nitrogen";
   explanation?: string;
   contributions?: FunctionalContribution[];
 };
@@ -459,8 +459,11 @@ function deriveExistingReasoningNameFragments({
 
     if (primary && (!suffixMatch || !explicitRing)) {
       if (/^[a-záéíóúüñ]+$/i.test(localizedParent)) {
+        const phenolic=primary==="alcohol"&&analysis.family==="aromatic"
+          &&analysis.functionalGroups.some(group=>group.kind==="alcohol"&&analysis.mainChain.includes(group.carbonId));
         addRole("function", parent, language === "en"
-          ? `Parent name with ${groupLabel.toLowerCase()}` : `Nombre del padre con ${groupLabel.toLowerCase()}`, "function", parentStart);
+          ? phenolic?"Phenolic parent name":`Parent name with ${groupLabel.toLowerCase()}`
+          : phenolic?"Nombre del padre fenólico":`Nombre del padre con ${groupLabel.toLowerCase()}`, "function", parentStart);
         addRole("parent", parent, ringLabel, "parent", parentStart);
       }
     } else if (primary && suffixMatch) {

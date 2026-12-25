@@ -1,11 +1,14 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import type { NameComponent } from "./compositional-name-model.ts";
 import type { AppLanguage } from "./i18n.ts";
+import { heteroatomEvidence } from "./heteroatom-pedagogy.ts";
 
 /** Locate an OH by its bonded carbon and its verified naming scope. */
 export function hydroxylPresentation(atomIds: readonly number[], graph: GeneratedMolecule,
   components: readonly NameComponent[], language: AppLanguage) {
+  const hydroxyls=heteroatomEvidence(graph).filter(e=>e.role==="hydroxyl"||e.role==="phenolic-hydroxyl");
   const oxygen=graph.atoms.find(a=>a.element==="O" && atomIds.includes(a.id)
+    && hydroxyls.some(e=>e.center===a.id)
     && graph.bonds.filter(([x,y])=>x===a.id||y===a.id).length===1);
   if(!oxygen)return;
   const edge=graph.bonds.find(([x,y,o])=>o===1&&(x===oxygen.id||y===oxygen.id));
