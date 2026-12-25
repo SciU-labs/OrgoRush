@@ -4,7 +4,6 @@ import type { NameComponent, ValidatedNameDerivation } from "./validated-name-de
 import type { PriorityReasoningStep } from "./reasoning-derivation-adapter.ts";
 import type { ReasoningNameFragment } from "./reasoning-name-fragments.ts";
 import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
-import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 
 type PresentationInput = {
   steps: PriorityReasoningStep[]; derivation: ValidatedNameDerivation;
@@ -25,61 +24,6 @@ export function refineAcceptancePresentation({steps,derivation,graph,language,na
   const parent=components.find(c=>c.id==="parent");
   const suffix=components.find(c=>c.role==="suffix");
   const numbering=steps.find(s=>s.semanticRole==="numbering");
-  const roles=heteroatomEvidence(graph,parent?.atomIds);
-  // Connect a verified functional component to its chemical role. Keep its
-  // existing name controls and their independently mapped targets.
-  if(suffix){
-    const role=roles.find(r=>["carboxyl","ester","amide","carbonyl","hydroxyl","phenolic-hydroxyl"].includes(r.role)
-      &&r.atomIds.every(id=>suffix.atomIds.includes(id)));
-    const owner=steps.find(s=>s.componentIds.includes(suffix.id)&&s.semanticRole!=="numbering");
-    if(role&&owner){
-      const explanation=heteroatomRoleExplanation(role,language);
-      if(!owner.explanation.includes(explanation)) owner.explanation=[owner.explanation,explanation].filter(Boolean).join(" ");
-    }
-  }
-  if(parent&&numbering){
-    // Letter locants refer to a functional atom. Numeric ring locants retain
-    // the element of the numbered atom, including N and O.
-    const roots=components.filter(c=>c.role==="substituent"&&c.parentId===parent.id
-      &&typeof c.locant==="string"&&/^[NO]$/.test(c.locant)&&c.text.startsWith(c.locant+"-"));
-    const mapped=roots.flatMap(root=>{
-      const symbol=root.locant as "N"|"O";
-      const sites=graph.atoms.filter(a=>a.element===symbol
-        &&(parent.atomIds.includes(a.id)||suffix?.atomIds.includes(a.id))
-        &&graph.bonds.some(([x,y,o=1])=>o===1&&(x===a.id&&root.atomIds.includes(y)||y===a.id&&root.atomIds.includes(x))));
-      return sites.length===1?[{root,site:sites[0]!,symbol}]:[];
-    });
-    if(mapped.length===roots.length&&mapped.length&&new Set(mapped.map(m=>m.site.id)).size===1){
-      const {site,symbol}=mapped[0]!;
-      const labels=mapped.map(({root})=>name(root)).filter((n):n is string=>Boolean(n));
-      if(labels.length===mapped.length){
-        const kind=suffix?.atomIds.includes(site.id)&&derivation.principalGroup==="amide"
-          ? (en?"amide nitrogen":"nitrógeno amídico")
-          : symbol==="N"?(en?"amine nitrogen":"nitrógeno de la amina"):(en?"functional oxygen":"oxígeno funcional");
-        const list=new Intl.ListFormat(language).format(labels.map(t=>en?"“"+t+"”":"«"+t+"»"));
-        const explanation=en
-          ? `The locant ${symbol} identifies the ${kind}. ${list} denote groups bonded directly to that atom.`
-          : `El localizador ${symbol} identifica el ${kind}. ${list} indican grupos unidos directamente a ese átomo.`;
-        // Preserve other numbering decisions, replacing only the former
-        // generic letter-locant sentence where it occurs.
-        numbering.explanation=numbering.explanation.replace(/(?:The (?:N|O) locants? [^.]+\.|Los localizadores (?:N|O) [^.]+\.|El localizador (?:N|O) [^.]+\.)\s*/g,"").trim();
-        if(!numbering.explanation.includes(explanation)) numbering.explanation=[numbering.explanation,explanation].filter(Boolean).join(" ");
-        const listParts=parts(numbering).map(p=>({...p,additionalFragments:undefined}));
-        for(const part of listParts){
-          if(part.kind==="numbering"&&part.text===symbol&&part.atomIds?.includes(site.id)){
-            part.controlPresentation={category:"written-locant",level:"primary",scopeId:"functional-"+symbol,
-              scopeLabel:kind,positionLabel:symbol};
-            delete part.explanation;
-          }
-          const root=mapped.find(m=>m.root.id===part.semanticId);
-          if(root)part.controlPresentation={category:"complete-substituent",level:"primary",
-            scopeId:"parent-substituents",scopeLabel:en?"Parent substituents":"Sustituyentes de la estructura principal",
-            positionLabel:name(root.root)??root.root.text};
-        }
-        save(numbering,listParts);
-      }
-    }
-  }
   const scopeLabel=(c:NameComponent)=>{
     const ids=new Set(c.atomIds);
     const ring=(graph.rings??[]).some(r=>r.kind==="aromatic"&&r.atomIds.every(id=>ids.has(id)));

@@ -64,6 +64,6 @@ test("classification survives atom renumbering and rejects charged oxygen as hyd
 test("aromatic ring nitrogen is not inferred to be a tertiary amine",()=>{
  const g=graph(primary[11][1]);
  const structural=deriveStructuralComponents(g,primary[11][2]);
- assert.ok(!structural.components.some(c=>c.kind==="amine fragment"));
+ assert.ok(!structural.components.some(c=>c.kind==="amine fragment"&&/tertiary amine|amina terciaria/i.test(c.evidence+" "+c.evidenceEs)));
  assert.ok(structural.components.some(c=>c.kind==="ringSystem"));
 });

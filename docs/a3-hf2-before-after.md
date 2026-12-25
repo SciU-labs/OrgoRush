@@ -11,7 +11,7 @@ La auditoría ejecuta la presentación local y, cuando procede, la derivación e
 | Estructura | Ruta local antes → después | Nombre de referencia | Pasos / controles / repeticiones antes → después |
 | --- | --- | --- | --- |
 | Metoxietano | PARTIAL → PARTIAL | UNSUPPORTED | 3/2/0 → 3/2/0 |
-| N-etil-N-metilpropan-1-amina | PARTIAL → PARTIAL | UNSUPPORTED | 4/5/2 → 4/6/0 |
+| N-etil-N-metilpropan-1-amina | PARTIAL → PARTIAL | UNSUPPORTED | 4/5/2 → 4/8/0 |
 | N-metilacetamida | FULL → FULL | FULL | 4/3/1 → 4/4/0 |
 | Acetato de etilo | PARTIAL → PARTIAL | UNSUPPORTED | 3/3/0 → 3/3/0 |
 | Ácido acético | PARTIAL → PARTIAL | UNSUPPORTED | 3/3/0 → 3/3/0 |
@@ -42,17 +42,17 @@ Suma de la matriz principal, por idioma. ES y EN produjeron los mismos recuentos
 
 | Métrica | Antes | Después |
 | --- | ---: | ---: |
-| Etapas | 38 | 37 |
-| Controles primarios según el modelo | 35 | 36 |
+| Etapas | 38 | 38 |
+| Controles primarios según el modelo | 35 | 40 |
 | Secundarios clasificados | 0 | 0 |
-| Sin clasificación explícita | 35 | 36 |
+| Sin clasificación explícita | 35 | 40 |
 | Textos literalmente repetidos | 3 | 0 |
 | Identidades semánticas duplicadas | 0 | 0 |
-| Controles con intervalo nominal | 26 | 28 |
-| Controles con átomos asociados | 22 | 23 |
+| Controles con intervalo nominal | 26 | 29 |
+| Controles con átomos asociados | 22 | 27 |
 | Referencias distintas a átomos, sumadas por estructura | 49 | 49 |
 | Referencias distintas a enlaces, sumadas por estructura | 15 | 19 |
-| Etapas con explicación | 38 | 37 |
+| Etapas con explicación | 38 | 38 |
 
 El script cuenta como primarios los controles sin nivel explícito. Las categorías se solapan y los recuentos describen los modelos de presentación, incluidos los respaldos estructurales. Los intervalos y las regiones no representan necesariamente la totalidad de las referencias disponibles en la interfaz. La inspección de etiquetas y roles se complementa con pruebas negativas y capturas. Se corrigieron las etiquetas C aplicadas a heteroátomos en las rutas intervenidas y la repetición literal en la amina y la amida. No se ha medido aprendizaje ni carga cognitiva.
 

@@ -6,7 +6,7 @@ La intervención mejora la presentación de decisiones que ya admite OrgoRush. C
 
 Las rutas locales pasan por `buildActiveIupacReasoning` en `page.tsx`. La ruta de nombres reconciliados utiliza `validated-name-derivation` y `buildValidatedPriorityReasoning`. Cuando el nombre no se reconcilia completamente, `structural-derivation` y `buildStructuralPriorityReasoning` pueden ofrecer evidencia parcial. Las familias especiales, entre ellas los sistemas purínicos, tienen adaptadores propios. La presentación de controles y sus identidades se comparte mediante los mecanismos existentes de fragmentos y deduplicación.
 
-La clasificación contextual nueva en `heteroatom-pedagogy.ts` consulta elementos, órdenes de enlace, cargas y pertenencia a anillos. Agrupa los heteroátomos de funciones compuestas antes de considerar roles individuales. La ruta local la aplica cuando el nombre activo coincide con su propio nombre. La ruta reconciliada conserva sus correspondencias verificadas. Se amplió la presentación de aceptaciones manuales y el adaptador estructural, sin introducir un segundo motor de nomenclatura.
+La clasificación contextual nueva en `heteroatom-pedagogy.ts` consulta elementos, órdenes de enlace, cargas y pertenencia a anillos. Agrupa los heteroátomos de funciones compuestas antes de considerar roles individuales. La ruta local la aplica cuando el nombre activo coincide con su propio nombre. La ruta reconciliada conserva sus correspondencias verificadas. Se amplió el adaptador estructural y se conservaron los contratos históricos de las aceptaciones manuales.
 
 ## Incidencias y causas
 

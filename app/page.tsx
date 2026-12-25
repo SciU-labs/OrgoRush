@@ -7937,22 +7937,26 @@ export function buildActiveIupacReasoning(input: {
       });
       if (!linkedSubstituents.length) continue;
       const evidence: ReasoningNameFragment = {
-        text: match[0], start: match.index, kind: "numbering",
+        text: match[0], start: match.index, kind: "substituent",
         label: language === "en" ? "Substitution on nitrogen" : "Sustitución sobre nitrógeno",
-        semanticId:`nitrogen-locant:${linkedSubstituents[0]!.nitrogenAtomId}`,
-        atomIds: [...new Set(linkedSubstituents.map(item=>item.nitrogenAtomId))],bondIds:[],
+        explanation:convention==="current"?undefined:nitrogenExplanation,
+        atomIds: [...new Set(linkedSubstituents.flatMap(item=>[item.nitrogenAtomId,...item.atomIds]))],
       };
       const term=language==="en"?translateSpanishIupacToOpsin(linkedSubstituents[0]!.systematicName):linkedSubstituents[0]!.systematicName;
       const written=new RegExp(`^-(?:di|tri|tetra)?${term}`).exec(tail)?.[0];
       const additions:ReasoningNameFragment[]=[];
       const nitrogen=linkedSubstituents[0]!.nitrogenAtomId;
+      additions.push(evidence);
       if(!seenNitrogens.has(nitrogen)){
-        additions.push(evidence);
+        additions.push({text:language==="en"?"Functional nitrogen":"Nitrógeno funcional",
+          kind:"numbering",label:language==="en"?"Functional nitrogen":"Nitrógeno funcional",
+          semanticId:`nitrogen-atom:${nitrogen}`,structuralReference:"functional-nitrogen",atomIds:[nitrogen],bondIds:[]});
         seenNitrogens.add(nitrogen);
       }
       if(written){
         const ids=new Set(linkedSubstituents.flatMap(item=>[item.nitrogenAtomId,...item.atomIds]));
-        additions.push({text:match[0]+written,start:match.index,kind:"substituent",
+        additions.push({text:written.slice(1),displayText:match[0]+written,
+          start:match.index!+match[0].length+1,kind:"substituent",
           label:language==="en"?"Group bonded to nitrogen":"Grupo unido al nitrógeno",
           semanticId:`nitrogen-substituent:${match.index}`,atomIds:[...ids],
           bondIds:molecule.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(([a,b])=>[a,b])});
@@ -8055,9 +8059,9 @@ export function buildActiveIupacReasoning(input: {
         return element(id)!=="C"&&n!==undefined?[element(id)+n]:[];
       }).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
       if(hetero.length&&numberingStep){
-        numberingStep.explanation=en
+        append(numberingStep,en
           ?`The conventional ring numbering places ${hetero.join(" and ")} in the skeleton. These atoms belong to the ring.`
-          :`La numeración convencional del anillo sitúa ${hetero.join(" y ")} en el esqueleto. Estos átomos forman parte del anillo.`;
+          :`La numeración convencional del anillo sitúa ${hetero.join(" y ")} en el esqueleto. Estos átomos forman parte del anillo.`);
       }
       if(hetero.length&&!numberingStep)append(parentStep,en
         ? `The retained ring numbering places ${hetero.join(" and ")} in the ring skeleton.`

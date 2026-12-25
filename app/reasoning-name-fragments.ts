@@ -35,7 +35,7 @@ export type ReasoningNameEvidence = {
   structuralContext?: { functionKind: string; numberingScope: "parent" | "substituent";
     attachment: readonly [number, number]; locant?: number };
   /** Graph-derived structural reference that is not a literal span in the name. */
-  structuralReference?: "detected-nitro-groups" | "cip-priority-branch" | "stereogenic-center";
+  structuralReference?: "detected-nitro-groups" | "cip-priority-branch" | "stereogenic-center" | "functional-nitrogen";
   explanation?: string;
   contributions?: FunctionalContribution[];
 };

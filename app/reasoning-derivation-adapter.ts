@@ -2682,6 +2682,7 @@ function studentStructuralLabel(component: StructuralComponent, language: AppLan
   }
   if (component.kind === "amine fragment") {
     const raw = structuralFragmentLabel(component, language);
+    if(component.displayLabel==="Aromatic ring nitrogen")return en?"Aromatic ring nitrogen":"Nitrógeno del anillo aromático";
     const match = raw.match(/(primary|secondary|tertiary)/i) ?? raw.match(/(primaria|secundaria|terciaria)/i);
     if (match) return en ? `${match[1]![0]!.toUpperCase()}${match[1]!.slice(1)} amine` : `Amina ${match[1]!.toLowerCase()}`;
   }

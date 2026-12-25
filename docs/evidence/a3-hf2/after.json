@@ -98,13 +98,13 @@
           "activeName": "N-ethyl-N-methylpropan-1-amine",
           "local": {
             "steps": 4,
-            "primary": 6,
+            "primary": 8,
             "secondary": 0,
-            "unclassified": 6,
+            "unclassified": 8,
             "repeated": 0,
             "duplicateSemanticIds": 0,
-            "namedControls": 6,
-            "mappedControls": 4,
+            "namedControls": 7,
+            "mappedControls": 6,
             "referencedAtoms": 7,
             "referencedBonds": 3,
             "explainedDecisions": 4,
@@ -122,10 +122,16 @@
                 "text": "N"
               },
               {
-                "text": "N-ethyl"
+                "text": "Functional nitrogen"
               },
               {
-                "text": "N-methyl"
+                "text": "ethyl"
+              },
+              {
+                "text": "N"
+              },
+              {
+                "text": "methyl"
               }
             ],
             "explanations": [
@@ -153,13 +159,13 @@
           "activeName": "N-etil-N-metilpropan-1-amina",
           "local": {
             "steps": 4,
-            "primary": 6,
+            "primary": 8,
             "secondary": 0,
-            "unclassified": 6,
+            "unclassified": 8,
             "repeated": 0,
             "duplicateSemanticIds": 0,
-            "namedControls": 6,
-            "mappedControls": 4,
+            "namedControls": 7,
+            "mappedControls": 6,
             "referencedAtoms": 7,
             "referencedBonds": 3,
             "explainedDecisions": 4,
@@ -177,10 +183,16 @@
                 "text": "N"
               },
               {
-                "text": "N-etil"
+                "text": "Nitrógeno funcional"
               },
               {
-                "text": "N-metil"
+                "text": "etil"
+              },
+              {
+                "text": "N"
+              },
+              {
+                "text": "metil"
               }
             ],
             "explanations": [
@@ -217,13 +229,13 @@
           "activeName": "N-methylethanamide",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 4,
             "referencedBonds": 1,
             "explainedDecisions": 4,
@@ -238,7 +250,10 @@
                 "text": "N"
               },
               {
-                "text": "N-methyl"
+                "text": "Functional nitrogen"
+              },
+              {
+                "text": "methyl"
               }
             ],
             "explanations": [
@@ -294,7 +309,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "The principal functional group is amide and it is expressed by its characteristic suffix. The nitrogen is bonded directly to the carbonyl carbon, forming the amide group –C(=O)N."
+                "text": "The principal functional group is amide and it is expressed by its characteristic suffix."
               },
               {
                 "title": "Parent structure",
@@ -302,7 +317,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The parent chain is numbered C1–C2. The locant N identifies the amide nitrogen. “N-methyl” denote groups bonded directly to that atom."
+                "text": "The parent chain is numbered C1–C2. The N locant places “methyl” on the amide nitrogen."
               },
               {
                 "title": "Substituents and locants",
@@ -319,13 +334,13 @@
           "activeName": "N-metiletanamida",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 4,
             "referencedBonds": 1,
             "explainedDecisions": 4,
@@ -340,7 +355,10 @@
                 "text": "N"
               },
               {
-                "text": "N-metil"
+                "text": "Nitrógeno funcional"
+              },
+              {
+                "text": "metil"
               }
             ],
             "explanations": [
@@ -396,7 +414,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "La función principal es amida y se expresa mediante su sufijo característico. El nitrógeno está unido directamente al carbono carbonílico y forma el grupo amida –C(=O)N."
+                "text": "La función principal es amida y se expresa mediante su sufijo característico."
               },
               {
                 "title": "Estructura principal",
@@ -404,7 +422,7 @@
               },
               {
                 "title": "Numeración",
-                "text": "La cadena principal se numera de C1 a C2. El localizador N identifica el nitrógeno amídico. «N-metil» indican grupos unidos directamente a ese átomo."
+                "text": "La cadena principal se numera de C1 a C2. El localizador N sitúa «metil» en el nitrógeno amídico."
               },
               {
                 "title": "Sustituyentes y localizadores",
@@ -637,7 +655,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The conventional ring numbering places N1 in the skeleton. These atoms belong to the ring."
+                "text": "Numbering is chosen from the end that gives the substituents the lowest locants. The conventional ring numbering places N1 in the skeleton. These atoms belong to the ring."
               },
               {
                 "title": "Substituents and locants",
@@ -680,7 +698,7 @@
               },
               {
                 "title": "Numeración razonada",
-                "text": "La numeración convencional del anillo sitúa N1 en el esqueleto. Estos átomos forman parte del anillo."
+                "text": "En el anillo se eligen el punto de inicio y el sentido que respetan esa jerarquía. La numeración convencional del anillo sitúa N1 en el esqueleto. Estos átomos forman parte del anillo."
               },
               {
                 "title": "Sustituyentes y localizadores",
@@ -725,7 +743,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The conventional ring numbering places N1 in the skeleton. These atoms belong to the ring."
+                "text": "Admissible aromatic-ring numberings are compared using the locants of the groups cited as prefixes. The aromatic parent ring has 6 positions: 1 nitrogen atom at position 1 and 5 carbons. Its π system is delocalized, so this explanation assigns no individual double-bond positions. The conventional ring numbering places N1 in the skeleton. These atoms belong to the ring."
               }
             ]
           },
@@ -753,7 +771,7 @@
               },
               {
                 "title": "Numeración razonada",
-                "text": "La numeración convencional del anillo sitúa N1 en el esqueleto. Estos átomos forman parte del anillo."
+                "text": "En el anillo aromático se comparan las numeraciones admisibles según los localizadores de los grupos citados como prefijos. El anillo aromático progenitor tiene 6 posiciones: 1 nitrógeno en la posición 1 y 5 carbonos. Su sistema π está deslocalizado, por lo que esta explicación no asigna localizadores a enlaces dobles individuales. La numeración convencional del anillo sitúa N1 en el esqueleto. Estos átomos forman parte del anillo."
               }
             ]
           },
@@ -1238,7 +1256,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "The principal functional group is amide and it is expressed by its characteristic suffix. The amide has priority over the hydroxyl group, so hydroxy- is expressed as a prefix while amide supplies the suffix. The nitrogen is bonded directly to the carbonyl carbon, forming the amide group –C(=O)N."
+                "text": "The principal functional group is amide and it is expressed by its characteristic suffix. The amide has priority over the hydroxyl group, so hydroxy- is expressed as a prefix while amide supplies the suffix."
               },
               {
                 "title": "Parent structure",
@@ -1348,7 +1366,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "La función principal es amida y se expresa mediante su sufijo característico. La amida tiene prioridad sobre el grupo hidroxilo: hidroxi- se expresa como prefijo y la amida aporta el sufijo. El nitrógeno está unido directamente al carbono carbonílico y forma el grupo amida –C(=O)N."
+                "text": "La función principal es amida y se expresa mediante su sufijo característico. La amida tiene prioridad sobre el grupo hidroxilo: hidroxi- se expresa como prefijo y la amida aporta el sufijo."
               },
               {
                 "title": "Estructura principal",
@@ -1385,23 +1403,26 @@
         "en": {
           "activeName": "nombre no disponible para estructuras complejas",
           "local": {
-            "steps": 3,
-            "primary": 6,
+            "steps": 4,
+            "primary": 7,
             "secondary": 0,
-            "unclassified": 6,
+            "unclassified": 7,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 0,
-            "mappedControls": 6,
+            "mappedControls": 7,
             "referencedAtoms": 14,
             "referencedBonds": 15,
-            "explainedDecisions": 3,
+            "explainedDecisions": 4,
             "controls": [
               {
                 "text": "Amide group · 1"
               },
               {
                 "text": "Amide group · 2"
+              },
+              {
+                "text": "Aromatic ring nitrogen"
               },
               {
                 "text": "Ring system"
@@ -1420,6 +1441,10 @@
               {
                 "title": "Amide group",
                 "text": "Amide group · 1: The nitrogen is bonded directly to the carbonyl carbon, forming the amide group –C(=O)N. Amide group · 2: The nitrogen is bonded directly to the carbonyl carbon, forming the amide group –C(=O)N."
+              },
+              {
+                "title": "Aromatic ring nitrogen",
+                "text": "The nitrogen has the bonds of a aromatic ring nitrogen."
               },
               {
                 "title": "Ring system",
@@ -1494,7 +1519,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The conventional purine map places nitrogen at 1, 3, 7 and 9 and the shared carbons at 4 and 5. The written locants refer to this map."
+                "text": "The conventional purine map places nitrogen at N1, N3, N7 and N9 and the shared carbons at C4 and C5. The written locants refer to this map."
               },
               {
                 "title": "Place the methyl groups",
@@ -1514,23 +1539,26 @@
         "es": {
           "activeName": "Nombre no disponible para estructuras complejas",
           "local": {
-            "steps": 3,
-            "primary": 6,
+            "steps": 4,
+            "primary": 7,
             "secondary": 0,
-            "unclassified": 6,
+            "unclassified": 7,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 0,
-            "mappedControls": 6,
+            "mappedControls": 7,
             "referencedAtoms": 14,
             "referencedBonds": 15,
-            "explainedDecisions": 3,
+            "explainedDecisions": 4,
             "controls": [
               {
                 "text": "Grupo amida · 1"
               },
               {
                 "text": "Grupo amida · 2"
+              },
+              {
+                "text": "Nitrógeno del anillo aromático"
               },
               {
                 "text": "Sistema de anillos"
@@ -1549,6 +1577,10 @@
               {
                 "title": "Grupo amida",
                 "text": "Grupo amida · 1: El nitrógeno está unido directamente al carbono carbonílico y forma el grupo amida –C(=O)N. Grupo amida · 2: El nitrógeno está unido directamente al carbono carbonílico y forma el grupo amida –C(=O)N."
+              },
+              {
+                "title": "Nitrógeno del anillo aromático",
+                "text": "El nitrógeno presenta los enlaces propios de una nitrógeno del anillo aromático."
               },
               {
                 "title": "Sistema de anillos",
@@ -1623,7 +1655,7 @@
               },
               {
                 "title": "Numeración",
-                "text": "El mapa convencional de la purina sitúa los nitrógenos en 1, 3, 7 y 9 y los carbonos compartidos en 4 y 5. Los localizadores escritos remiten a este mapa."
+                "text": "El mapa convencional de la purina sitúa los nitrógenos en N1, N3, N7 y N9 y los carbonos compartidos en C4 y C5. Los localizadores escritos remiten a este mapa."
               },
               {
                 "title": "Situar los metilos",
@@ -1748,13 +1780,13 @@
           "activeName": "N-ethylethanamine",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 5,
             "referencedBonds": 2,
             "explainedDecisions": 4,
@@ -1769,7 +1801,10 @@
                 "text": "N"
               },
               {
-                "text": "N-ethyl"
+                "text": "Functional nitrogen"
+              },
+              {
+                "text": "ethyl"
               }
             ],
             "explanations": [
@@ -1797,13 +1832,13 @@
           "activeName": "N-etiletanamina",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 5,
             "referencedBonds": 2,
             "explainedDecisions": 4,
@@ -1818,7 +1853,10 @@
                 "text": "N"
               },
               {
-                "text": "N-etil"
+                "text": "Nitrógeno funcional"
+              },
+              {
+                "text": "etil"
               }
             ],
             "explanations": [
@@ -1855,13 +1893,13 @@
           "activeName": "N,N-dimethylethanamide",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 5,
             "referencedBonds": 2,
             "explainedDecisions": 4,
@@ -1876,7 +1914,10 @@
                 "text": "N,N"
               },
               {
-                "text": "N,N-dimethyl"
+                "text": "Functional nitrogen"
+              },
+              {
+                "text": "dimethyl"
               }
             ],
             "explanations": [
@@ -1935,7 +1976,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "The principal functional group is amide and it is expressed by its characteristic suffix. The nitrogen is bonded directly to the carbonyl carbon, forming the amide group –C(=O)N."
+                "text": "The principal functional group is amide and it is expressed by its characteristic suffix."
               },
               {
                 "title": "Parent structure",
@@ -1960,13 +2001,13 @@
           "activeName": "N,N-dimetiletanamida",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 5,
             "referencedBonds": 2,
             "explainedDecisions": 4,
@@ -1981,7 +2022,10 @@
                 "text": "N,N"
               },
               {
-                "text": "N,N-dimetil"
+                "text": "Nitrógeno funcional"
+              },
+              {
+                "text": "dimetil"
               }
             ],
             "explanations": [
@@ -2040,7 +2084,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "La función principal es amida y se expresa mediante su sufijo característico. El nitrógeno está unido directamente al carbono carbonílico y forma el grupo amida –C(=O)N."
+                "text": "La función principal es amida y se expresa mediante su sufijo característico."
               },
               {
                 "title": "Estructura principal",
@@ -2326,7 +2370,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The conventional ring numbering places N1 in the skeleton. These atoms belong to the ring."
+                "text": "Numbering is chosen from the end that gives the substituents the lowest locants. The conventional ring numbering places N1 in the skeleton. These atoms belong to the ring."
               },
               {
                 "title": "Substituents and locants",
@@ -2358,7 +2402,7 @@
               },
               {
                 "title": "Numeración razonada",
-                "text": "La numeración convencional del anillo sitúa N1 en el esqueleto. Estos átomos forman parte del anillo."
+                "text": "En el anillo se eligen el punto de inicio y el sentido que respetan esa jerarquía. La numeración convencional del anillo sitúa N1 en el esqueleto. Estos átomos forman parte del anillo."
               },
               {
                 "title": "Sustituyentes y localizadores",
@@ -2589,13 +2633,13 @@
           "activeName": "N-ethylethanamide",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 5,
             "referencedBonds": 2,
             "explainedDecisions": 4,
@@ -2610,7 +2654,10 @@
                 "text": "N"
               },
               {
-                "text": "N-ethyl"
+                "text": "Functional nitrogen"
+              },
+              {
+                "text": "ethyl"
               }
             ],
             "explanations": [
@@ -2666,7 +2713,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "The principal functional group is amide and it is expressed by its characteristic suffix. The nitrogen is bonded directly to the carbonyl carbon, forming the amide group –C(=O)N."
+                "text": "The principal functional group is amide and it is expressed by its characteristic suffix."
               },
               {
                 "title": "Parent structure",
@@ -2674,7 +2721,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The parent chain is numbered C1–C2. The locant N identifies the amide nitrogen. “N-ethyl” denote groups bonded directly to that atom."
+                "text": "The parent chain is numbered C1–C2. The N locant places “ethyl” on the amide nitrogen."
               },
               {
                 "title": "Substituents and locants",
@@ -2691,13 +2738,13 @@
           "activeName": "N-etiletanamida",
           "local": {
             "steps": 4,
-            "primary": 4,
+            "primary": 5,
             "secondary": 0,
-            "unclassified": 4,
+            "unclassified": 5,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 4,
-            "mappedControls": 3,
+            "mappedControls": 4,
             "referencedAtoms": 5,
             "referencedBonds": 2,
             "explainedDecisions": 4,
@@ -2712,7 +2759,10 @@
                 "text": "N"
               },
               {
-                "text": "N-etil"
+                "text": "Nitrógeno funcional"
+              },
+              {
+                "text": "etil"
               }
             ],
             "explanations": [
@@ -2768,7 +2818,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "La función principal es amida y se expresa mediante su sufijo característico. El nitrógeno está unido directamente al carbono carbonílico y forma el grupo amida –C(=O)N."
+                "text": "La función principal es amida y se expresa mediante su sufijo característico."
               },
               {
                 "title": "Estructura principal",
@@ -2776,7 +2826,7 @@
               },
               {
                 "title": "Numeración",
-                "text": "La cadena principal se numera de C1 a C2. El localizador N identifica el nitrógeno amídico. «N-etil» indican grupos unidos directamente a ese átomo."
+                "text": "La cadena principal se numera de C1 a C2. El localizador N sitúa «etil» en el nitrógeno amídico."
               },
               {
                 "title": "Sustituyentes y localizadores",
@@ -3148,7 +3198,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "P-41 places phenolic and alcoholic hydroxyls in the same class. The ol suffix expresses 1 hydroxyl group(s) (1 aliphatic). The oxygen belongs to a hydroxyl group bonded to carbon."
+                "text": "P-41 places phenolic and alcoholic hydroxyls in the same class. The ol suffix expresses 1 hydroxyl group(s) (1 aliphatic)."
               },
               {
                 "title": "Parent structure",
@@ -3339,7 +3389,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "P-41 sitúa los hidroxilos fenólicos y alcohólicos en la misma clase. El sufijo ol expresa 1 grupo(s) hidroxilo (1 alifático). El oxígeno pertenece a un grupo hidroxilo unido a carbono."
+                "text": "P-41 sitúa los hidroxilos fenólicos y alcohólicos en la misma clase. El sufijo ol expresa 1 grupo(s) hidroxilo (1 alifático)."
               },
               {
                 "title": "Estructura principal",
@@ -3397,13 +3447,13 @@
           "activeName": "N--1-alcoxi-N-methylbencen-1-amine",
           "local": {
             "steps": 4,
-            "primary": 2,
+            "primary": 3,
             "secondary": 0,
-            "unclassified": 2,
+            "unclassified": 3,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 2,
-            "mappedControls": 2,
+            "mappedControls": 3,
             "referencedAtoms": 2,
             "referencedBonds": 1,
             "explainedDecisions": 4,
@@ -3412,7 +3462,10 @@
                 "text": "N"
               },
               {
-                "text": "N-methyl"
+                "text": "Functional nitrogen"
+              },
+              {
+                "text": "methyl"
               }
             ],
             "explanations": [
@@ -3518,7 +3571,7 @@
               },
               {
                 "title": "Numbering",
-                "text": "The amine fixes parent C1. Carbon substituents occur at C3. Ring locants start again at the attachment carbon. The parent chain is numbered C1–C3. “phenyl” is attached at parent C3. “[4-(trifluoromethyl)phenoxy]” is attached at parent C3. The locants 1, 3 identify positions on the parent structure. The locant N identifies the amine nitrogen. “N-methyl” denote groups bonded directly to that atom."
+                "text": "The amine fixes parent C1. Carbon substituents occur at C3. Ring locants start again at the attachment carbon. The parent chain is numbered C1–C3. The N locant places “methyl” on the amine nitrogen. “phenyl” is attached at parent C3. “[4-(trifluoromethyl)phenoxy]” is attached at parent C3. The locants 1, 3 identify positions on the parent structure."
               },
               {
                 "title": "Build the aromatic substituent",
@@ -3547,13 +3600,13 @@
           "activeName": "N--1-alcoxi-N-metilbencen-1-amina",
           "local": {
             "steps": 4,
-            "primary": 2,
+            "primary": 3,
             "secondary": 0,
-            "unclassified": 2,
+            "unclassified": 3,
             "repeated": 0,
             "duplicateSemanticIds": 0,
             "namedControls": 2,
-            "mappedControls": 2,
+            "mappedControls": 3,
             "referencedAtoms": 2,
             "referencedBonds": 1,
             "explainedDecisions": 4,
@@ -3562,7 +3615,10 @@
                 "text": "N"
               },
               {
-                "text": "N-metil"
+                "text": "Nitrógeno funcional"
+              },
+              {
+                "text": "metil"
               }
             ],
             "explanations": [
@@ -3668,7 +3724,7 @@
               },
               {
                 "title": "Numeración",
-                "text": "La amina fija C1 de la estructura principal. Los sustituyentes sobre carbono se sitúan en C3. Los localizadores del anillo se cuentan desde su carbono de unión. La cadena principal se numera de C1 a C3. «fenil» se une en C3 de la estructura principal. «[4-(trifluorometil)fenoxi]» se une en C3 de la estructura principal. Los localizadores 1, 3 identifican posiciones de la estructura principal. El localizador N identifica el nitrógeno de la amina. «N-metil» indican grupos unidos directamente a ese átomo."
+                "text": "La amina fija C1 de la estructura principal. Los sustituyentes sobre carbono se sitúan en C3. Los localizadores del anillo se cuentan desde su carbono de unión. La cadena principal se numera de C1 a C3. El localizador N sitúa «metil» en el nitrógeno de la amina. «fenil» se une en C3 de la estructura principal. «[4-(trifluorometil)fenoxi]» se une en C3 de la estructura principal. Los localizadores 1, 3 identifican posiciones de la estructura principal."
               },
               {
                 "title": "Construcción del sustituyente aromático",
@@ -3834,7 +3890,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "The principal functional group is carboxylic acid and it is expressed by its characteristic suffix. The carbonyl oxygen and hydroxyl oxygen belong to the same carboxyl group, –C(=O)OH."
+                "text": "The principal functional group is carboxylic acid and it is expressed by its characteristic suffix."
               },
               {
                 "title": "Parent structure",
@@ -3991,7 +4047,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "La función principal es ácido carboxílico y se expresa mediante su sufijo característico. El oxígeno carbonílico y el del hidroxilo pertenecen al mismo grupo carboxilo, –C(=O)OH."
+                "text": "La función principal es ácido carboxílico y se expresa mediante su sufijo característico."
               },
               {
                 "title": "Estructura principal",
@@ -4112,7 +4168,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "The carboxylic acid (–COOH) is the principal function and gives the parent its name, benzoic acid. The carbonyl oxygen and hydroxyl oxygen belong to the same carboxyl group, –C(=O)OH."
+                "text": "The carboxylic acid (–COOH) is the principal function and gives the parent its name, benzoic acid."
               },
               {
                 "title": "Parent structure",
@@ -4216,7 +4272,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "El ácido carboxílico (–COOH) es la función principal y da nombre a la estructura principal, el ácido benzoico. El oxígeno carbonílico y el del hidroxilo pertenecen al mismo grupo carboxilo, –C(=O)OH."
+                "text": "El ácido carboxílico (–COOH) es la función principal y da nombre a la estructura principal, el ácido benzoico."
               },
               {
                 "title": "Estructura principal",
@@ -4373,7 +4429,7 @@
               },
               {
                 "title": "Identify the principal function",
-                "text": "The mapped hydroxyl group is expressed by the validated alcohol ending at its naphthalene locant. The hydroxyl oxygen is bonded directly to an aromatic ring carbon: this is a phenolic hydroxyl."
+                "text": "The mapped hydroxyl group is expressed by the validated alcohol ending at its naphthalene locant."
               },
               {
                 "title": "Build the name",
@@ -4513,7 +4569,7 @@
               },
               {
                 "title": "Identificar la función principal",
-                "text": "El hidroxilo mapeado se expresa mediante la terminación de alcohol validada en su localizador del naftaleno. El oxígeno del hidroxilo está unido directamente a un carbono aromático y forma un hidroxilo fenólico."
+                "text": "El hidroxilo mapeado se expresa mediante la terminación de alcohol validada en su localizador del naftaleno."
               },
               {
                 "title": "Construir el nombre",
@@ -4774,7 +4830,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. Two hydroxyl groups bonded directly to the aromatic ring are expressed by the diol suffix (2). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes. The hydroxyl oxygen is bonded directly to an aromatic ring carbon: this is a phenolic hydroxyl."
+                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. Two hydroxyl groups bonded directly to the aromatic ring are expressed by the diol suffix (2). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes."
               },
               {
                 "title": "Parent structure",
@@ -4909,7 +4965,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Dos grupos hidroxilo unidos directamente al anillo aromático se expresan mediante el sufijo diol (2). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-. El oxígeno del hidroxilo está unido directamente a un carbono aromático y forma un hidroxilo fenólico."
+                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Dos grupos hidroxilo unidos directamente al anillo aromático se expresan mediante el sufijo diol (2). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-."
               },
               {
                 "title": "Estructura principal",
@@ -5053,7 +5109,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. Two hydroxyl groups bonded directly to the aromatic ring are expressed by the diol suffix (2). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes. The hydroxyl oxygen is bonded directly to an aromatic ring carbon: this is a phenolic hydroxyl."
+                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. Two hydroxyl groups bonded directly to the aromatic ring are expressed by the diol suffix (2). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes."
               },
               {
                 "title": "Parent structure",
@@ -5188,7 +5244,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Dos grupos hidroxilo unidos directamente al anillo aromático se expresan mediante el sufijo diol (2). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-. El oxígeno del hidroxilo está unido directamente a un carbono aromático y forma un hidroxilo fenólico."
+                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Dos grupos hidroxilo unidos directamente al anillo aromático se expresan mediante el sufijo diol (2). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-."
               },
               {
                 "title": "Estructura principal",
@@ -5329,7 +5385,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. Two hydroxyl groups bonded directly to the aromatic ring are expressed by the diol suffix (2). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes. The hydroxyl oxygen is bonded directly to an aromatic ring carbon: this is a phenolic hydroxyl."
+                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. Two hydroxyl groups bonded directly to the aromatic ring are expressed by the diol suffix (2). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes."
               },
               {
                 "title": "Parent structure",
@@ -5461,7 +5517,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Dos grupos hidroxilo unidos directamente al anillo aromático se expresan mediante el sufijo diol (2). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-. El oxígeno del hidroxilo está unido directamente a un carbono aromático y forma un hidroxilo fenólico."
+                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Dos grupos hidroxilo unidos directamente al anillo aromático se expresan mediante el sufijo diol (2). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-."
               },
               {
                 "title": "Estructura principal",
@@ -5570,7 +5626,7 @@
             "explanations": [
               {
                 "title": "Principal functional group",
-                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. One hydroxyl group bonded directly to the aromatic ring is expressed by the ol suffix (1). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes. The hydroxyl oxygen is bonded directly to an aromatic ring carbon: this is a phenolic hydroxyl."
+                "text": "Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. One hydroxyl group bonded directly to the aromatic ring is expressed by the ol suffix (1). One additional hydroxyl group on a side chain is cited as hydroxy- prefixes."
               },
               {
                 "title": "Parent structure",
@@ -5670,7 +5726,7 @@
             "explanations": [
               {
                 "title": "Grupo funcional principal",
-                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Un grupo hidroxilo unido directamente al anillo aromático se expresa mediante el sufijo ol (1). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-. El oxígeno del hidroxilo está unido directamente a un carbono aromático y forma un hidroxilo fenólico."
+                "text": "Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. Un grupo hidroxilo unido directamente al anillo aromático se expresa mediante el sufijo ol (1). El hidroxilo de la cadena lateral se cita como prefijo hidroxi-."
               },
               {
                 "title": "Estructura principal",
