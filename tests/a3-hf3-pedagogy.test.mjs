@@ -4,6 +4,7 @@ import {moleculeFromSmiles} from "../app/openchemlib-adapter.ts";
 import {integrateLocalCoverage} from "../app/local-coverage-pedagogy.ts";
 import {reasoningFragmentId} from "../app/reasoning-visual-targets.ts";
 import {renderPedagogicalDecisionPlan} from "../app/pedagogical-decision-model.ts";
+import {displayedRationale} from "../app/semantic-control-deduplication.ts";
 
 function graph(smiles){const result=moleculeFromSmiles(smiles);assert.ok(result.ok);return result.molecule;}
 function project(molecule,parent,numbering,name){
@@ -49,5 +50,6 @@ test("a promoted detail is not repeated in the rationale",()=>{
   const [step]=renderPedagogicalDecisionPlan([decision],[{id:"s",title:{es:"Sitio",en:"Site"},
     decisionIds:["site"],detailDecisionIds:["site"],componentIds:[]}],"es");
   assert.equal(step.explanation,"N1 se une al metilo.");
-  assert.equal(step.advancedExplanation,"El localizador indica el extremo parental.");
+  assert.match(step.advancedExplanation,/N1 se une al metilo/);
+  assert.equal(displayedRationale(step.explanation,step.advancedExplanation),"El localizador indica el extremo parental.");
 });

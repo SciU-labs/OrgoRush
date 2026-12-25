@@ -52,6 +52,7 @@ import { resolveDerivationConsistency } from "./derivation-consistency";
 import { addDoubleBondEvidence, addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, hasPedagogicalRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
+import { displayedRationale } from "./semantic-control-deduplication";
 import { compareGeometricNumbering, compareTetrahedralNumbering, geometricNumberingDecision, numberingDecision, numberingDecisionRationale, numberingDecisionSummary,
   prefixCitationExplanation, tetrahedralNumberingDecision, type GeometricNumberingEvidence, type TetrahedralNumberingEvidence } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
@@ -1036,10 +1037,11 @@ function TestosteroneReasoningControls({step,language,visualTarget,selectedFragm
 }
 
 function PedagogicalRationale({step,language,steroid,alternatives,onActivate,activeId}:{step:PriorityReasoningStep;language:AppLanguage;steroid:boolean; alternatives: ReturnType<typeof meaningfulParentAlternatives>; onActivate: (target: ReasoningVisualTarget) => void; activeId?: string}) {
-  if(!hasPedagogicalRationale(step.advancedExplanation))return null;
+  const rationale=displayedRationale(step.explanation,step.advancedExplanation);
+  if(!hasPedagogicalRationale(rationale))return null;
   return <details className="steroid-advanced-rationale" data-reasoning-rationale={step.number} data-steroid-rationale={steroid ? step.number : undefined}>
     <summary>{language==="en"?"Why?":"¿Por qué?"}</summary>
-    <div><p>{step.advancedExplanation}</p>
+    <div><p>{rationale}</p>
       {alternatives.map(candidate => {
         const n = candidate.atomIds.length, groups = candidate.principalGroupCount;
         const kind = candidate.regionKind === "acyclic-chain" || !candidate.regionKind

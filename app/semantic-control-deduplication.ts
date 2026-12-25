@@ -9,6 +9,13 @@ const sortedAtoms = (ids: readonly number[]) => [...new Set(ids)].sort((a,b)=>a-
 const sortedBonds = (ids: readonly (readonly [number,number])[]) =>
   [...new Set(ids.map(([a,b])=>`${Math.min(a,b)}:${Math.max(a,b)}`))].sort();
 
+/** Keep technical decision evidence intact and omit exact repeated sentences
+ * from the displayed rationale. */
+export function displayedRationale(explanation:string, rationale?:string) {
+  return (rationale??"").split(/(?<=[.!?])\s+/).map(s=>s.trim())
+    .filter(s=>s&&!(s.length>15&&explanation.includes(s))).join(" ");
+}
+
 /** A semantic ID identifies a decision within the existing presentation. Equal
  * regions alone cannot establish equivalence. Missing evidence keeps both controls. */
 export function equivalentPedagogicalControls(

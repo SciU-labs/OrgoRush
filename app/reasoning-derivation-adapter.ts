@@ -2874,9 +2874,9 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
   const studentComponents = derivation.components.filter(component => component.kind !== "fragment connection"
     && studentStructuralLabel(component, language, input.graph) !== undefined);
   const isStructuralMotif=(component:StructuralComponent)=>{
-    const label=studentStructuralLabel(component,language,input.graph)??"";
-    return ["aromatic substituent fragment","phenoxy fragment","benzyl fragment","substituted phenoxy fragment"].includes(component.kind)
-      && !derivation.name.text.toLowerCase().includes(label.toLowerCase());
+    const local=component.nomenclature;
+    return component.kind==="aromatic substituent fragment"&&Boolean(local)
+      &&![local!.name,local!.nameEs].some(name=>derivation.name.text.toLowerCase().includes(name.toLowerCase()));
   };
   const kinds = [...new Set(studentComponents.map(component => component.kind))]
     .sort((a, b) => ranks[a] - ranks[b] || a.localeCompare(b));
