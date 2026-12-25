@@ -3100,11 +3100,11 @@
               },
               {
                 "title": "Numbering",
-                "text": "The ether oxygen is attached at parent position 3."
+                "text": "The principal group (Alcohol) has the same locants from either end (C2). Citation order breaks the tie. “amino” is the first prefix whose locants differ: 1 versus 3."
               },
               {
                 "title": "Substituents and locants",
-                "text": "The alkoxy group joins the parent through oxygen. The carbon bonded to that oxygen belongs to the substituent. The displayed name is 1-amino-3-methoxypropan-2-ol."
+                "text": "Substituent names and locants follow the selected parent numbering: 3-methoxy, 1-amino. Multiplicative prefixes such as di-, tri-, and tetra- are used when the same substituent occurs more than once. In this structure, the ether linkage –O–R contributes the prefix “3-methoxy”. In this structure, the amino group attached to the parent contributes the prefix “1-amino”. The oxygen connects two carbon groups through C–O–C."
               },
               {
                 "title": "Alphabetical order",
@@ -3291,11 +3291,11 @@
               },
               {
                 "title": "Numeración razonada",
-                "text": "El oxígeno éter se une a la posición 3 de la estructura principal."
+                "text": "La función principal queda en C2 desde ambos extremos. El sufijo -ol expresa la función alcohol; C2 indica el localizador del grupo –OH. Se comparan los sustituyentes. Los sustituyentes conservan el mismo conjunto de localizadores desde ambos extremos. El orden de cita resuelve el empate. «amino» es el primer prefijo cuyos localizadores difieren: 1 frente a 3."
               },
               {
                 "title": "Sustituyentes y localizadores",
-                "text": "El grupo alcoxi se une a la estructura principal mediante oxígeno. El carbono unido a ese oxígeno pertenece al sustituyente. El nombre mostrado es 1-amino-3-metoxipropan-2-ol."
+                "text": "Con la orientación ya evaluada, se ubican un amino en C1 y un metoxi en C3. Los prefijos se incorporan con los localizadores de la orientación seleccionada. En esta estructura, el enlace éter –O–R aporta el prefijo «3-metoxi». En esta estructura, el grupo amino unido al padre aporta el prefijo «1-amino». El oxígeno conecta dos grupos carbonados mediante C–O–C."
               },
               {
                 "title": "Orden alfabético",

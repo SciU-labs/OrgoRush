@@ -8004,7 +8004,12 @@ export function buildActiveIupacReasoning(input: {
           ? `The acid-derived and oxygen-bound organic portions contribute to the displayed name “${displayedName}”.`
           : `La porción derivada del ácido y la porción orgánica unida al oxígeno contribuyen al nombre mostrado «${displayedName}».`);
       }
-      if(role.role==="ether"&&role.attachment&&parentStep&&substituentStep){
+      if(role.role==="ether"&&role.attachment&&substituentStep
+        &&(analysis.family!=="acyclic"||analysis.substituents.length!==1)){
+        append(substituentStep,heteroatomRoleExplanation(role,language));
+      }
+      if(role.role==="ether"&&role.attachment&&parentStep&&substituentStep
+        &&analysis.family==="acyclic"&&analysis.substituents.length===1){
         const {joining,parent}=role.attachment;
         const outer=analysis.numberedAtoms.get(parent);
         const other=role.atomIds.find(id=>element(id)==="C"&&!analysis.mainChain.includes(id));
