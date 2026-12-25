@@ -136,18 +136,28 @@ async function build(page, name, support='FULL') {
 // Start observing before the native click. Snapshot the transient selection in
 // one browser operation so its 2s expiry cannot split presence and data reads.
 async function captureRegion(page, trigger, keyboard = false) {
+  const fragmentId=await trigger.getAttribute('data-name-fragment');
+  // Structural controls may be in the secondary disclosure introduced by HF3.
+  for(const disclosure of await trigger.locator('xpath=ancestor::details').all()) {
+    if(!(await disclosure.evaluate(el=>el.open))) await disclosure.locator('summary').first().click();
+  }
   await page.locator('.reasoning-visual-overlay').waitFor({state:'hidden'});
   const [snapshot]=await Promise.all([
-    page.waitForFunction(()=>{
+    page.waitForFunction(({keyboard,fragmentId})=>{
       const node=document.querySelector('.reasoning-visual-overlay');
       if(!node)return null;
+      const control=fragmentId&&[...document.querySelectorAll('[data-name-fragment]')]
+        .find(el=>el.getAttribute('data-name-fragment')===fragmentId&&el.getAttribute('aria-pressed')==='true');
+      if(keyboard && (!control || !node.dataset.reasoningFragment
+        || JSON.parse(node.dataset.reasoningFragment).at(-1)!==fragmentId))return null;
       return {
+        pressed:control?.getAttribute('aria-pressed'),
         atoms:[...node.querySelectorAll('[data-reasoning-atom]')].map(n=>Number(n.dataset.reasoningAtom)).sort((a,b)=>a-b),
         bonds:[...node.querySelectorAll('[data-reasoning-bond]')].map(n=>n.dataset.reasoningBond),
         locants:[...node.querySelectorAll('[data-reasoning-locant]')].map(n=>n.dataset.reasoningLocant),
         numbering:[...node.querySelectorAll('[data-reasoning-locant]')].map(n=>[Number(n.dataset.reasoningLocant),n.querySelector('text').textContent]),
       };
-    }),
+    },{keyboard,fragmentId}),
     keyboard ? trigger.press('Space') : trigger.click(),
   ]);
   const value=await snapshot.jsonValue();await snapshot.dispose();return value;
@@ -390,7 +400,7 @@ if (phase7) test("purine attachment rationale and fresh carbonyl selections in b
           const control = panel.locator(`[data-name-fragment="${id}"]`);
           assert.equal(await control.count(), 1, `${lang}/${index}: exactly one control for locant ${locant+1}`);
           const selected = await captureRegion(page, control, true);
-          assert.equal(await control.getAttribute('aria-pressed'), 'true', `${lang}/${index}: keyboard activated locant ${locant+1}`);
+          assert.equal(selected.pressed, 'true', `${lang}/${index}: keyboard activated locant ${locant+1}`);
           assert.deepEqual(selected.atoms, [atom], `${lang}/${index}: parent locant ${locant+1} atom`);
           assert.deepEqual(selected.bonds, [], `${lang}/${index}: parent locant ${locant+1} has no bond target`);
         }
