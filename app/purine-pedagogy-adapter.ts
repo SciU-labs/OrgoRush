@@ -157,10 +157,14 @@ export function adaptPurineEvidence(graph: GeneratedMolecule, derivation: Valida
     const locantsId = decide("purine.oxo.locants","attachment-locants","carbonyl-locants-from-ring-carbons",region,[oxo.id + ".locants"],
       {en:`The suffix locants ${positions(region)} identify the ring carbons of the C=O bonds.`,
         es:`Los localizadores ${positions(region)} del sufijo identifican los carbonos del anillo que forman los enlaces C=O.`},sites.map(site => site.id));
+    const parentLabels = new Map(numberedParent.numbering.map(([atom,locant])=>[atom,label(atom,locant)]));
+    const adjacency = region.bondIds.map(([site])=>({site:parentLabels.get(site),
+      neighbors:graph.bonds.flatMap(([a,b])=>a===site&&parentLabels.has(b)?[parentLabels.get(b)!]:b===site&&parentLabels.has(a)?[parentLabels.get(a)!]:[])}));
     const id = decide("purine.oxo","functional-multiplicity","purine-oxo-suffix",region,[oxo.id],
       {en:`The ending “one” expresses C=O at a carbon of the parent. Each carbonyl carbon remains in the fused ring system.`,
         es:`La terminación «one» expresa C=O en un carbono del padre. Cada carbono carbonílico sigue formando parte del sistema fusionado.`},
-      [locantsId],region.locants.length === 1 ? {en:"One carbonyl takes the suffix one with a single locant.",es:"Un solo carbonilo lleva el sufijo one con un único localizador."} : undefined);
+      [locantsId],{en:adjacency.map(({site,neighbors})=>`The neighbors of ${site}=O in the ring are ${new Intl.ListFormat("en").format(neighbors)}.`).join(" "),
+        es:adjacency.map(({site,neighbors})=>`Los vecinos de ${site}=O en el anillo son ${new Intl.ListFormat("es").format(neighbors)}.`).join(" ")});
     const multiplicity = multiplier(oxo,region,[id],{en:"ring carbonyls",es:"carbonilos del anillo"});
     decisions.push(...sites);
     const stem = parentStemDecision(inventory,parentId);

@@ -52,6 +52,7 @@ import { resolveDerivationConsistency } from "./derivation-consistency";
 import { addDoubleBondEvidence, addTetrahedralStereoEvidence, buildStructuralPriorityReasoning, buildValidatedPriorityReasoning, shouldShowStructuralPriorityReasoning, type PriorityReasoningStep } from "./reasoning-derivation-adapter";
 import { applyLocalDerivedMultiplicity } from "./component-pedagogy-evidence";
 import { selectLocalInitialDecision, renderPedagogicalDecisionPlan, initialDecisionRationale, hasPedagogicalRationale, type PedagogicalDecision } from "./pedagogical-decision-model";
+import { displayedRationale } from "./semantic-control-deduplication";
 import { compareGeometricNumbering, compareTetrahedralNumbering, geometricNumberingDecision, numberingDecision, numberingDecisionRationale, numberingDecisionSummary,
   prefixCitationExplanation, tetrahedralNumberingDecision, type GeometricNumberingEvidence, type TetrahedralNumberingEvidence } from "./numbering-pedagogy";
 import { buildBranchCountingGuides, buildValidatedVisualNumbering } from "./visual-numbering";
@@ -230,6 +231,7 @@ import { legacyFragmentAtomOrder, legacyGraphsIdentical, legacyPrefixTerm } from
 import { deriveLegacyParentNamePresentation, deriveReasoningNameFragments, deriveUnsaturationNameContributions, deriveCyclicKetoneMultiplicityEvidence, type ReasoningNameFragment, type UnsaturationNameContribution } from "./reasoning-name-fragments";
 import { functionalContributionReasoning, retainedFunctionalParentReasoning } from "./reasoning-functional-groups";
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy";
+import { integrateLocalCoverage } from "./local-coverage-pedagogy";
 import { aromaticFunctionalChainReasoning } from "./reasoning-aromatic-substituents";
 import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, parentSelectionPedagogy, meaningfulParentAlternatives, type ParentSelectionEvidence } from "./reasoning-parent-selection";
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
@@ -1035,10 +1037,11 @@ function TestosteroneReasoningControls({step,language,visualTarget,selectedFragm
 }
 
 function PedagogicalRationale({step,language,steroid,alternatives,onActivate,activeId}:{step:PriorityReasoningStep;language:AppLanguage;steroid:boolean; alternatives: ReturnType<typeof meaningfulParentAlternatives>; onActivate: (target: ReasoningVisualTarget) => void; activeId?: string}) {
-  if(!hasPedagogicalRationale(step.advancedExplanation))return null;
+  const rationale=displayedRationale(step.explanation,step.advancedExplanation);
+  if(!hasPedagogicalRationale(rationale))return null;
   return <details className="steroid-advanced-rationale" data-reasoning-rationale={step.number} data-steroid-rationale={steroid ? step.number : undefined}>
     <summary>{language==="en"?"Why?":"¿Por qué?"}</summary>
-    <div><p>{step.advancedExplanation}</p>
+    <div><p>{rationale}</p>
       {alternatives.map(candidate => {
         const n = candidate.atomIds.length, groups = candidate.principalGroupCount;
         const kind = candidate.regionKind === "acyclic-chain" || !candidate.regionKind
@@ -10853,7 +10856,19 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       localSteps.unshift(step);
     }
   }
-  const baseReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning?.steps ?? structuralPriorityReasoning?.steps ?? localSteps;
+  if(!fullPriorityReasoning&&!structuralPriorityReasoning&&activeNomenclatureConvention==="current"
+    &&!reasoningUnsupported&&activeChemicalName===effectiveLocalName){
+    integrateLocalCoverage(localSteps,molecule,activeAnalysis.mainChain,activeAnalysis.numberedAtoms,displayedIupacName,language);
+  }
+  const baseReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning
+    ? fullPriorityReasoning.steps.map(step=>({...step,fragmentTargets:{...step.fragmentTargets}}))
+    : structuralPriorityReasoning?.steps ?? localSteps;
+  const reconciledParent=validatedDerivation?.components.find(component=>component.id==="parent");
+  if(fullPriorityReasoning&&reconciledParent&&activeNomenclatureConvention==="current"){
+    integrateLocalCoverage(baseReasoningSteps,molecule,reconciledParent.atomIds,
+      new Map(reconciledParent.numbering.flatMap(([id,n])=>typeof n==="number"?[[id,n] as const]:[])),
+      displayedIupacName,language,{reconciled:true});
+  }
   const parentComparison = parentSelectionPedagogy({evidence:structuralParentSelection, molecule,
     parentAtomIds:activeAnalysis.mainChain, profile:structuralProfile});
   const fullParent = validatedDerivation?.components.find(component => component.id === "parent");
@@ -17717,6 +17732,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
               <div id="iupac-reasoning-content" data-reasoning-visual-ready={reasoningInteractionEnabled}
                 data-reasoning-context-ready={!compoundContextKey || Boolean(currentCompoundContext && !compoundContextLoading)}
                 data-derivation-support={validatedDerivation ? "FULL" : structuralPriorityReasoning || functionalizedLocalReasoning ? "PARTIAL" : undefined}
+                data-derivation-route={fullPriorityReasoning?"reconciled":structuralPriorityReasoning?"structural":"local"}
+                data-pedagogical-support={fullPriorityReasoning?"FULL":reasoningUnsupported&&!structuralPriorityReasoning?"UNSUPPORTED":"PARTIAL"}
                 data-pedagogical-coverage={fullPriorityReasoning?.coverage ? JSON.stringify({ ...fullPriorityReasoning.coverage,
                   activeConvention: activeNomenclatureConvention,
                   nameSource: activeNomenclatureConvention !== "current" ? "local-legacy-profile"

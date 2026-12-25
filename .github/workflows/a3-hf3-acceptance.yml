@@ -1,0 +1,72 @@
+name: A3-HF3 pedagogical coverage
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:pages && npm run validate:pages
+      - run: node scripts/validation-014-audit.mjs --verify
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Historical navigation regressions
+        run: |
+          for file in derivation stereochemistry-reasoning aminoalcohol-nested-stereo a3-r1-name-navigation a3-r2-pedagogical-quality a3-r3-control-hierarchy a3-r3-r1-acceptance a3-r3-r2-navigation a3-hf1-navigation; do
+            node --test --test-concurrency=1 "tests/e2e/$file.e2e.mjs"
+          done
+      - name: HF2 navigation regression
+        env:
+          A3_HF2_PREVIEW: "1"
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf2-navigation.e2e.mjs
+      - name: Candidate interface matrix
+        env:
+          A3_HF3_EVIDENCE: outputs/a3-hf3-evidence
+          A3_HF3_RESULTS: outputs/a3-hf3-results
+          A3_HF3_PHASE: after
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf3-coverage.e2e.mjs
+      - name: Local availability checks
+        env:
+          A3_HF3_LOCAL_ONLY: "1"
+          A3_HF3_CASE: primary:11,primary:14
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf3-coverage.e2e.mjs
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - name: Compiled baseline comparison
+        if: github.event_name == 'pull_request'
+        env:
+          A3_HF3_PHASE: before
+          A3_HF3_CASE: primary:0,primary:1,primary:2,primary:3,primary:4,primary:5,primary:6,primary:7,primary:8,primary:9,primary:10,primary:11,primary:12,primary:13,primary:14,primary:15
+          A3_HF3_EVIDENCE: ${{ github.workspace }}/outputs/a3-hf3-evidence
+          A3_HF3_RESULTS: ${{ github.workspace }}/outputs/a3-hf3-results
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" baseline/node_modules
+          cd baseline
+          npm run build:pages
+          node --test --test-concurrency=1 "$GITHUB_WORKSPACE/tests/e2e/a3-hf3-coverage.e2e.mjs"
+      - name: Summarize rendered evidence
+        if: always()
+        run: node scripts/audit-a3-hf3-rendered.mjs outputs/a3-hf3-evidence > outputs/a3-hf3-metrics.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-hf3-evidence-${{ github.event.pull_request.head.sha || github.sha }}
+          path: outputs/a3-hf3-*
+          if-no-files-found: warn
+          retention-days: 30
