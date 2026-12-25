@@ -26,13 +26,13 @@ En las mismas 16 estructuras, la compilación candidata produce los siguientes v
 | --- | ---: | ---: |
 | Etapas | 58 | 58 |
 | Decisiones anotadas | 39 | 37 |
-| Controles primarios | 75 | 82 |
-| Controles secundarios | 2 | 13 |
+| Controles primarios | 75 | 83 |
+| Controles secundarios | 2 | 12 |
 | Controles complementarios | 0 | 0 |
 | Controles sin clasificación visual | 0 | 0 |
 | Referencias estructurales | 46 | 64 |
 | Enlaces nominales | 34 | 29 |
-| Frases repetidas literalmente | 11 | 3 |
+| Frases repetidas literalmente | 11 | 1 |
 | Indicadores de ID interno | 1 | 0 |
 | Indicadores textuales de síntesis | 7 | 12 |
 
