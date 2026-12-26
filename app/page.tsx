@@ -10921,6 +10921,28 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       explanation:alreadyExplained ? step.explanation : [step.explanation,decision.explanation[language]].filter(Boolean).join(" "),
       advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
   });
+  if (!structuralPriorityReasoning && activeNomenclatureConvention === "current") {
+    const roles=heteroatomEvidence(molecule,activeAnalysis.mainChain).filter(role=>
+      (role.role==="ester" || role.role==="carboxyl") && activeAnalysis.mainChain.includes(role.center)
+      && activeAnalysis.numberedAtoms.get(role.center)===1
+      && (!fullPriorityReasoning || validatedDerivation?.components.find(component=>component.id==="parent")
+        ?.numbering.some(([id,position])=>id===role.center&&position===1)));
+    const step=displayedReasoningSteps.find(item=>item.semanticRole==="numbering");
+    if(roles.length===1 && step) {
+      const label=language==="en"?"Principal-function locants · C1":"Localizadores de la función principal · C1";
+      const target:ReasoningVisualTarget={stepNumber:step.number,atomIds:[roles[0].center],bondIds:[],locants:[[roles[0].center,1]]};
+      const fragment:ReasoningNameFragment={text:label,label,kind:"numbering",semanticId:"numbering:decision:principal-function",explicitTarget:target};
+      const id=reasoningFragmentId(step.number,fragment);
+      if(!step.fragmentTargets[id]) {
+        step.fragmentTargets={...step.fragmentTargets,[id]:{...target,fragmentId:id}};
+        const existing=step.fragments?[step.fragments,...step.fragments.additionalFragments??[]].filter(item=>
+          item.kind!=="numbering"||item.semanticId||item.explicitTarget||item.atomIds?.length
+          ||!/^\d+(?:,\d+)*$/.test(item.text)||item.text.split(",").every(value=>Number(value)===1)):[];
+        const [primary,...additionalFragments]=[...existing,fragment];
+        step.fragments={...primary,additionalFragments};
+      }
+    }
+  }
   if (!structuralPriorityReasoning) {
     const source = localizedReasoningSteps.find(step => step.nameRole === "numbering"
       && (step.numberingCriterionComparisons?.length || step.numberingComparison));
