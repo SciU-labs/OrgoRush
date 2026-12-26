@@ -33,3 +33,11 @@ En cafeína se reconstruyeron cinco intervalos nominales perdidos. Los enlaces 1
 Los cambios de perfil e idioma con solicitudes pendientes, la validación completa de procedencia química y los casos generales no cubiertos por estas pruebas siguen sujetos a revisión. No se afirma que la carrera reproducida sea la causa única de la contaminación reportada.
 
 En la ruta local de la amina se evitó sustituir una explicación local verificable por el resumen genérico cuando el nombre mostrado coincide con el análisis del grafo. El control del nitrógeno funcional dispone de un objetivo explícito. La prueba de interfaz comprueba el átomo de nitrógeno y las regiones etilo y metilo de forma independiente. La sustitución del mecanismo general de identidad de pasos sigue pendiente de una auditoría transversal.
+
+## Triaje de CI de la PR #40
+
+Los tests históricos que extraen acciones del componente ejecutan esas funciones fuera de React. Sus contextos ahora proporcionan la referencia de generación y el setter utilizados por `commit`, `undo` y `redo`. El mecanismo de invalidación de producción permanece activo.
+
+La expectativa LANG-011 de ácido acético se actualizó. En una función carboxílica terminal el carbono carboxílico es C1, el origen de la numeración. La comparación C1 frente a C2 se conserva para la amina móvil y la prueba bilingüe de múltiples localizadores permanece.
+
+El E2E de aspirina cambia el idioma de español a inglés. La limpieza del efecto de contexto cancela la consulta española obsoleta. La prueba reconoce exclusivamente `ERR_ABORTED` de una solicitud española de Wikipedia que ya estuviera pendiente al activar ese cambio. Otros errores y cancelaciones siguen registrándose.

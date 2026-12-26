@@ -398,7 +398,7 @@ test("substituent undo and redo preserve graph, formula and geometry exactly", (
   assert.deepEqual(next, nextSnapshot, "display layout does not mutate chemical connectivity or coordinates");
   assert.deepEqual(formulaCounts(next), formula);
 
-  const context = { molecule: initial, undoStack: [], future: [],
+  const context = { molecule: initial, undoStack: [], future: [], nameConstructionGeneration: {current: 0}, setNameBuilderBusy(value) { context.nameBuilderBusy = value; },
     undoPristineStates: [], futurePristineStates: [], isPristineInitialMolecule: true, cloneMolecule,
     smilesFeedback: { kind: "success" },
     findMoleculeValenceViolation: () => null, retainValidManualDisplayPlacements,
@@ -462,7 +462,7 @@ test("deleting a new atom opens its ring, preserves the original ring and permit
 
 test("actual commit, fusion, undo and redo preserve exact snapshots as one edit", () => {
   const initial = { ...makeRing(6, "cycloalkane"), isMirrored: true };
-  const context = { molecule: initial, undoStack: [], future: [],
+  const context = { molecule: initial, undoStack: [], future: [], nameConstructionGeneration: {current: 0}, setNameBuilderBusy(value) { context.nameBuilderBusy = value; },
     undoPristineStates: [], futurePristineStates: [], isPristineInitialMolecule: true,
     smilesFeedback: { kind: "success" },
     cloneMolecule, fuseRingOnBond, retainValidManualDisplayPlacements,
