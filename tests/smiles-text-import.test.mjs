@@ -33,7 +33,7 @@ function editor(viewMode = "semi-developed") {
     molecule: initial.molecule,
     undoStack: [], future: [], undoPristineStates: [], futurePristineStates: [],
     isPristineInitialMolecule: true, smilesFeedback: null, analysisCalls: 0,
-    language: "en", moleculeFromSmiles, viewMode,
+    language: "en", moleculeFromSmiles, viewMode, nameConstructionGeneration: {current: 0},
     retainValidManualDisplayPlacements,
     getCondensedUnavailableReason,
     cloneMolecule: structuredClone,
@@ -59,6 +59,7 @@ function editor(viewMode = "semi-developed") {
     "setShowStereochemistry", "setCommonAlkylNameSelections", "setShowIupacName", "setRingInsertMode",
     "setShowAlkylPalette", "setShowRingPalette", "setShowFunctionalPalette", "setNameBuilderFeedback", "setHistoryOpen",
   ]) context[name] = () => {};
+  context.setNameBuilderBusy = value => { context.nameBuilderBusy = value; };
   context.commit = action("commit", context);
   return { context, importSmilesString: action("importSmilesString", context), initial: structuredClone(initial.molecule) };
 }

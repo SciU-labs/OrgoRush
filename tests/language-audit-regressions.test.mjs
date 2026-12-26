@@ -583,7 +583,7 @@ test("LANG-010 — LANGUAGE-LEAK — MEDIUM — English placement notices never 
   }
 });
 
-// LANG-011 — PLACEHOLDER — MEDIUM. Current: English numbering drops C1 versus C2 and suggests a tie. Expected: both computed positions survive translation.
+// LANG-011: a terminal acid carbon fixes C1; mobile functions still require a bilingual orientation comparison.
 for (const smiles of ["CC(=O)O", "CNCC"]) {
   test(`LANG-011 — PLACEHOLDER — MEDIUM — English numbering preserves C1 versus C2 for ${smiles}`, () => {
     const { spanish, english, analysis } = loadedReasoning(smiles);
@@ -593,6 +593,15 @@ for (const smiles of ["CC(=O)O", "CNCC"]) {
     const en = englishNumbering?.explanation;
     assert.ok(es && en);
     const comparison = spanishNumbering.numberingComparison;
+    if (smiles === "CC(=O)O") {
+      const acid = analysis.functionalGroups.find(group => group.kind === "carboxylicAcid");
+      assert.ok(acid);
+      assert.equal(analysis.numberedAtoms.get(acid.carbonId), 1);
+      assert.match(es, /carboxilo.*C1/i);
+      assert.match(en, /carboxyl carbon.*C1/i);
+      assert.doesNotMatch(es, /frente a C2/i);
+      assert.doesNotMatch(en, /opposite end would give C2/i);
+    } else {
     assert.ok(comparison, `${smiles} should retain the computed principal-function comparison`);
     assert.equal(comparison.criterion, "principal-function");
     assert.notDeepEqual(comparison.selectedLocants, comparison.reverseLocants);
@@ -617,6 +626,7 @@ for (const smiles of ["CC(=O)O", "CNCC"]) {
     assert.ok(en.includes(`numbering from the opposite end would give ${format(comparison.reverseLocants)}`));
     assert.match(en, /principal group .*resolves the numbering direction/i);
     assert.doesNotMatch(en, /if both directions remain equivalent/i);
+    }
 
     if (smiles === "CC(=O)O") {
       const multipleLocantExample = loadedReasoning("CC(O)CC(O)CC");

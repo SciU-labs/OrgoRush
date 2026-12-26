@@ -54,11 +54,13 @@ async function pageForRun() {
   page.setDefaultTimeout(15000);
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   const consoleErrors=[]; page.on('console',m=>{ if(m.type()==='error')consoleErrors.push(m.text()); });
-  const networkIssues=[], unexpected=[];
+  const networkIssues=[], unexpected=[], pendingRequests=new Set(), expectedCancellations=new WeakSet();
   // Keep the endpoint path (without query strings) so an unhandled fixture
   // request can be matched to its real API contract without leaking params.
   const safeUrl=url=>{ try { const u=new URL(url); return `${u.origin}${u.pathname}`; } catch { return '[invalid URL]'; } };
-  page.on('requestfailed',request=>networkIssues.push({url:safeUrl(request.url()),method:request.method(),failure:request.failure()?.errorText}));
+  page.on('request',request=>pendingRequests.add(request));
+  page.on('requestfinished',request=>pendingRequests.delete(request));
+  page.on('requestfailed',request=>{pendingRequests.delete(request);if(expectedCancellations.has(request)&&request.failure()?.errorText==='net::ERR_ABORTED')return;networkIssues.push({url:safeUrl(request.url()),method:request.method(),failure:request.failure()?.errorText});});
   page.on('response',response=>{ if(response.status()>=400) networkIssues.push({url:safeUrl(response.url()),method:response.request().method(),status:response.status(),expected:!live && decodeURIComponent(response.url()).toLowerCase().includes('/name/unrecognized e2e molecule/cids/json')}); });
   const received=[];
   const network=[];
@@ -121,7 +123,7 @@ async function pageForRun() {
   await page.getByRole('button',{name:'English',exact:true}).click();
   const skip=page.locator('.guided-tour-skip');
   try { await skip.waitFor({state:'visible',timeout:3000}); await skip.click(); } catch { /* A returning browser may have dismissed the tour. */ }
-  return {page,errors,received,consoleErrors,network,networkIssues,unexpected};
+  return {page,errors,received,consoleErrors,network,networkIssues,unexpected,pendingRequests,expectedCancellations};
 }
 async function build(page, name, support='FULL') {
   await page.locator('[aria-controls="iupac-name-builder"]').click();
@@ -164,7 +166,7 @@ async function captureRegion(page, trigger, keyboard = false) {
 }
 
 if (!live && !phase6 && !phase7 && fixtures.some(f => f.common === 'aspirin')) test('aspirina: bilingual FULL controls operate on the actual canvas', async () => {
-  const {page, errors, consoleErrors, networkIssues, unexpected} = await pageForRun();
+  const {page, errors, consoleErrors, networkIssues, unexpected, pendingRequests, expectedCancellations} = await pageForRun();
   let locantControls=[], locantSelections=[];
   try {
     await page.getByRole('button',{name:'Español',exact:true}).click();
@@ -198,6 +200,11 @@ if (!live && !phase6 && !phase7 && fixtures.some(f => f.common === 'aspirin')) t
     const oxygen = await captureRegion(page,panel.locator('[data-name-fragment="name:linking-oxygen"]'),true);
     assert.deepEqual(oxygen.atoms,[4]);
     assert.deepEqual(oxygen.bonds,[]);
+    // Switching language aborts the obsolete Spanish compound-context effect.
+    for(const request of pendingRequests) {
+      const url=new URL(request.url());
+      if(url.hostname==='es.wikipedia.org'&&url.pathname==='/w/api.php')expectedCancellations.add(request);
+    }
     await page.getByRole('button',{name:'English',exact:true}).click();
     assert.match(await panel.innerText(), /2-acetyloxybenzoic acid/i);
     assert.match(await page.locator('body').innerText(), /aspirina/i);
