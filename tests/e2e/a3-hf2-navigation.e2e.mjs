@@ -81,6 +81,9 @@ for(const [index,[id,smiles,name]] of [...primary.entries()].filter(([i])=>proce
      if(await links.count()){
       const link=links.first(),href=await link.getAttribute("href");
       if(href?.startsWith("#iupac-reasoning-step-")){
+       // Each iteration must enter the link from outside it, including after
+       // a viewport change or a previous click on the same link.
+       await page.mouse.move(0,0);
        await link.hover();
        await page.waitForFunction(id=>document.querySelector(id)?.classList.contains("reasoning-step-target"),
         href,{timeout:15000});
