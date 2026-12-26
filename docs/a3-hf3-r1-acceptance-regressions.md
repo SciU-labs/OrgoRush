@@ -41,3 +41,5 @@ Los tests históricos que extraen acciones del componente ejecutan esas funcione
 La expectativa LANG-011 de ácido acético se actualizó. En una función carboxílica terminal el carbono carboxílico es C1, el origen de la numeración. La comparación C1 frente a C2 se conserva para la amina móvil y la prueba bilingüe de múltiples localizadores permanece.
 
 El E2E de aspirina cambia el idioma de español a inglés. La limpieza del efecto de contexto cancela la consulta española obsoleta. La prueba reconoce exclusivamente `ERR_ABORTED` de una solicitud española de Wikipedia que ya estuviera pendiente al activar ese cambio. Otros errores y cancelaciones siguen registrándose.
+
+El test histórico de hover espera ahora a que se estabilice el contexto del idioma activo. Las respuestas asíncronas pueden sustituir los enlaces del nombre mientras el puntero ya está encima. La prueba conserva la comprobación de hover y sigue fallando si no se activa el paso; el diagnóstico incluye la vista, el idioma y el estado del destino. Esta hipótesis se comprobó localmente en N-metilacetamida, acetato de etilo y ácido acético y requiere confirmación remota.
