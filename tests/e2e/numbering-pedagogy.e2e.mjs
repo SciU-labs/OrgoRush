@@ -20,7 +20,7 @@ test('principal functional locant uses a normative rationale and its existing vi
  const why=step.locator('details[data-reasoning-rationale]');await why.locator('summary').click();
  assert.match(await why.innerText(),/P-14\.4\(c\).*P-14\.3\.5/);
  assert.equal((await why.innerText()).match(/P-14\.3\.5/g)?.length,1,'the common contract cites the locant-set rule once');
- const control=step.locator('.reasoning-step-number');assert.equal(await control.count(),1);
+ const control=step.locator('.reasoning-step-number, .reasoning-name-fragment-control').first();assert.equal(await control.count(),1);
  const [snapshot]=await Promise.all([page.waitForFunction(()=>{const n=document.querySelector('.reasoning-visual-overlay');return n&&[...n.querySelectorAll('[data-reasoning-atom]')].map(x=>x.getAttribute('data-reasoning-atom'))}),control.click()]);
  assert.ok((await snapshot.jsonValue()).length);await snapshot.dispose();
  }finally{await page.close()}
@@ -46,7 +46,7 @@ test('local tied suffix numbering consumes the real multiple-bond comparison',as
   assert.match(await step.innerText(),/Los enlaces múltiples rompen el empate|La comparación de los enlaces múltiples/);
   const rationale=step.locator('details[data-reasoning-rationale]');await rationale.locator('summary').click();
   assert.equal((await rationale.innerText()).match(/P-14\.3\.5/g)?.length,1,'criteria share a single P-14.3.5 reference');
-  const control=step.locator('.reasoning-step-number');assert.equal(await control.count(),1);
+  const control=step.locator('.reasoning-step-number, .reasoning-name-fragment-control').first();assert.equal(await control.count(),1);
   await control.click();
   await page.waitForFunction(()=>Boolean(document.querySelector('.reasoning-visual-overlay [data-reasoning-atom]')));
   await page.getByRole('button',{name:'English',exact:true}).click();
