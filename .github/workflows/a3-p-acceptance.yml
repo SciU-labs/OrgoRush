@@ -14,7 +14,11 @@ jobs:
   production-and-units:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,16 +26,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run the production build and full unit suite
+      - name: Verify the production build
+        run: npm run build
+      - name: Run unit and integration shard ${{ matrix.shard }} of 4
         run: |
           mkdir -p outputs/a3-p/production
           git rev-parse HEAD > outputs/a3-p/production/commit.txt
           set -o pipefail
-          npm test | tee outputs/a3-p/production/tests.tap
+          node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/4 tests/*.test.mjs | tee outputs/a3-p/production/tests.tap
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: a3-p-production-${{ github.sha }}
+          name: a3-p-production-${{ github.sha }}-shard-${{ matrix.shard }}
           path: outputs/a3-p/production
           if-no-files-found: warn
 
