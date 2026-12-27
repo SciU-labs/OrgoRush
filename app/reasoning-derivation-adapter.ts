@@ -47,6 +47,8 @@ export type PriorityReasoningStep = {
   parentComparison?: NonNullable<ReturnType<typeof parentSelectionPedagogy>>;
   source: "FULL" | "structural" | "local";
   advancedExplanation?: string;
+  /** Short narration over the same evidence, used by the name-centered view. */
+  nameExplanation?: string;
   decisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];
@@ -1316,8 +1318,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         ? [phenolic?`${phenolic} phenolic`:null,aliphatic?`${aliphatic} aliphatic`:null].filter(Boolean).join(" and ")
         : [phenolic?`${phenolic} fenólico${phenolic===1?"":"s"}`:null,aliphatic?`${aliphatic} alifático${aliphatic===1?"":"s"}`:null].filter(Boolean).join(" y ");
       return language==="en"
-        ? `P-41 places phenolic and alcoholic hydroxyls in the same class. The ${suffix.text} suffix expresses ${suffixHydroxyls.length} hydroxyl group(s) (${types}).${prefixHydroxyls.length?` Another ${prefixHydroxyls.length} hydroxyl group(s) are cited as hydroxy- prefixes.`:""}`
-        : `P-41 sitúa los hidroxilos fenólicos y alcohólicos en la misma clase. El sufijo ${suffix.text} expresa ${suffixHydroxyls.length} grupo(s) hidroxilo (${types}).${prefixHydroxyls.length?` Otros ${prefixHydroxyls.length} grupo(s) se citan mediante el prefijo hidroxi-.`:""}`;
+        ? `Phenolic and alcoholic hydroxyls belong to the same class (P-41). The suffix ${suffix.text} identifies ${suffixHydroxyls.length} hydroxyl ${suffixHydroxyls.length === 1 ? "group" : "groups"} (${types}).${prefixHydroxyls.length ? ` The remaining ${prefixHydroxyls.length === 1 ? "hydroxyl group uses a hydroxy- prefix" : `${prefixHydroxyls.length} hydroxyl groups use hydroxy- prefixes`}.` : ""}`
+        : `Los hidroxilos fenólicos y alcohólicos pertenecen a la misma clase (P-41). El sufijo ${suffix.text} identifica ${suffixHydroxyls.length} ${suffixHydroxyls.length === 1 ? "grupo" : "grupos"} hidroxilo (${types}).${prefixHydroxyls.length ? ` ${prefixHydroxyls.length === 1 ? "El hidroxilo restante se cita con hidroxi-" : `Los otros ${prefixHydroxyls.length} hidroxilos se citan con hidroxi-`}.` : ""}`;
     })():undefined;
     const functionalExplanation=aminePrefix
       ? language==="en"?"Amide is the principal group. It takes priority over the amine, so amide uses the suffix and the amine is cited as amino-."

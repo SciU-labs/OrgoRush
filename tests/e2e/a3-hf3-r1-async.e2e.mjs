@@ -30,11 +30,16 @@ test('a delayed name resolution cannot replace a subsequently imported molecule'
     await page.locator('#smiles-text-input').fill('Oc1ccc(CCO)cc1');
     await page.locator('#smiles-interop-panel button[type="submit"]').click();
     await page.waitForTimeout(2000);
+    await page.locator('.iupac-dock-expand').click();
+    await page.getByRole('button',{name:/IUPAC 1979 \(Legacy\)/}).first().click();
+    await page.getByRole('button',{name:'English',exact:true}).click();
+    await page.waitForFunction(()=>/1979/.test(document.querySelector('.iupac-dock-systematic-label')?.textContent??''));
     const graph=async()=>await page.locator('.molecule-stage [data-atom-id]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.atomId,n.dataset.atomElement]).sort());
     const expected=await graph(); assert.ok(expected.length>0); assert.ok(!expected.some(([,element])=>element==='N'));
     release(); await page.waitForTimeout(6000);
     assert.deepEqual(await graph(),expected,'the later import retains its molecular graph');
-    assert.doesNotMatch(await page.locator('#iupac-reasoning-content').textContent(),/N-etil|N-metil/);
+    assert.doesNotMatch(await page.locator('#iupac-reasoning-content').textContent(),/N-etil|N-metil|N-ethyl|N-methyl/);
+    assert.match(await page.locator('.iupac-dock-systematic-label').innerText(),/1979/);
   } finally { release?.(); await browser.close(); await new Promise(resolve=>server.httpServer.close(resolve)); }
 });
 

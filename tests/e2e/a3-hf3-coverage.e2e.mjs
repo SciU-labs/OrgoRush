@@ -16,7 +16,11 @@ before(async()=>{
 after(async()=>{await browser?.close();if(server)await new Promise(r=>server.httpServer.close(r));});
 const atoms=async page=>page.locator(".molecule-stage [data-reasoning-atom]").evaluateAll(ns=>[...new Set(ns.map(n=>Number(n.getAttribute("data-reasoning-atom"))))].sort((a,b)=>a-b));
 async function select(page,panel,label,expected,dir){
- const button=panel.getByRole("button",{name:new RegExp("^"+label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?:[.:])")});
+ const esterStep = {"Porción derivada del ácido":"ester-acid","Acid-derived portion":"ester-acid",
+  "Porción orgánica unida al oxígeno":"ester-organyl","Oxygen-bound organic portion":"ester-organyl"}[label];
+ const projected = panel.locator(`#iupac-reasoning-step-${esterStep} .reasoning-step-number`);
+ const button=esterStep && await projected.count() ? projected
+  : panel.getByRole("button",{name:new RegExp("^"+label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?:[.:])")});
  await button.waitFor({state:"visible"});
  await button.focus();await button.press("Enter");
  await page.waitForFunction(ids=>ids.every(id=>document.querySelector('.molecule-stage [data-reasoning-atom="'+id+'"]')),expected,{timeout:10000});
@@ -104,6 +108,7 @@ for(const [group,cases] of groups)for(const [index,[id,smiles,name]] of cases.en
      if(device==="desktop")await panel.screenshot({path:prefix+".png",timeout:90000});
     }
     if(phase==="after"&&process.env.A3_HF3_LOCAL_ONLY!=="1"&&group==="primary"&&view==="semi"&&device==="desktop"){
+     await panel.locator("details[data-chemical-justification]").evaluateAll(nodes=>nodes.forEach(node=>{node.open=true}));
      const labels=lang==="es"?["Oxígeno carbonílico","Oxígeno de enlace del éster","Oxígeno del hidroxilo carboxílico"]:["Carbonyl oxygen","Ester linking oxygen","Carboxyl hydroxyl oxygen"];
      if(index===3||index===4){
       const oxy=graph.molecule.atoms.filter(a=>a.element==="O");

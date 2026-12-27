@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { integrateLocalCoverage } from "../app/local-coverage-pedagogy.ts";
+import { projectNameConstruction } from "../app/name-centered-reasoning.ts";
+import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
+
+const step = (number, overrides = {}) => ({
+  number, title: "Evidence", explanation: "Verified evidence.", fragmentTargets: {},
+  source: "local", componentIds: [], ...overrides,
+});
+
+test("name projection isolates ambiguous step anchors and keeps valid structural evidence", () => {
+  const { molecule: graph } = moleculeFromSmiles("CC(O)C");
+  const steps = [step("03"), step("03"), step("02")];
+  const result = projectNameConstruction({ steps, graph, name: "propan-2-ol", language: "en", allowEster: false,
+    links: [{ text: "propan", stepNumber: "02", relatedStepNumbers: ["03"] }, { text: "-2-ol", stepNumber: "03" }] });
+  assert.equal(new Set(result.steps.map(item => item.number)).size, 3);
+  assert.deepEqual(result.links, [{ text: "propan", stepNumber: "02", relatedStepNumbers: [] }, { text: "-2-ol" }]);
+  assert.equal(result.steps[0].purpose, "unresolved");
+  assert.equal(result.steps[1].purpose, "unresolved");
+  assert.deepEqual(steps.map(item => item.number), ["03", "03", "02"]);
+});
+
+test("name construction uses evidence for simple ester components without reclassifying the route", () => {
+  const cases = [
+    ["CC(=O)OC", "acetato de metilo", "es", /retenido/],
+    ["CC(=O)OCC", "ethyl acetate", "en", /retained/],
+    ["CCC(=O)OC", "methyl propanoate", "en", /propan-/],
+    ["CCC(=O)OCC", "propanoato de etilo", "es", /propan-/],
+    ["CCCC(=O)OCCC", "butanoato de propilo", "es", /butan-/],
+    ["COC(=O)c1ccccc1", "methyl benzoate", "en", /benzoic acid/],
+  ];
+  for (const [smiles, name, language, acid] of cases) {
+    const { molecule: graph } = moleculeFromSmiles(smiles);
+    const stages = [step("01"), step("02", { semanticRole: "numbering", advancedExplanation: "Rule reference." })];
+    integrateLocalCoverage(stages, graph, graph.atoms.map(atom => atom.id), new Map(), name, language);
+    const projected = projectNameConstruction({ steps: stages, graph, name, language, links: [], allowEster: true });
+    assert.match(projected.steps.find(stage => stage.number === "ester-acid").explanation, acid);
+    assert.equal(projected.links.map(part => part.text).join(""), name);
+    assert.equal(projected.steps.find(stage => stage.number === "02").purpose, "chemical-evidence");
+    assert.equal(projected.steps.find(stage => stage.number === "02").advancedExplanation, "Rule reference.");
+    assert.equal(projected.steps.find(stage => stage.number === "ester-organyl").source, "local");
+    assert.ok(projected.steps[0].chemicalFragments, "distinct oxygen controls are available");
+    const conflicting = projectNameConstruction({ steps: stages, graph, name: "benzyl pentanoate",
+      language: "en", links: [], allowEster: true });
+    assert.equal(conflicting.steps.some(stage => stage.number === "ester-acid"), false);
+  }
+});
