@@ -6770,7 +6770,10 @@ export function buildIupacReasoningSteps(
     }
     return steps;
   }
-  if (sourceName && usesNitrogenLocants(sourceName)) {
+  const localNameMatchesDisplay = presentation.displayedName === analysis.name
+    || presentation.displayedName === translateSpanishIupacForDisplay(analysis.name);
+  if (sourceName && usesNitrogenLocants(sourceName)
+    && !(localNameMatchesDisplay && !localNamerCannotSafelyName(molecule,analysis))) {
     const normalizedSource = sourceName
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -6793,6 +6796,7 @@ export function buildIupacReasoningSteps(
       },
       {
         number: "04",
+        nameRole: "substituent",
         title: "Sustituyentes y localizadores",
         explanation: `El localizador N- indica que el sustituyente está enlazado directamente al nitrógeno y no a un carbono numerado.${nestedExplanation}`,
       },
@@ -6867,7 +6871,7 @@ export function buildIupacReasoningSteps(
     steps.push({
       number: "01",
       title: "Grupo funcional principal",
-      explanation: retainedReasoning?.function ?? `${priorityExplanation} ${functionalContributionReasoning(analysis, "function", "es", isLegacyExplanation ? displayedName : undefined)} ${arylChainReasoning?.function ?? ""}`.trim(),
+      explanation: retainedReasoning?.function ?? `${priorityExplanation} ${functionalContributionReasoning(analysis, "function", "es", displayedName)} ${arylChainReasoning?.function ?? ""}`.trim(),
       nameRole: "function",
     });
   } else if (detectedNitroGroups.length) {
@@ -6918,7 +6922,8 @@ export function buildIupacReasoningSteps(
     const branchExplanation = outsideParentCount > 0 && localizedSubstituents.length
       ? ` ${outsideParentCount === 1 ? "El carbono restante se cita" : `Los ${outsideParentCount} carbonos restantes se citan`} como ${localizedSubstituents.length === 1 ? "sustituyente" : "sustituyentes"}: ${joinSpanishList(localizedSubstituents)}.`
       : "";
-    parentExplanation = `Se selecciona la ruta continua más larga${priorityFunction}: tiene ${carbonCount} y aporta la raíz «${parentStem}».${complexReclassificationReason}${branchExplanation}`;
+    const namedStem=displayedName===analysis.name ? ` y aporta la raíz «${parentStem}»` : "";
+    parentExplanation = `Se selecciona la ruta continua más larga${priorityFunction}: tiene ${carbonCount}${namedStem}.${complexReclassificationReason}${branchExplanation}`;
   }
   steps.push({
     number: "02",
@@ -6971,6 +6976,10 @@ export function buildIupacReasoningSteps(
         hierarchyResolved = true;
       } else if (hasImplicitAcyclicAldehydeLocant(analysis)) {
         explanationParts.push("El carbono del grupo aldehído forma parte de la cadena principal y recibe el localizador C1. Su posición queda implícita en el sufijo -al, por lo que no es necesario escribir el número 1 en el nombre.");
+        hierarchyResolved = true;
+      } else if ((primaryKind === "ester" || primaryKind === "carboxylicAcid")
+        && primaryLocants.length === 1 && primaryLocants[0] === 1) {
+        explanationParts.push("El carbono del grupo carboxilo pertenece a la estructura principal y fija el origen de la numeración en C1.");
         hierarchyResolved = true;
       } else if (primaryKind && primaryLocants.length) {
         const primaryComparison = compareNumberLists(primaryLocants, reversedPrimaryLocants);
@@ -7527,6 +7536,9 @@ export function buildEnglishReasoningSteps(
         ? `${retainedReasoning?.numbering ?? (primaryLabel ? `The suffix function (${primaryLabel}) keeps its numbering priority; prefix locants are considered afterward.` : "Admissible aromatic-ring numberings are compared using the locants of the groups cited as prefixes.")}${aromaticPrefixLocantsText(analysis.substituents, "en") ? ` The assigned numbering places ${aromaticPrefixLocantsText(analysis.substituents, "en")}.` : ""}`
         : hasImplicitAcyclicAldehydeLocant(analysis)
         ? "The aldehyde carbon is part of the parent chain and is assigned position C1. Its position is implicit in the suffix -al, so the locant 1 does not need to be written in the name."
+        : (analysis.primaryFunctionalGroup === "ester" || analysis.primaryFunctionalGroup === "carboxylicAcid")
+          && primaryLocants.length === 1 && primaryLocants[0] === 1
+        ? "The carboxyl carbon belongs to the parent structure and fixes the start of numbering at C1."
         : analysis.family === "cycloalkane" && selectedParentNumberingReasoning(analysis, "en")
         ? selectedParentNumberingReasoning(analysis, "en")!
         : analysis.family === "acyclic" && analysis.mainChain.length === 1 && primaryLabel
@@ -7953,7 +7965,8 @@ export function buildActiveIupacReasoning(input: {
       if(!seenNitrogens.has(nitrogen)){
         additions.push({text:language==="en"?"Functional nitrogen":"Nitrógeno funcional",
           kind:"numbering",label:language==="en"?"Functional nitrogen":"Nitrógeno funcional",
-          semanticId:`nitrogen-atom:${nitrogen}`,structuralReference:"functional-nitrogen",atomIds:[nitrogen],bondIds:[]});
+          semanticId:`nitrogen-atom:${nitrogen}`,structuralReference:"functional-nitrogen",atomIds:[nitrogen],bondIds:[],
+          explicitTarget:{atomIds:[nitrogen],bondIds:[],locants:[]}});
         seenNitrogens.add(nitrogen);
       }
       if(written){
@@ -9884,6 +9897,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const [iupacDockExpanded, setIupacDockExpanded] = useState(false);
   const [iupacInput, setIupacInput] = useState("");
   const [nameBuilderBusy, setNameBuilderBusy] = useState(false);
+  const nameConstructionGeneration = useRef(0);
   const [nameBuilderFeedback, setNameBuilderFeedback] = useState<NameBuilderFeedback | null>(null);
   const [nameSuggestion, setNameSuggestion] = useState<CommonNameSuggestion | null>(null);
   const [nameSuggestionPreview, setNameSuggestionPreview] = useState<Molecule | null>(null);
@@ -10798,9 +10812,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     reasoningUnsupported: reasoningUnsupported || unreconciledPyridineAcid,
     structuralStatus: structuralDerivation.status,
   })
-    ? buildStructuralPriorityReasoning({ derivation: structuralEvidence, language,
+    ? buildStructuralPriorityReasoning({ derivation: structuralDerivation, language,
       parentSelection: structuralParentSelection, graph: molecule, profile:structuralProfile }) : null,
-  [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, language, structuralParentSelection, structuralProfile]);
+  [validatedDerivation, reasoningUnsupported, unreconciledPyridineAcid, structuralEvidence, displayedIupacName, language, structuralParentSelection, structuralProfile, molecule]);
   const localInitialDecision = !fullPriorityReasoning && !structuralPriorityReasoning
     ? selectLocalInitialDecision({graph:molecule,analysis:activeAnalysis,profile:structuralProfile}) : null;
   const localSteps: PriorityReasoningStep[] = localizedReasoningSteps.map(step => ({ ...step, target: reasoningVisualReferences.steps[step.number],
@@ -10857,17 +10871,26 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     }
   }
   if(!fullPriorityReasoning&&!structuralPriorityReasoning&&activeNomenclatureConvention==="current"
-    &&!reasoningUnsupported&&activeChemicalName===effectiveLocalName){
-    integrateLocalCoverage(localSteps,molecule,activeAnalysis.mainChain,activeAnalysis.numberedAtoms,displayedIupacName,language);
+    &&!reasoningUnsupported){
+    integrateLocalCoverage(localSteps,molecule,activeAnalysis.mainChain,activeAnalysis.numberedAtoms,displayedIupacName,language,
+      {reconciled:activeChemicalName!==effectiveLocalName});
   }
   const baseReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning
     ? fullPriorityReasoning.steps.map(step=>({...step,fragmentTargets:{...step.fragmentTargets}}))
-    : structuralPriorityReasoning?.steps ?? localSteps;
+    : structuralPriorityReasoning?.steps.map(step=>({...step,fragmentTargets:{...step.fragmentTargets}})) ?? localSteps;
   const reconciledParent=validatedDerivation?.components.find(component=>component.id==="parent");
   if(fullPriorityReasoning&&reconciledParent&&activeNomenclatureConvention==="current"){
     integrateLocalCoverage(baseReasoningSteps,molecule,reconciledParent.atomIds,
       new Map(reconciledParent.numbering.flatMap(([id,n])=>typeof n==="number"?[[id,n] as const]:[])),
       displayedIupacName,language,{reconciled:true});
+  }
+  if(structuralPriorityReasoning&&activeNomenclatureConvention==="current") {
+    for(const step of baseReasoningSteps) {
+      if(step.componentKind!=="ester"&&step.componentKind!=="carboxylicAcid")continue;
+      const region=structuralEvidence.components.filter(component=>step.componentIds.includes(component.id)
+        &&component.kind===step.componentKind).flatMap(component=>component.atomIds);
+      if(region.length) integrateLocalCoverage([step],molecule,region,new Map(),displayedIupacName,language,{reconciled:true});
+    }
   }
   const parentComparison = parentSelectionPedagogy({evidence:structuralParentSelection, molecule,
     parentAtomIds:activeAnalysis.mainChain, profile:structuralProfile});
@@ -10898,6 +10921,30 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       explanation:alreadyExplained ? step.explanation : [step.explanation,decision.explanation[language]].filter(Boolean).join(" "),
       advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
   });
+  if (!structuralPriorityReasoning && activeNomenclatureConvention === "current") {
+    const roles=heteroatomEvidence(molecule,activeAnalysis.mainChain).filter(role=>
+      (role.role==="ester" || role.role==="carboxyl") && activeAnalysis.mainChain.includes(role.center)
+      && activeAnalysis.numberedAtoms.get(role.center)===1
+      && (!fullPriorityReasoning || validatedDerivation?.components.find(component=>component.id==="parent")
+        ?.numbering.some(([id,position])=>id===role.center&&position===1)));
+    const step=displayedReasoningSteps.find(item=>item.semanticRole==="numbering");
+    const existingParts=step?.fragments?[step.fragments,...step.fragments.additionalFragments??[]]:[];
+    const hasScopedHierarchy=existingParts.some(part=>part.controlPresentation?.level==="primary");
+    if(roles.length===1 && step && (!fullPriorityReasoning || !hasScopedHierarchy)) {
+      const label=language==="en"?"Principal-function locants · C1":"Localizadores de la función principal · C1";
+      const target:ReasoningVisualTarget={stepNumber:step.number,atomIds:[roles[0].center],bondIds:[],locants:[[roles[0].center,1]]};
+      const fragment:ReasoningNameFragment={text:label,label,kind:"numbering",semanticId:"numbering:decision:principal-function",explicitTarget:target};
+      const id=reasoningFragmentId(step.number,fragment);
+      if(!step.fragmentTargets[id]) {
+        step.fragmentTargets={...step.fragmentTargets,[id]:{...target,fragmentId:id}};
+        const existing=step.fragments?[step.fragments,...step.fragments.additionalFragments??[]].filter(item=>
+          item.kind!=="numbering"||item.semanticId||item.explicitTarget||item.atomIds?.length
+          ||!/^\d+(?:,\d+)*$/.test(item.text)||item.text.split(",").every(value=>Number(value)===1)):[];
+        const [primary,...additionalFragments]=[...existing,fragment];
+        step.fragments={...primary,additionalFragments};
+      }
+    }
+  }
   if (!structuralPriorityReasoning) {
     const source = localizedReasoningSteps.find(step => step.nameRole === "numbering"
       && (step.numberingCriterionComparisons?.length || step.numberingComparison));
@@ -10983,6 +11030,32 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const literals=step.fragments ? [step.fragments,...step.fragments.additionalFragments??[]]
       .filter(fragment=>!fragment.structuralReference) : [];
     if(literals.length) verifiedNameFragments[step.number]={...literals[0],additionalFragments:literals.slice(1)};
+  }
+  // Written locants can also refer to secondary structural numbering controls.
+  // Bind them only when the reconciled component, parent map and exact active
+  // name interval independently agree on the same atom and position.
+  if(fullPriorityReasoning && validatedDerivation && displayedIupacName===validatedDerivation.name) {
+    const parent=validatedDerivation.components.find(component=>component.id==="parent");
+    const step=displayedReasoningSteps.find(item=>item.semanticRole==="numbering"&&item.componentIds.includes("parent"));
+    const parts=step?.fragments?[step.fragments,...step.fragments.additionalFragments??[]]:[];
+    if(parent&&step) for(const component of validatedDerivation.components) {
+      const prefix=/^(\d+(?:,\d+)*)-/.exec(component.text);
+      if(!prefix || displayedIupacName.slice(component.start,component.start+component.text.length)!==component.text)continue;
+      let offset=0;
+      for(const token of prefix[1].split(",")) {
+        const position=Number(token), sites=component.numbering.filter(([id,n])=>n===position
+          && parent.numbering.some(([parentId,parentPosition])=>parentId===id&&parentPosition===position));
+        if(sites.length===1) {
+          const id=sites[0][0], part=parts.find(item=>item.semanticId===`locant:${parent.id}:${id}:${position}`);
+          if(part && step.fragmentTargets[reasoningFragmentId(step.number,part)]) {
+            const written={...part,text:token,start:component.start+offset,structuralReference:undefined,additionalFragments:undefined};
+            const previous=verifiedNameFragments[step.number];
+            if(previous)(previous.additionalFragments??=[]).push(written);else verifiedNameFragments[step.number]=written;
+          }
+        }
+        offset+=token.length+1;
+      }
+    }
   }
   if(fullPriorityReasoning) for(const fragment of inventoryNameFragments){
     const owners=displayedReasoningSteps.filter(step=>step.componentIds.includes(fragment.semanticId!));
@@ -11306,6 +11379,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
             viewMode: restoredViewMode,
           });
           setSmilesFeedback(null);
+          nameConstructionGeneration.current++;
+          setNameBuilderBusy(false);
           setMolecule(restored);
           setIsPristineInitialMolecule(false);
           setSourceNameOverride(preservesSourceName(data.draft.name) ? data.draft.name : null);
@@ -11363,6 +11438,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
             viewMode: restoredViewMode,
           });
           setSmilesFeedback(null);
+          nameConstructionGeneration.current++;
+          setNameBuilderBusy(false);
           setMolecule(restored);
           setIsPristineInitialMolecule(false);
           setSourceNameOverride(preservesSourceName(data.draft.name) ? data.draft.name : null);
@@ -11602,6 +11679,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setFuture([]);
     setFuturePristineStates([]);
     setSmilesFeedback(null);
+    nameConstructionGeneration.current++;
+    setNameBuilderBusy(false);
     setMolecule(sanitizedNext);
     setIsPristineInitialMolecule(false);
     if (!preserveName) {
@@ -11645,6 +11724,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     }
     const preserveSourceName = preservesSourceName(submittedName);
 
+    let generation = ++nameConstructionGeneration.current;
     setNameBuilderBusy(true);
     setNameBuilderFeedback(null);
     setNameSuggestion(null);
@@ -11744,10 +11824,12 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         ? `; también se conoce como ${generatedAnalysis.commonName}`
         : "";
 
+      if (generation !== nameConstructionGeneration.current) return;
       const committed = commit(
         next,
         `Estructura creada desde «${submittedName}». Puedes seguir editándola átomo por átomo.`,
       );
+      generation = nameConstructionGeneration.current;
       if (!committed) {
         setNameBuilderOpen(true);
         setNameBuilderFeedback({
@@ -11782,6 +11864,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
           : `Lista con ${engineLabel}: ${resultName}${commonName}.${serviceWarning} Ya quedó añadida a tu historial automático.`,
       });
     } catch (error) {
+      if (generation !== nameConstructionGeneration.current) return;
       setNameBuilderOpen(true);
       // A common-name match is a recovery aid, not a gate: PubChem can
       // validate an exact synonym that the local suggestion table knows
@@ -11798,7 +11881,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
             : "No pude interpretar ese nombre químico.",
       });
     } finally {
-      setNameBuilderBusy(false);
+      if (generation === nameConstructionGeneration.current) setNameBuilderBusy(false);
     }
   };
 
@@ -12672,6 +12755,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setUndoStack((items) => items.slice(0, -1));
     setUndoPristineStates((items) => items.slice(0, -1));
     setSmilesFeedback(null);
+    nameConstructionGeneration.current++;
+    setNameBuilderBusy(false);
     setMolecule(cloneMolecule(previous));
     setIsPristineInitialMolecule(undoPristineStates.at(-1) ?? false);
     setReasoningSourceName(null);
@@ -12689,6 +12774,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setFuture((items) => items.slice(1));
     setFuturePristineStates((items) => items.slice(1));
     setSmilesFeedback(null);
+    nameConstructionGeneration.current++;
+    setNameBuilderBusy(false);
     setMolecule(cloneMolecule(next));
     setIsPristineInitialMolecule(futurePristineStates[0] ?? false);
     setReasoningSourceName(null);
@@ -13451,6 +13538,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setUndoPristineStates((items) => [...items, isPristineInitialMolecule]);
     setFuture([]);
     setFuturePristineStates([]);
+    nameConstructionGeneration.current++;
+    setNameBuilderBusy(false);
     setMolecule(methane);
     setIsPristineInitialMolecule(true);
     setLoadedPubChemIdentity(null);

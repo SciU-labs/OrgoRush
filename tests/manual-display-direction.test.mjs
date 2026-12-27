@@ -86,6 +86,8 @@ function graphWithChain(length = 3) {
 function harness(sourceGraph = graphWithChain(), selectedId = 2, viewMode = "semi-developed") {
   const context = {
     molecule: structuredClone(sourceGraph),
+    nameConstructionGeneration: {current: 0},
+    setNameBuilderBusy(value) { context.nameBuilderBusy = value; },
     selectedAtom: sourceGraph.atoms.find((atom) => atom.id === selectedId),
     selectedId,
     hasActiveSelection: true,

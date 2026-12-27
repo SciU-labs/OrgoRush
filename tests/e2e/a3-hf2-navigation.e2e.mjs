@@ -55,6 +55,9 @@ for(const [index,[id,smiles,name]] of [...primary.entries()].filter(([i])=>proce
    ?.getAttribute("data-derivation-support")==="FULL",null,{timeout:90000});
   if(process.env.A3_HF2_TARGETS_ONLY!=="1")for(const language of ["es","en"]){
    await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+   // Naming evidence can arrive asynchronously and replace name links.
+   // Wait until the active-language context settles before testing hover.
+   await page.waitForFunction(()=>document.querySelector('#iupac-reasoning-content')?.getAttribute('data-reasoning-context-ready')==='true',null,{timeout:90000});
    if(index===9&&process.env.A3_HF2_PHASE!=="before"){
     assert.doesNotMatch(await panel.innerText(),/Nombre del padre con alcohol|Parent name with alcohol/i);
    }
@@ -81,9 +84,17 @@ for(const [index,[id,smiles,name]] of [...primary.entries()].filter(([i])=>proce
      if(await links.count()){
       const link=links.first(),href=await link.getAttribute("href");
       if(href?.startsWith("#iupac-reasoning-step-")){
+       // Each iteration must enter the link from outside it, including after
+       // a viewport change or a previous click on the same link.
+       await page.mouse.move(0,0);
        await link.hover();
-       await page.waitForFunction(id=>document.querySelector(id)?.classList.contains("reasoning-step-target"),
-        href,{timeout:15000});
+       try { await page.waitForFunction(id=>document.querySelector(id)?.classList.contains("reasoning-step-target"),
+        href,{timeout:15000}); } catch(error) {
+        const state=await page.evaluate(({href})=>({href,matching:document.querySelectorAll(href).length,
+          active:document.querySelector('.iupac-name-reference:hover')?.textContent,
+          focused:document.activeElement?.textContent,stepClass:document.querySelector(href)?.className}),{href});
+        throw new Error(`Hover failed for ${id}/${language}/${view}/${device}: ${JSON.stringify(state)}`,{cause:error});
+       }
        await link.click();await link.focus();await link.press("Enter");
        assert.equal(await page.locator(href).count(),1);
       }

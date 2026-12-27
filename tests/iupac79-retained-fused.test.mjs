@@ -159,13 +159,14 @@ test("real import commit, undo/redo and chemistry document reconstruction retain
   }
   const start = moleculeFromSmiles("CC").molecule;
   const ctx = { molecule: start, undoStack: [], future: [], undoPristineStates: [], futurePristineStates: [],
-    isPristineInitialMolecule: true, viewMode: "skeletal", getCondensedUnavailableReason: () => null,
+    isPristineInitialMolecule: true, viewMode: "skeletal", nameConstructionGeneration: {current: 0}, getCondensedUnavailableReason: () => null,
     findMoleculeValenceViolation: engine.findMoleculeValenceViolation,
     retainValidManualDisplayPlacements: (g) => g };
   ctx.cloneMolecule = action("cloneMolecule", ctx);
   for (const field of ["molecule", "undoStack", "future", "undoPristineStates", "futurePristineStates", "isPristineInitialMolecule"])
     ctx[`set${field[0].toUpperCase()}${field.slice(1)}`] = (v) => { ctx[field] = typeof v === "function" ? v(ctx[field]) : v; };
   for (const name of ["setViewMode", "setPlacementTool", "setReasoningSourceName", "setSourceNameOverride", "setSmilesFeedback", "setNotice", "setSelectedId"]) ctx[name] = () => {};
+  ctx.setNameBuilderBusy = value => { ctx.nameBuilderBusy = value; };
   for (const f of fixtures.filter((f) => f.status === "PASS" && !f.route)) {
     const molecule = moleculeFromSmiles(f.smiles).molecule;
     action("commit", ctx)(molecule);

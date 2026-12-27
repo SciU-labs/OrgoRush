@@ -1,0 +1,42 @@
+name: A3-HF3-R1 acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build:pages && npm run validate:pages
+      - run: node scripts/validation-014-audit.mjs --verify
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Persistent transitions and independent loads
+        env:
+          R1_EVIDENCE: outputs/a3-hf3-r1-evidence
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf3-r1-persistent.e2e.mjs
+      - name: Asynchronous ownership and specific regressions
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf3-r1-async.e2e.mjs tests/e2e/a3-hf3-r1-amine.e2e.mjs tests/e2e/a3-hf3-r1-ester.e2e.mjs tests/e2e/a3-hf3-r1-purine.e2e.mjs
+      - name: Existing 41-structure matrix
+        env:
+          A3_HF3_RESULTS: outputs/a3-hf3-r1-matrix
+          A3_HF3_EVIDENCE: outputs/a3-hf3-r1-matrix-evidence
+        run: node --test --test-concurrency=1 tests/e2e/a3-hf3-coverage.e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-hf3-r1-${{ github.event.pull_request.head.sha || github.sha }}
+          path: outputs/a3-hf3-r1-*
+          if-no-files-found: warn
+          retention-days: 30
