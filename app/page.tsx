@@ -237,7 +237,7 @@ import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, pa
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
 import { buildReasoningNameLinkParts, translatedInventoryFragments } from "./reasoning-name-links";
 import { buildPedagogicalNameInventory } from "./pedagogical-name-inventory";
-import { projectNameConstruction } from "./name-centered-reasoning";
+import { isRetainedMonocyclicParent, projectNameConstruction } from "./name-centered-reasoning";
 import { describeAlphabeticalOrder, type AlphabeticalOrderPresentation } from "./reasoning-alphabetical-order";
 import { applyCitationOrder, localCitationPeers } from "./citation-order-pedagogy";
 import { activateReasoningReference, cancelReasoningHover, scheduleReasoningHover, scrollToReasoningStep } from "./reasoning-name-navigation";
@@ -10864,7 +10864,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const parentStep = localSteps.find(step => step.semanticRole === "parent");
     const ring = heterocycleRing(molecule);
     const namedRing = ring && registeredHeterocycleParentForRing(molecule, ring);
-    if (parentStep && ring && namedRing?.retained) {
+    if (parentStep && ring && namedRing && isRetainedMonocyclicParent(namedRing.id)) {
       const retainedName = namedRing.name[language].toLocaleLowerCase(language);
       if (displayedIupacName.includes(retainedName)) {
         parentStep.nameExplanation = language === "en"

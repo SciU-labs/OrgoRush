@@ -14,7 +14,6 @@ export type HeterocycleDefinition = {
   detail: { es: string; en: string };
   size: number;
   kind: "cycloalkane" | "aromatic";
-  retained?: true;
   smiles: string;
   /** Accepted normalized names for the integrated name-resolver fallback. */
   nameAliases: readonly string[];
@@ -133,7 +132,6 @@ export const HETEROCYCLE_DEFINITIONS: readonly HeterocycleDefinition[] = [
   },
   {
     id: "piperidine",
-    retained: true,
     name: { es: "Piperidina", en: "Piperidine" },
     formula: "C₅H₁₁N",
     detail: { es: "anillo saturado de 6 miembros", en: "six-membered saturated ring" },
@@ -154,7 +152,6 @@ export const HETEROCYCLE_DEFINITIONS: readonly HeterocycleDefinition[] = [
   },
   {
     id: "morpholine",
-    retained: true,
     name: { es: "Morfolina", en: "Morpholine" },
     formula: "C₄H₉NO",
     detail: { es: "anillo saturado con oxígeno y nitrógeno", en: "saturated ring with oxygen and nitrogen" },

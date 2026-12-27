@@ -9,6 +9,12 @@ import { reasoningFragmentId, type ReasoningVisualTarget } from "./reasoning-vis
 
 type Language = "en" | "es";
 type Purpose = "name-component" | "naming-decision" | "chemical-evidence" | "unresolved";
+const retainedMonocyclicParents = new Set(["morpholine", "piperidine"]);
+
+export function isRetainedMonocyclicParent(registryId: string) {
+  return retainedMonocyclicParents.has(registryId);
+}
+
 export type ProjectedReasoningStep = PriorityReasoningStep & {
   purpose: Purpose;
   chemicalExplanation?: string;
