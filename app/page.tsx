@@ -17906,7 +17906,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
               </button>
             </div>
 
-            <div className="reasoning-collapse" aria-hidden={!reasoningHelpVisible}>
+            <div className="reasoning-collapse" aria-hidden={!reasoningHelpVisible} inert={!reasoningHelpVisible}>
               <div id="iupac-reasoning-content" data-reasoning-visual-ready={reasoningInteractionEnabled}
                 data-reasoning-context-ready={!compoundContextKey || Boolean(currentCompoundContext && !compoundContextLoading)}
                 data-derivation-support={validatedDerivation ? "FULL" : structuralPriorityReasoning || functionalizedLocalReasoning ? "PARTIAL" : undefined}

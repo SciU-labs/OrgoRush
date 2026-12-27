@@ -9,6 +9,8 @@ import { acceptanceCases } from "../fixtures/a3-p-cases.mjs";
 
 const evidence = process.env.A3_P_EVIDENCE;
 const baseline = process.env.A3_P_BASELINE === "1";
+// The reasoning card capture excludes the dock that overlaps its lower edge.
+const cardCapture = { style: ".iupac-dock { visibility: hidden !important; }" };
 let server, browser, origin;
 
 before(async () => {
@@ -122,7 +124,10 @@ if (!baseline) test("ester name parts and chemical controls select exact atoms a
         await details.getByRole("button", { name: label }).click();
         assert.deepEqual(await selectedRegion(page), target([atom], [[carbon, atom]]));
       }
-      if (evidence) await panel.screenshot({ path: join(evidence, `ester-details-${mobile ? "mobile" : "desktop"}.png`) });
+      if (evidence) {
+        await panel.screenshot({ ...cardCapture, path: join(evidence, `ester-details-${mobile ? "mobile" : "desktop"}.png`) });
+        await page.screenshot({ path: join(evidence, `ester-viewport-${mobile ? "mobile" : "desktop"}.png`) });
+      }
     } finally {
       await page.close();
     }
@@ -168,7 +173,7 @@ for (const [index, [id, smiles, fixtureName, cid]] of acceptanceCases.entries())
         assert.equal(new Set(result.anchors).size, result.anchors.length);
         assert.ok(result.links.every(link => result.anchors.includes(link.owner)));
         if (evidence && [4, 11, 15].includes(index)) {
-          await panel.screenshot({ path: join(evidence, `${index}-${language}-default.png`) });
+          await panel.screenshot({ ...cardCapture, path: join(evidence, `${index}-${language}-default.png`) });
         }
         if (!baseline) assert.ok(result.primarySteps > 0);
       } finally {

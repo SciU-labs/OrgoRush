@@ -74,13 +74,15 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
     const primary: ReasoningNameFragment[] = [];
     const seen = new Map<string, string>();
     const controlAliases = { ...step.controlAliases };
+    const citesNitrogen = owned.some(link => /^N(?:[,\-]|$)/.test(link.text));
     for (const part of parts) {
       const id = reasoningFragmentId(step.number, part);
       const target = step.fragmentTargets[id];
       // Scope-bearing controls keep their hierarchy. Scope is part of the
       // teaching point even when two controls happen to share atoms.
       const structural = !part.controlPresentation && (part.structuralReference === "local-structural-role"
-        || part.structuralReference === "cip-priority-branch" || part.structuralReference === "functional-nitrogen"
+        || part.structuralReference === "cip-priority-branch"
+        || part.structuralReference === "functional-nitrogen" && !citesNitrogen
         || part.semanticId === "purine-fusion" || part.semanticId === "purine-nitrogens"
         || part.semanticId?.startsWith("fused-group:"));
       const group = structural && !supportNumbering ? chemical : primary;
