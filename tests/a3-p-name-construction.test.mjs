@@ -24,6 +24,18 @@ test("coincident targets with different stereochemical meanings remain selectabl
     .map(part => part.semanticId), ["descriptor", "stereo-center:3"]);
 });
 
+test("the decision to omit an unambiguous locant stays in the name lesson", () => {
+  const { molecule: graph } = moleculeFromSmiles("CCO");
+  for (const [language, explanation] of [
+    ["es", "El localizador 1 se omite porque su posición es inequívoca."],
+    ["en", "Locant 1 is omitted because its position is unambiguous."],
+  ]) {
+    const input = step("03", { semanticRole: "numbering", explanation });
+    const result = projectNameConstruction({ steps: [input], links: [], name: "ethanol", graph, language, allowEster: false });
+    assert.equal(result.steps[0].purpose, "naming-decision");
+  }
+});
+
 test("name projection isolates ambiguous step anchors and keeps valid structural evidence", () => {
   const { molecule: graph } = moleculeFromSmiles("CC(O)C");
   const steps = [step("03"), step("03"), step("02")];

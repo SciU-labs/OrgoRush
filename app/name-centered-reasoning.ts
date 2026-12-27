@@ -76,6 +76,7 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
       && decision.nameFragments.length > 0);
     const supportNumbering = step.semanticRole === "numbering" && !citedLocants && !owned.length
       && !explainsPlacement
+      && !/(?:localizador|locant)\s+\d+[^.]{0,100}(?:omit|omitted)/i.test(step.explanation)
       && !parts.some(part => part.controlPresentation?.category === "written-locant")
       && !step.decisionIds?.some(id => id.startsWith("steroid."));
     const purpose: Purpose = supportNumbering ? "chemical-evidence"

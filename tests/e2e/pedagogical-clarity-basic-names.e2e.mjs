@@ -83,7 +83,7 @@ test("capture real-app bilingual baseline for simple alcohol and phenol explanat
         }
         if (fixture.id === "propan-2-ol") {
           assert.doesNotMatch(stepText, /enlaces múltiples|sustituyentes|multiple bonds|substituents|criterio siguiente|next criterion/i);
-          assert.match(stepText, /orientaciones son equivalentes|orientations are equivalent/i);
+          assert.match(stepText, /orientaciones son equivalentes|orientations are equivalent|desde cualquiera de los extremos|from either end/i);
         }
         if (fixture.id === "propan-1-ol") {
           assert.doesNotMatch(stepText, /(?:localizador|locant) 1 (?:se )?omite|locant 1 is omitted/i,
