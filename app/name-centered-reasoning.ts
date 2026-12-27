@@ -65,7 +65,11 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
     };
     const owned = safeLinks.filter(link => link.stepNumber === step.number);
     const parts = fragmentsOf(step);
+    const stepDecisions = decisions.filter(decision => step.decisionIds?.includes(decision.id));
+    const explainsPlacement = stepDecisions.some(decision => decision.kind === "attachment-locants"
+      && decision.nameFragments.length > 0);
     const supportNumbering = step.semanticRole === "numbering" && !citedLocants && !owned.length
+      && !explainsPlacement
       && !parts.some(part => part.controlPresentation?.category === "written-locant")
       && !step.decisionIds?.some(id => id.startsWith("steroid."));
     const purpose: Purpose = supportNumbering ? "chemical-evidence"
@@ -103,7 +107,6 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
       if (explanation && !step.nameExplanation.includes(explanation)) chemicalText.push(explanation);
       explanation = step.nameExplanation;
     }
-    const stepDecisions = decisions.filter(decision => step.decisionIds?.includes(decision.id));
     const attachmentDetails = stepDecisions.filter(decision => decision.rule === "locant-of-numbered-parent-end-of-attachment"
       && stepDecisions.some(summary => summary.kind === "attachment-locants" && summary.id !== decision.id
         && summary.locants.length > 1 && decision.locants.every(locant => summary.locants.includes(locant))));

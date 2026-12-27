@@ -46,3 +46,13 @@ test("name construction uses evidence for simple ester components without reclas
     assert.equal(conflicting.steps.some(stage => stage.number === "ester-acid"), false);
   }
 });
+
+test("an evidence-backed placement decision stays primary without its own dock link", () => {
+  const { molecule: graph } = moleculeFromSmiles("CC(O)C");
+  const placement = step("03", { source: "FULL", semanticRole: "numbering", decisionIds: ["placement"] });
+  const result = projectNameConstruction({ steps: [placement], graph, name: "propan-2-ol", language: "en",
+    links: [], allowEster: false, decisions: [{
+      id: "placement", kind: "attachment-locants", nameFragments: ["2-ol"], rule: "mapped-attachment",
+    }] });
+  assert.equal(result.steps[0].purpose, "naming-decision");
+});

@@ -3,6 +3,8 @@ name: A3-P acceptance
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [codex/a3-p-name-centered-reasoning]
   workflow_dispatch:
 
 permissions:
@@ -39,5 +41,7 @@ jobs:
         if: always()
         with:
           name: a3-p-${{ env.A3_P_SHA }}
-          path: outputs/a3-p/candidate
+          path: |
+            outputs/a3-p/candidate
+            docs/a3-p-before-after.md
           if-no-files-found: warn

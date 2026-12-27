@@ -5,9 +5,14 @@ import { acceptanceCases } from "../tests/fixtures/a3-p-cases.mjs";
 const [beforeDir, afterDir, output] = process.argv.slice(2);
 if (!beforeDir || !afterDir || !output) throw new Error("Pass baseline directory, candidate directory and Markdown output path.");
 const read = async (directory, index) => JSON.parse(await readFile(join(directory, `${index}.json`), "utf8"));
+const candidateCommit = await readFile(join(afterDir, "commit.txt"), "utf8").then(value => value.trim()).catch(error => {
+  if (error.code !== "ENOENT") throw error;
+  return "";
+});
 const cell = text => String(text).replaceAll("|", "\\|").replaceAll("\n", " ").trim();
 const covered = data => data.links.reduce((count, link) => count + link.text.length, 0);
 const pair = (before, after) => `${before} → ${after}`;
+const quote = text => text.trim().split("\n").map(line => `> ${line.trimEnd()}`.trimEnd()).join("\n");
 const rows = [];
 const chapters = [];
 const sum = { words: [0, 0], primarySteps: [0, 0], primaryControls: [0, 0], secondaryControls: [0, 0] };
@@ -30,8 +35,8 @@ for (const [index, [id, smiles]] of acceptanceCases.entries()) {
       ...["primarySteps", "words", "primaryControls", "secondaryControls"].map(key => pair(a[key], b[key])),
       pair(`${a.links.length} / ${covered(a)}`, `${b.links.length} / ${covered(b)}`)].map(cell).join(" | "));
     details.push(`### ${language.toUpperCase()}`, "", `Profile shown in the dock: ${b.profile || "unavailable"}.`, "",
-      "**Previous default**", "", a.defaultText.trim().split("\n").map(line => `> ${line}`).join("\n"), "",
-      "**New default**", "", b.defaultText.trim().split("\n").map(line => `> ${line}`).join("\n"), "",
+      "**Previous default**", "", quote(a.defaultText), "",
+      "**New default**", "", quote(b.defaultText), "",
       `- Name intervals before: ${a.links.map(link => `\`${link.text}\``).join(", ") || "none"}.`,
       `- Name intervals after: ${b.links.map(link => `\`${link.text}\``).join(", ") || "none"}.`,
       `- Chemical control inventory: ${a.chemicalEvidence.length} before, ${b.chemicalEvidence.length} after. See the browser snapshots for individual labels and disclosure placement.`,
@@ -44,7 +49,7 @@ const report = `# A3-P before and after
 
 ## Measurement
 
-Baseline \`d7bda3a47be6864e91424ae24f653f90279d3da4\`. The browser snapshots cover both languages on the Pages build with the reasoning panel opened and its disclosures closed. The matrix uses the current naming profile. The separate interaction suites exercise legacy profiles, other viewports and representation changes.
+Baseline \`d7bda3a47be6864e91424ae24f653f90279d3da4\`.${candidateCommit ? ` Candidate capture \`${candidateCommit}\`.` : ""} The browser snapshots cover both languages on the Pages build with the reasoning panel opened and its disclosures closed. The matrix uses the current naming profile. The separate interaction suites exercise legacy profiles, other viewports and representation changes.
 
 Words count letter and number tokens in rendered panel text, including disclosure labels. A control is a button inside a reasoning step. The interval column counts links and linked characters. Chemical and normative inventory counts are presentation proxies. Inspect the retained evidence and exact selection assertions alongside them.
 
@@ -60,4 +65,4 @@ ${rows.map(row => `| ${row} |`).join("\n")}
 
 ${chapters.join("\n")}
 `;
-await writeFile(output, report);
+await writeFile(output, report.trimEnd() + "\n");

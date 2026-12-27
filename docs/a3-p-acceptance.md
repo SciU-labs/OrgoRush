@@ -28,5 +28,6 @@ Run `npm test`, `npm run typecheck`, `npm run build:pages`, `npm run validate:pa
 
 - The matrix is a presentation and interaction check. It cannot establish student comprehension or classroom outcomes.
 - Chromium mobile viewport and touch emulation provide a reproducible UI check. Physical device behavior and live naming-service reliability require independent observations.
+- The mocked caffeine case can have a reconciled English name and Spanish reasoning while the Spanish dock reports that a localized name is unavailable. The English dock case exercises written purine locants. Morpholine also has no literal dock link in the audited local route.
 - The fallback for duplicate source numbers prevents an arbitrary owner from becoming interactive. A general stable semantic identity across all producers and exhaustive provenance validation remain outside the audited set.
 - Complex families with source text that mixes chemical and normative explanations continue to expose the verified source rationale. A3-P adds no chemical coverage or CIP rules. A name accepted or returned by a lookup provider does not establish preferred IUPAC name status.
