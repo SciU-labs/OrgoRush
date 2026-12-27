@@ -43,9 +43,13 @@ test('parent comparisons avoid trivial paths and keep informative alternatives i
       const text=await panel.innerText();assert.doesNotMatch(text,/1 átomos|1 grupos|otras comparaciones no mostradas/i);
       if(!rule) {assert.doesNotMatch(text,/alternativas mostradas|caminos carbonados/i);continue;}
       const why=panel.locator('details[data-reasoning-rationale]').filter({hasText:rule}).first();
+      await why.evaluate(node=>{for(let parent=node.parentElement;parent;parent=parent.parentElement)if(parent instanceof HTMLDetailsElement)parent.open=true;});
       await why.locator('summary').click();assert.match(await why.innerText(),new RegExp(rule.replaceAll('.','\\.')));
       if(rule==='P-44.1.1') {
-        const alternative=why.locator('[data-parent-alternative]').first();await alternative.waitFor({state:'visible'});
+        const parentStage=why.locator('xpath=ancestor::li[1]');
+        const chemical=parentStage.locator('details[data-chemical-justification]').first();
+        if(await chemical.count() && !await chemical.evaluate(node=>node.open))await chemical.locator('summary').click();
+        const alternative=parentStage.locator('[data-parent-alternative]').first();await alternative.waitFor({state:'visible'});
         assert.match(await alternative.innerText(),/cadena candidata.*admisibilidad no verificada/i);
         assert.ok(await alternative.isEnabled(),smiles+': alternative control is enabled');
         assert.equal(await alternative.getAttribute('aria-pressed'),'false',smiles+': alternative starts inactive');
@@ -109,7 +113,7 @@ for (const [name,smiles,aromatic] of [
     const text=await panel.innerText();
     if(aromatic)assert.match(text,/aromát|bencen/i,name);else assert.doesNotMatch(text,/anillo aromático|aromatic ring/i,name);
     const first=steps.first(), stepId=(await first.getAttribute('id')).split('-').at(-1);
-    const number=first.locator('.reasoning-step-number');
+    const number=first.locator('.reasoning-step-number, button.reasoning-name-fragment-control').first();
     assert.equal(await number.count(),1,name+': first step has a visual control');
     assert.ok(await number.isVisible(),name+': control is visible');
     assert.ok(await number.isEnabled(),name+': control is enabled');

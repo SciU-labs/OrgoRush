@@ -1,5 +1,15 @@
 # A3-P acceptance
 
+## A3-P-R1 — Historical Interaction Regression Recovery
+
+The A3-P projection removed controls with equal visual targets even when they had different semantic identities. In the local stereochemical route, a descriptor and its stereocenter can select the same atom while answering different questions. The projection now deduplicates only within the same semantic identity. It does not change CIP calculations.
+
+The three parent-ring tests expected a numbered button that A3-P replaced with a fragment control selecting the same ring. The revised tests activate the available control and check all ring atoms and bonds against the imported graph. Parent alternatives are in chemical justification, and the relevant rule can occur within a collapsed step. The test opens the containing disclosures and verifies the selected alternative against the current graph.
+
+For tartaric acid, the concise primary explanation gives both configurations. The full ligand comparisons remain in chemical justification, and the revised assertion checks them there. The stereochemistry tests open that section before selecting the ligand controls and retain their exact atom and bond comparisons in both languages and drawing modes.
+
+Baseline failures were reproduced locally. Targeted verification and final CI results are recorded in the PR checks for the corrected candidate. Mobile emulation and deterministic services retain the limitations described below.
+
 The baseline is the verified `main` integration of PR #40 at `d7bda3a47be6864e91424ae24f653f90279d3da4`. The A3-P workflow checks out the pull request head and records that SHA with the viewport screenshots, browser snapshots and TAP output.
 
 ## What to review

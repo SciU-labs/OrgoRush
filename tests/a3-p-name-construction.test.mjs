@@ -3,10 +3,25 @@ import test from "node:test";
 import { integrateLocalCoverage } from "../app/local-coverage-pedagogy.ts";
 import { projectNameConstruction } from "../app/name-centered-reasoning.ts";
 import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
+import { reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
 
 const step = (number, overrides = {}) => ({
   number, title: "Evidence", explanation: "Verified evidence.", fragmentTargets: {},
   source: "local", componentIds: [], ...overrides,
+});
+
+test("coincident targets with different stereochemical meanings remain selectable", () => {
+  const { molecule: graph } = moleculeFromSmiles("CC(O)C");
+  const descriptor = { text: "2R", kind: "stereo", label: "R", semanticId: "descriptor", atomIds: [3] };
+  const center = { text: "C2", kind: "stereo", label: "center", semanticId: "stereo-center:3",
+    structuralReference: "stereogenic-center", atomIds: [3] };
+  const target = { stepNumber: "04", atomIds: [3], bondIds: [], locants: [] };
+  const input = step("04", { semanticRole: "stereo", fragments: { ...descriptor, additionalFragments: [center] },
+    fragmentTargets: { [reasoningFragmentId("04", descriptor)]: target, [reasoningFragmentId("04", center)]: target } });
+  const result = projectNameConstruction({ steps: [input], links: [], name: "(2R)-propan-2-ol", graph,
+    language: "en", allowEster: false });
+  assert.deepEqual([result.steps[0].fragments, ...result.steps[0].fragments.additionalFragments]
+    .map(part => part.semanticId), ["descriptor", "stereo-center:3"]);
 });
 
 test("name projection isolates ambiguous step anchors and keeps valid structural evidence", () => {

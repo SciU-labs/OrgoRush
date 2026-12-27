@@ -1,5 +1,9 @@
 # A3-P pedagogical contract
 
+## A3-P-R1 — Historical Interaction Regression Recovery
+
+Controls with different semantic identities remain independently selectable when their mapped regions coincide. Parent comparisons and detailed stereochemical evidence are available through chemical justification. Historical browser tests verify the selected atoms and bonds; the original A3-P presentation metrics below remain the baseline for this correction.
+
 The default explanation teaches how the active name is constructed. A student should be able to identify the parent, the cited groups and their locants, and how the name puts them together. The number of steps follows the decisions the name requires.
 
 ## Three levels

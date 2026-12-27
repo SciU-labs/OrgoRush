@@ -1,5 +1,9 @@
 # A3-P before and after
 
+## A3-P-R1 — Historical Interaction Regression Recovery
+
+Controls with different semantic identities remain independently selectable when their mapped regions coincide. Parent comparisons and detailed stereochemical evidence are available through chemical justification. Historical browser tests verify the selected atoms and bonds; the original A3-P presentation metrics below remain the baseline for this correction.
+
 ## Measurement
 
 Baseline `d7bda3a47be6864e91424ae24f653f90279d3da4`. Candidate capture `d29f186723255cf06ca6514a9c3a996b66227961`. The browser snapshots cover both languages on the Pages build with the reasoning panel opened and its disclosures closed. The matrix uses the current naming profile. The separate interaction suites exercise legacy profiles, other viewports and representation changes.

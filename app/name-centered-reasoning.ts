@@ -97,7 +97,7 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
         || part.semanticId?.startsWith("fused-group:"));
       const group = structural && !supportNumbering ? chemical : primary;
       if (target && !part.explanation && !part.controlPresentation) {
-        const key = `${structural}:${targetKey(target)}`;
+        const key = `${structural}:${part.semanticId ?? ""}:${targetKey(target)}`;
         const existing = seen.get(key);
         if (existing && !written(part)) {
           controlAliases[id] = existing;

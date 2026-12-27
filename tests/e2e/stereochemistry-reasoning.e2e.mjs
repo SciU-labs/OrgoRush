@@ -99,7 +99,10 @@ for (const fixture of fixtures) test(`${fixture.id}: stereochemical evidence rem
       assert.equal((details.match(/P-92\.2\.1\b/g)??[]).length,1);
       assert.match(details,configuration?/P-92\.1\.2\.1\.1/:/P-91\.2\.1\.2\.1/);
       if (fixture.id==="tartaric-acid-two-centers"){
-        assert.match(main,language==="en"?/C2.*carboxyl group.*R.*C3.*carboxyl group.*R/is:/C2.*grupo carboxilo.*R.*C3.*grupo carboxilo.*R/is);
+        assert.match(main,/C2.*R.*C3.*R/is);
+        const chemical=stage.locator('details[data-chemical-justification]').first();
+        if(!await chemical.evaluate(element=>element.open))await chemical.locator('summary').click();
+        assert.match(await chemical.innerText(),language==="en"?/C2.*carboxyl group.*R.*C3.*carboxyl group.*R/is:/C2.*grupo carboxilo.*R.*C3.*grupo carboxilo.*R/is);
         assert.match(details,language==="en"?/C2.*oxygen outranks carbon.*C3.*oxygen outranks carbon/is:/C2.*oxígeno tiene prioridad sobre carbono.*C3.*oxígeno tiene prioridad sobre carbono/is);
       }else if (fixture.id==="butanediol")assert.match(details,/\[O, H, H\].*\[C, H, H\]/);
       else if(fixture.branches)assert.match(details,language==="en"?/sphere 3.*C outranks H/i:/esfera 3.*C tiene prioridad sobre H/i);
@@ -108,6 +111,8 @@ for (const fixture of fixtures) test(`${fixture.id}: stereochemical evidence rem
       for(const [mode,index] of [["semi",0],["skeletal",2]]) {
         await page.locator(".view-mode-switch button").nth(index).click();
         await page.locator(mode==="semi"?".semi-developed-view .semi-developed-node":".skeletal-view .skeletal-node").first().waitFor({state:"attached"});
+        const chemical=stage.locator('details[data-chemical-justification]').first();
+        if(await chemical.count() && !await chemical.evaluate(element=>element.open))await chemical.locator('summary').click();
         for(const target of expected) {
           const control=stage.locator(`[data-name-fragment="${target.semanticId}"]`);
           assert.equal(await control.count(),1,`${language}/${mode}: ${target.semanticId}`);
