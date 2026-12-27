@@ -14,6 +14,17 @@ The baseline is the verified `main` integration of PR #40 at `d7bda3a47be6864e91
 
 The deterministic browser matrix distinguishes simulated name-service responses from empty responses. Its report records the displayed name, profile, evidence route and coverage as rendered. The screenshot pairs cover an ester, a fused purine and specified nested stereochemistry. The focused ester interaction test also captures expanded evidence on desktop and an emulated 390-pixel mobile viewport with touch input.
 
+| Check | Recorded result |
+| --- | --- |
+| Bilingual name-construction and interaction matrix | 29 structures and the focused ester atom-and-bond selection scenario passed locally. The A3-P workflow passed on `d29f186723255cf06ca6514a9c3a996b66227961`. |
+| Historical 41-structure matrix | All 41 cases passed in Chromium, including both drawing modes and both viewport classes. |
+| A3-HF3-R1 | Persistent replacements matched independent loads. Both delayed-response cases passed. The amine, ester and fused-locant tests passed in the follow-up run with the cited-nitrogen correction. |
+| General and purine derivation | Four general and two purine scenarios passed with deterministic service fixtures. |
+| Builds and type checking | The production Worker build and manifest validation, Pages build, four Pages checks and TypeScript passed. |
+| VALIDATION-014 | Local and GitHub audits passed. The historical audit checked 150 structures and 600 observations. |
+
+The [A3-P browser run](https://github.com/SciU-labs/OrgoRush/actions/runs/52077833897) contains exact-commit JSON, screenshots and test output for the measured candidate. The [VALIDATION-014 run](https://github.com/SciU-labs/OrgoRush/actions/runs/52077833690) records the matching integrity checks. Pull-request-only workflows require an open PR.
+
 Run `npm test`, `npm run typecheck`, `npm run build:pages`, `npm run validate:pages` and `node scripts/validation-014-audit.mjs --verify`. Run `node --test --test-concurrency=1 tests/e2e/a3-p-presentation.e2e.mjs` against the Pages build. The historical A3 workflows retain the 41-structure matrix and the A3-HF3-R1 persistent-session and asynchronous ownership checks. The general E2E workflow exercises the application outside the acceptance matrix.
 
 ## Human acceptance

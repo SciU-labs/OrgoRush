@@ -236,7 +236,7 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
     advancedExplanation: owner.advancedExplanation || (en
       ? "IUPAC P-65.6.3.3.1. An ester name combines the organyl group with the acid-derived component."
       : "IUPAC P-65.6.3.3.1. El nombre del éster combina el grupo orgánico con el componente derivado del ácido."),
-    chemicalExplanation: [owner.explanation, owner.chemicalExplanation].filter(Boolean).join(" "),
+    chemicalExplanation: heteroatomRoleExplanation(role, language),
     chemicalFragments: pack(parts.filter(part => part !== acyl && part !== organic)),
     fragments: undefined,
     target: { stepNumber: owner.number, atomIds: [...new Set(role.bondIds.flat())], bondIds: role.bondIds, locants: [] },
@@ -246,9 +246,18 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
     explanation: en ? `Cite ${alkyl} first and ${acid} second to obtain ${name}.`
       : `Cita primero ${acid} y añade ${alkylComponent} para obtener ${name}.` };
   const first = en ? organicStep : acidStep, second = en ? acidStep : organicStep;
+  const supportingSteps = steps.filter(step => step !== owner).map(step => ({
+    ...step,
+    purpose: "chemical-evidence" as const,
+    // The source carbon-count lesson can cite the systematic stem even when
+    // this active name uses acetate. Keep that stem scoped to its alternative.
+    explanation: acetate && step.semanticRole === "parent" ? (en
+      ? "The carbonyl carbon and its attached methyl carbon make up the two-carbon acid-derived chain. The stem ethan- belongs to the systematic alternative ethanoate."
+      : "El carbono carbonílico y el del metilo unido a él forman la cadena de dos carbonos derivada del ácido. El tema etan- corresponde a la alternativa sistemática etanoato.")
+      : step.explanation,
+  }));
   return {
-    steps: [functionStep, acidStep, organicStep, assembly, ...steps.filter(step => step !== owner)
-      .map(step => ({ ...step, purpose: "chemical-evidence" as const }))],
+    steps: [functionStep, acidStep, organicStep, assembly, ...supportingSteps],
     links: [{ text: first.title, stepNumber: first.number }, { text: " " }, { text: second.title, stepNumber: second.number }],
   };
 }

@@ -34,14 +34,14 @@ for (const [index, [id, smiles]] of acceptanceCases.entries()) {
       sameRoute ? `${b.route} / ${b.support}` : pair(`${a.route} / ${a.support}`, `${b.route} / ${b.support}`),
       ...["primarySteps", "words", "primaryControls", "secondaryControls"].map(key => pair(a[key], b[key])),
       pair(`${a.links.length} / ${covered(a)}`, `${b.links.length} / ${covered(b)}`)].map(cell).join(" | "));
-    details.push(`### ${language.toUpperCase()}`, "", `Profile shown in the dock: ${b.profile || "unavailable"}.`, "",
+    details.push(`### ${language.toUpperCase()}`, "", `The dock shows ${b.profile || "no profile"}.`, "",
       "**Previous default**", "", quote(a.defaultText), "",
       "**New default**", "", quote(b.defaultText), "",
-      `- Name intervals before: ${a.links.map(link => `\`${link.text}\``).join(", ") || "none"}.`,
-      `- Name intervals after: ${b.links.map(link => `\`${link.text}\``).join(", ") || "none"}.`,
-      `- Chemical control inventory: ${a.chemicalEvidence.length} before, ${b.chemicalEvidence.length} after. See the browser snapshots for individual labels and disclosure placement.`,
-      `- Rule identifiers in the default text and Why disclosures: ${pair(ruleIds(a), ruleIds(b))}.`,
-      `- Naming-service fixture: ${b.evidence === "mocked" ? "deterministic simulated response" : "empty responses"}.`, "");
+      `- Linked intervals before the change were ${a.links.map(link => `\`${link.text}\``).join(", ") || "absent"}.`,
+      `- Linked intervals after the change were ${b.links.map(link => `\`${link.text}\``).join(", ") || "absent"}.`,
+      `- The chemical control inventory contains ${a.chemicalEvidence.length} controls before and ${b.chemicalEvidence.length} after. The browser snapshots record labels and disclosure placement.`,
+      `- The default text and Why disclosures contain these rule identifiers before and after the change (${pair(ruleIds(a), ruleIds(b))}).`,
+      `- The naming-service fixture supplied ${b.evidence === "mocked" ? "a deterministic simulated response" : "empty responses"}.`, "");
   }
   chapters.push(details.join("\n"));
 }

@@ -2,11 +2,11 @@
 
 ## Measurement
 
-Baseline `d7bda3a47be6864e91424ae24f653f90279d3da4`. Candidate capture `9b020669af3b37e4ef9f616cbb2263f46a4f2281`. The browser snapshots cover both languages on the Pages build with the reasoning panel opened and its disclosures closed. The matrix uses the current naming profile. The separate interaction suites exercise legacy profiles, other viewports and representation changes.
+Baseline `d7bda3a47be6864e91424ae24f653f90279d3da4`. Candidate capture `d29f186723255cf06ca6514a9c3a996b66227961`. The browser snapshots cover both languages on the Pages build with the reasoning panel opened and its disclosures closed. The matrix uses the current naming profile. The separate interaction suites exercise legacy profiles, other viewports and representation changes.
 
 Words count letter and number tokens in rendered panel text, including disclosure labels. A control is a button inside a reasoning step. The interval column counts links and linked characters. Chemical and normative inventory counts are presentation proxies. Inspect the retained evidence and exact selection assertions alongside them.
 
-Across 58 observations, words changed from 11528 to 8112, visible steps from 236 to 222, visible controls from 644 to 343, and disclosed controls from 70 to 222.
+Across 58 observations, words changed from 11528 to 8112, visible steps from 236 to 222, visible controls from 644 to 345, and disclosed controls from 70 to 220.
 
 The ester lesson adds explicit acid, alkyl and assembly decisions while relocating oxygen roles and reference numbering. Suffix and locant reasoning for simple alcohols and ketones uses the written contribution and existing numbering comparison. Ligand-by-ligand detail supports the shorter stereochemical result. With no reconciled name in the structural-only case, the default identifies that limitation and the details remain accessible. Any change in the displayed name or derivation route between captures requires checking fixture settlement before attributing the difference to the projection.
 
@@ -30,8 +30,8 @@ The ester lesson adds explicit acid, alkyl and assembly decisions while relocati
 | methyl benzoate | en | methyl benzoate | reconciled / FULL | 5 → 4 | 175 → 90 | 11 → 3 | 0 → 5 | 2 / 14 → 2 / 14 |
 | N-methylacetamide | es | N-metiletanamida | reconciled / FULL | 5 → 5 | 137 → 137 | 10 → 7 | 2 → 2 | 4 / 16 → 4 / 16 |
 | N-methylacetamide | en | N-methylethanamide | reconciled / FULL | 5 → 5 | 117 → 117 | 10 → 7 | 2 → 2 | 4 / 18 → 4 / 18 |
-| tertiary amine | es | N-etil-N-metilpropan-1-amina | local / PARTIAL | 4 → 4 | 206 → 166 | 13 → 9 | 0 → 1 | 6 / 24 → 6 / 24 |
-| tertiary amine | en | N-ethyl-N-methylpropan-1-amine | local / PARTIAL | 4 → 4 | 183 → 156 | 13 → 9 | 0 → 1 | 6 / 26 → 6 / 26 |
+| tertiary amine | es | N-etil-N-metilpropan-1-amina | local / PARTIAL | 4 → 4 | 206 → 166 | 13 → 10 | 0 → 0 | 6 / 24 → 6 / 24 |
+| tertiary amine | en | N-ethyl-N-methylpropan-1-amine | local / PARTIAL | 4 → 4 | 183 → 156 | 13 → 10 | 0 → 0 | 6 / 26 → 6 / 26 |
 | morpholine | es | morfolina | local / PARTIAL | 1 → 1 | 58 → 27 | 4 → 1 | 0 → 3 | 0 / 0 → 0 / 0 |
 | morpholine | en | morpholine | local / PARTIAL | 1 → 1 | 55 → 27 | 4 → 1 | 0 → 3 | 0 / 0 → 0 / 0 |
 | substituted piperidine | es | N-etil-3-metilpiperidina | local / PARTIAL | 5 → 5 | 146 → 143 | 9 → 5 | 0 → 2 | 1 / 7 → 1 / 7 |
@@ -79,7 +79,7 @@ SMILES `CC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -104,15 +104,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Justificación química
 > ¿Por qué?
 
-- Name intervals before: `etano`.
-- Name intervals after: `etano`.
-- Chemical control inventory: 2 before, 1 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15.1.7.1.1, P-59.1.3 → P-15.1.7.1.1, P-59.1.3.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `etano`.
+- Linked intervals after the change were `etano`.
+- The chemical control inventory contains 2 controls before and 1 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15.1.7.1.1, P-59.1.3 → P-15.1.7.1.1, P-59.1.3).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -137,11 +137,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Chemical justification
 > Why?
 
-- Name intervals before: `ethane`.
-- Name intervals after: `ethane`.
-- Chemical control inventory: 2 before, 1 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15.1.7.1.1, P-59.1.3 → P-15.1.7.1.1, P-59.1.3.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `ethane`.
+- Linked intervals after the change were `ethane`.
+- The chemical control inventory contains 2 controls before and 1 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15.1.7.1.1, P-59.1.3 → P-15.1.7.1.1, P-59.1.3).
+- The naming-service fixture supplied empty responses.
 
 ## propan-2-ol
 
@@ -149,7 +149,7 @@ SMILES `CC(O)C`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -203,15 +203,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Justificación química
 > ¿Por qué?
 
-- Name intervals before: `propan`, `2-ol`.
-- Name intervals after: `propan`, `2-ol`.
-- Chemical control inventory: 6 before, 3 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propan`, `2-ol`.
+- Linked intervals after the change were `propan`, `2-ol`.
+- The chemical control inventory contains 6 controls before and 3 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -265,11 +265,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Chemical justification
 > Why?
 
-- Name intervals before: `propan`, `2-ol`.
-- Name intervals after: `propan`, `2-ol`.
-- Chemical control inventory: 6 before, 3 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propan`, `2-ol`.
+- Linked intervals after the change were `propan`, `2-ol`.
+- The chemical control inventory contains 6 controls before and 3 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ## butan-2-one
 
@@ -277,7 +277,7 @@ SMILES `CC(=O)CC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -331,15 +331,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Justificación química
 > ¿Por qué?
 
-- Name intervals before: `butan`, `2-ona`.
-- Name intervals after: `butan`, `2-ona`.
-- Chemical control inventory: 7 before, 4 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4 → P-14.3.5, P-14.4.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `butan`, `2-ona`.
+- Linked intervals after the change were `butan`, `2-ona`.
+- The chemical control inventory contains 7 controls before and 4 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4 → P-14.3.5, P-14.4).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -393,11 +393,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Chemical justification
 > Why?
 
-- Name intervals before: `butan`, `2-one`.
-- Name intervals after: `butan`, `2-one`.
-- Chemical control inventory: 7 before, 4 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4 → P-14.3.5, P-14.4.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `butan`, `2-one`.
+- Linked intervals after the change were `butan`, `2-one`.
+- The chemical control inventory contains 7 controls before and 4 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4 → P-14.3.5, P-14.4).
+- The naming-service fixture supplied empty responses.
 
 ## acetic acid
 
@@ -405,7 +405,7 @@ SMILES `CC(=O)O`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -457,15 +457,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Cadena principal · 2 carbonos
 > Justificación química
 
-- Name intervals before: `ácido`, `etan`, `oico`.
-- Name intervals after: `ácido`, `etan`, `oico`.
-- Chemical control inventory: 8 before, 6 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.1.2.1 → P-65.1.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `ácido`, `etan`, `oico`.
+- Linked intervals after the change were `ácido`, `etan`, `oico`.
+- The chemical control inventory contains 8 controls before and 6 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.1.2.1 → P-65.1.2.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -523,11 +523,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `ethan`, `oic acid`.
-- Name intervals after: `ethan`, `oic acid`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `ethan`, `oic acid`.
+- Linked intervals after the change were `ethan`, `oic acid`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ## ethyl acetate
 
@@ -535,7 +535,7 @@ SMILES `CC(=O)OCC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -588,15 +588,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: `de etilo`.
-- Name intervals after: `acetato`, `de etilo`.
-- Chemical control inventory: 8 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: — → P-65.6.3.3.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `de etilo`.
+- Linked intervals after the change were `acetato`, `de etilo`.
+- The chemical control inventory contains 8 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (— → P-65.6.3.3.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -649,11 +649,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `ethyl`.
-- Name intervals after: `ethyl`, `acetate`.
-- Chemical control inventory: 8 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: — → P-65.6.3.3.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `ethyl`.
+- Linked intervals after the change were `ethyl`, `acetate`.
+- The chemical control inventory contains 8 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (— → P-65.6.3.3.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## methyl propanoate
 
@@ -661,7 +661,7 @@ SMILES `CCC(=O)OC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -719,15 +719,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: `propan`, `oato`, `de metilo`.
-- Name intervals after: `propanoato`, `de metilo`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propan`, `oato`, `de metilo`.
+- Linked intervals after the change were `propanoato`, `de metilo`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -785,11 +785,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `methyl`, `propan`, `oate`.
-- Name intervals after: `methyl`, `propanoate`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `methyl`, `propan`, `oate`.
+- Linked intervals after the change were `methyl`, `propanoate`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied empty responses.
 
 ## methyl benzoate
 
@@ -797,7 +797,7 @@ SMILES `COC(=O)c1ccccc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -872,15 +872,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: `benzoato`, `metilo`.
-- Name intervals after: `benzoato`, `de metilo`.
-- Chemical control inventory: 11 before, 8 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `benzoato`, `metilo`.
+- Linked intervals after the change were `benzoato`, `de metilo`.
+- The chemical control inventory contains 11 controls before and 8 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -955,11 +955,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `methyl`, `benzoate`.
-- Name intervals after: `methyl`, `benzoate`.
-- Chemical control inventory: 11 before, 8 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `methyl`, `benzoate`.
+- Linked intervals after the change were `methyl`, `benzoate`.
+- The chemical control inventory contains 11 controls before and 8 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## N-methylacetamide
 
@@ -967,7 +967,7 @@ SMILES `CC(=O)NC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -1055,15 +1055,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Se combinan los localizadores y prefijos con la estructura principal y su sufijo característico para obtener N-metiletanamida.
 
-- Name intervals before: `N`, `-metil`, `etan`, `amida`.
-- Name intervals after: `N`, `-metil`, `etan`, `amida`.
-- Chemical control inventory: 12 before, 9 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `N`, `-metil`, `etan`, `amida`.
+- Linked intervals after the change were `N`, `-metil`, `etan`, `amida`.
+- The chemical control inventory contains 12 controls before and 9 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -1151,11 +1151,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Combine the locants and prefixes with the parent and its characteristic suffix to obtain N-methylethanamide.
 
-- Name intervals before: `N`, `-methyl`, `ethan`, `amide`.
-- Name intervals after: `N`, `-methyl`, `ethan`, `amide`.
-- Chemical control inventory: 12 before, 9 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `N`, `-methyl`, `ethan`, `amide`.
+- Linked intervals after the change were `N`, `-methyl`, `ethan`, `amide`.
+- The chemical control inventory contains 12 controls before and 9 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.2, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ## tertiary amine
 
@@ -1163,7 +1163,7 @@ SMILES `CCCN(C)CC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -1239,24 +1239,24 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > N
 > Sustitución sobre nitrógeno
+> Nitrógeno funcional
 > N-etil
 > Grupo unido al nitrógeno
 > N
 > Sustitución sobre nitrógeno
 > N-metil
 > Grupo unido al nitrógeno
-> Justificación química
 > ¿Por qué?
 
-- Name intervals before: `N`, `etil`, `N`, `metil`, `propan`, `1-amina`.
-- Name intervals after: `N`, `etil`, `N`, `metil`, `propan`, `1-amina`.
-- Chemical control inventory: 13 before, 10 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-62.2.2 → P-14.3.5, P-14.4, P-62.2.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `N`, `etil`, `N`, `metil`, `propan`, `1-amina`.
+- Linked intervals after the change were `N`, `etil`, `N`, `metil`, `propan`, `1-amina`.
+- The chemical control inventory contains 13 controls before and 10 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-62.2.2 → P-14.3.5, P-14.4, P-62.2.2).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -1332,20 +1332,20 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > N
 > Substitution on nitrogen
+> Functional nitrogen
 > N-ethyl
 > Group bonded to nitrogen
 > N
 > Substitution on nitrogen
 > N-methyl
 > Group bonded to nitrogen
-> Chemical justification
 > Why?
 
-- Name intervals before: `N`, `ethyl`, `N`, `methyl`, `propan`, `1-amine`.
-- Name intervals after: `N`, `ethyl`, `N`, `methyl`, `propan`, `1-amine`.
-- Chemical control inventory: 13 before, 10 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-62.2.2 → P-14.3.5, P-14.4, P-62.2.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `N`, `ethyl`, `N`, `methyl`, `propan`, `1-amine`.
+- Linked intervals after the change were `N`, `ethyl`, `N`, `methyl`, `propan`, `1-amine`.
+- The chemical control inventory contains 13 controls before and 10 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-62.2.2 → P-14.3.5, P-14.4, P-62.2.2).
+- The naming-service fixture supplied empty responses.
 
 ## morpholine
 
@@ -1353,7 +1353,7 @@ SMILES `O1CCNCC1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -1377,15 +1377,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Justificación química
 > ¿Por qué?
 
-- Name intervals before: none.
-- Name intervals after: none.
-- Chemical control inventory: 4 before, 4 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-22.2.1 → P-22.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were absent.
+- Linked intervals after the change were absent.
+- The chemical control inventory contains 4 controls before and 4 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-22.2.1 → P-22.2.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -1409,11 +1409,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Chemical justification
 > Why?
 
-- Name intervals before: none.
-- Name intervals after: none.
-- Chemical control inventory: 4 before, 4 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-22.2.1 → P-22.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were absent.
+- Linked intervals after the change were absent.
+- The chemical control inventory contains 4 controls before and 4 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-22.2.1 → P-22.2.1).
+- The naming-service fixture supplied empty responses.
 
 ## substituted piperidine
 
@@ -1421,7 +1421,7 @@ SMILES `CCN1CC(C)CCC1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -1503,15 +1503,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > C3
 
-- Name intervals before: `3-metil`.
-- Name intervals after: `3-metil`.
-- Chemical control inventory: 9 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-22.2.1 → P-22.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `3-metil`.
+- Linked intervals after the change were `3-metil`.
+- The chemical control inventory contains 9 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-22.2.1 → P-22.2.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -1593,11 +1593,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > C3
 
-- Name intervals before: `3-methyl`.
-- Name intervals after: `3-methyl`.
-- Chemical control inventory: 9 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-22.2.1 → P-22.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `3-methyl`.
+- Linked intervals after the change were `3-methyl`.
+- The chemical control inventory contains 9 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-22.2.1 → P-22.2.1).
+- The naming-service fixture supplied empty responses.
 
 ## caffeine
 
@@ -1605,7 +1605,7 @@ SMILES `Cn1c(=O)c2c(ncn2C)n(C)c1=O`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -1694,15 +1694,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: none.
-- Name intervals after: none.
-- Chemical control inventory: 19 before, 16 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.4, P-44, P-59.1.3 → P-14.4, P-44, P-59.1.3.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were absent.
+- Linked intervals after the change were absent.
+- The chemical control inventory contains 19 controls before and 16 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.4, P-44, P-59.1.3 → P-14.4, P-44, P-59.1.3).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -1810,11 +1810,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > In the validated name, cite the substitution as “1,3,7-trimethyl”, write the fused parent as “purine”, and append “2,6-dione” for the ring carbonyls. This gives “1,3,7-trimethylpurine-2,6-dione”.
 
-- Name intervals before: `1`, `3`, `7`, `-trimethyl`, `purine`, `2`, `6`, `one`.
-- Name intervals after: `1`, `3`, `7`, `-trimethyl`, `purine`, `2`, `6`, `one`.
-- Chemical control inventory: 19 before, 16 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.4, P-44, P-59.1.3 → P-14.4, P-44, P-59.1.3.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `1`, `3`, `7`, `-trimethyl`, `purine`, `2`, `6`, `one`.
+- Linked intervals after the change were `1`, `3`, `7`, `-trimethyl`, `purine`, `2`, `6`, `one`.
+- The chemical control inventory contains 19 controls before and 16 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.4, P-44, P-59.1.3 → P-14.4, P-44, P-59.1.3).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## paracetamol
 
@@ -1822,7 +1822,7 @@ SMILES `CC(=O)Nc1ccc(O)cc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -1930,15 +1930,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > ¿Por qué?
 
-- Name intervals before: `N`, `4`, `-hidroxifenil`, `acet`, `amida`.
-- Name intervals after: `N`, `4`, `-hidroxifenil`, `acet`, `amida`.
-- Chemical control inventory: 16 before, 13 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `N`, `4`, `-hidroxifenil`, `acet`, `amida`.
+- Linked intervals after the change were `N`, `4`, `-hidroxifenil`, `acet`, `amida`.
+- The chemical control inventory contains 16 controls before and 13 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -2052,11 +2052,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Why?
 
-- Name intervals before: `N`, `4`, `-hydroxyphenyl`, `acet`, `amide`.
-- Name intervals after: `N`, `4`, `-hydroxyphenyl`, `acet`, `amide`.
-- Chemical control inventory: 16 before, 13 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `N`, `4`, `-hydroxyphenyl`, `acet`, `amide`.
+- Linked intervals after the change were `N`, `4`, `-hydroxyphenyl`, `acet`, `amide`.
+- The chemical control inventory contains 16 controls before and 13 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## 4-(2-hydroxyethyl)phenol
 
@@ -2064,7 +2064,7 @@ SMILES `Oc1ccc(CCO)cc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -2184,15 +2184,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > ¿Por qué?
 
-- Name intervals before: `4`, `2`, `-hidroxietil)`, `fen`, `ol`.
-- Name intervals after: `4`, `2`, `-hidroxietil)`, `fen`, `ol`.
-- Chemical control inventory: 16 before, 12 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `2`, `-hidroxietil)`, `fen`, `ol`.
+- Linked intervals after the change were `4`, `2`, `-hidroxietil)`, `fen`, `ol`.
+- The chemical control inventory contains 16 controls before and 12 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -2312,11 +2312,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Why?
 
-- Name intervals before: `4`, `2`, `-hydroxyethyl)`, `phen`, `ol`.
-- Name intervals after: `4`, `2`, `-hydroxyethyl)`, `phen`, `ol`.
-- Chemical control inventory: 16 before, 12 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `2`, `-hydroxyethyl)`, `phen`, `ol`.
+- Linked intervals after the change were `4`, `2`, `-hydroxyethyl)`, `phen`, `ol`.
+- The chemical control inventory contains 16 controls before and 12 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.2, P-29.4.1, P-41, P-43, P-44.1.1, P-44.1.2.2, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## N-propylnoradrenaline (unspecified)
 
@@ -2324,7 +2324,7 @@ SMILES `Oc1c(O)cc(C(O)CNCCC)cc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -2459,15 +2459,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > ¿Por qué?
 
-- Name intervals before: `4`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
-- Name intervals after: `4`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
-- Chemical control inventory: 28 before, 26 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
+- Linked intervals after the change were `4`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
+- The chemical control inventory contains 28 controls before and 26 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -2602,11 +2602,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Why?
 
-- Name intervals before: `4`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
-- Name intervals after: `4`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
-- Chemical control inventory: 28 before, 26 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
+- Linked intervals after the change were `4`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
+- The chemical control inventory contains 28 controls before and 26 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## N-propylnoradrenaline (specified)
 
@@ -2614,7 +2614,7 @@ SMILES `Oc1c(O)cc([C@@H](O)CNCCC)cc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -2753,15 +2753,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > ¿Por qué?
 
-- Name intervals before: `4`, `1R`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
-- Name intervals after: `4`, `1R`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
-- Chemical control inventory: 29 before, 27 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `1R`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
+- Linked intervals after the change were `4`, `1R`, `1`, `-hidroxi-`, `2`, `-(propilamino)etil]`, `benceno-`, `1`, `2`, `diol`.
+- The chemical control inventory contains 29 controls before and 27 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -2900,11 +2900,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Why?
 
-- Name intervals before: `4`, `1R`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
-- Name intervals after: `4`, `1R`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
-- Chemical control inventory: 29 before, 27 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `1R`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
+- Linked intervals after the change were `4`, `1R`, `1`, `-hydroxy-`, `2`, `-(propylamino)ethyl]`, `benzene-`, `1`, `2`, `diol`.
+- The chemical control inventory contains 29 controls before and 27 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1 → P-14.3.1, P-14.3.2, P-15, P-29.1.1, P-29.1.2, P-29.1.3, P-29.2, P-29.4.1, P-29.5.1, P-41, P-43, P-44.1.1, P-59.1.1, P-59.1.2, P-92.1.2.1.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## ibuprofen (unspecified)
 
@@ -2912,7 +2912,7 @@ SMILES `CC(C)Cc1ccc(C(C)C(=O)O)cc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -3031,15 +3031,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Justificación química
 > ¿Por qué?
 
-- Name intervals before: `4`, `-(2-metilpropil)fenil`, `propan`, `oico`.
-- Name intervals after: `4`, `-(2-metilpropil)fenil`, `propan`, `oico`.
-- Chemical control inventory: 26 before, 23 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `-(2-metilpropil)fenil`, `propan`, `oico`.
+- Linked intervals after the change were `4`, `-(2-metilpropil)fenil`, `propan`, `oico`.
+- The chemical control inventory contains 26 controls before and 23 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -3164,11 +3164,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Chemical justification
 > Why?
 
-- Name intervals before: `4`, `-(2-methylpropyl)phenyl`, `propan`, `oic acid`.
-- Name intervals after: `4`, `-(2-methylpropyl)phenyl`, `propan`, `oic acid`.
-- Chemical control inventory: 26 before, 23 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `4`, `-(2-methylpropyl)phenyl`, `propan`, `oic acid`.
+- Linked intervals after the change were `4`, `-(2-methylpropyl)phenyl`, `propan`, `oic acid`.
+- The chemical control inventory contains 26 controls before and 23 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-15, P-29.1.2, P-29.1.3, P-29.4.1, P-29.5.1, P-41, P-43, P-44.3.2, P-59.1.1, P-59.1.2, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## aspirin
 
@@ -3176,7 +3176,7 @@ SMILES `CC(=O)Oc1ccccc1C(=O)O`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -3253,15 +3253,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Metilo del acetilo
 > ¿Por qué?
 
-- Name intervals before: `2`, `acetiloxi`, `benzoico`.
-- Name intervals after: `2`, `acetiloxi`, `benzoico`.
-- Chemical control inventory: 13 before, 13 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-29.1.3, P-29.5.1 → P-29.1.3, P-29.5.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `2`, `acetiloxi`, `benzoico`.
+- Linked intervals after the change were `2`, `acetiloxi`, `benzoico`.
+- The chemical control inventory contains 13 controls before and 13 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-29.1.3, P-29.5.1 → P-29.1.3, P-29.5.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -3338,11 +3338,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Acetyl methyl
 > Why?
 
-- Name intervals before: `2`, `acetyloxy`, `benzoic `, `acid`.
-- Name intervals after: `2`, `acetyloxy`, `benzoic `, `acid`.
-- Chemical control inventory: 13 before, 13 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-29.1.3, P-29.5.1 → P-29.1.3, P-29.5.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `2`, `acetyloxy`, `benzoic `, `acid`.
+- Linked intervals after the change were `2`, `acetyloxy`, `benzoic `, `acid`.
+- The chemical control inventory contains 13 controls before and 13 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-29.1.3, P-29.5.1 → P-29.1.3, P-29.5.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## 2,4,6-trinitrotoluene
 
@@ -3350,7 +3350,7 @@ SMILES `Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-]`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -3480,15 +3480,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Se combinan los localizadores y prefijos con la estructura principal; no se utiliza sufijo principal para obtener 2-metil-1,3,5-trinitrobenceno.
 
-- Name intervals before: `2`, `-metil`, `1`, `3`, `5`, `-trinitro`, `benceno`.
-- Name intervals after: `2`, `-metil`, `1`, `3`, `5`, `-trinitro`, `benceno`.
-- Chemical control inventory: 19 before, 15 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9 → P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `2`, `-metil`, `1`, `3`, `5`, `-trinitro`, `benceno`.
+- Linked intervals after the change were `2`, `-metil`, `1`, `3`, `5`, `-trinitro`, `benceno`.
+- The chemical control inventory contains 19 controls before and 15 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9 → P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -3618,11 +3618,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Combine the locants and prefixes with the parent; no principal suffix is used to obtain 2-methyl-1,3,5-trinitrobenzene.
 
-- Name intervals before: `2`, `-methyl`, `1`, `3`, `5`, `-trinitro`, `benzene`.
-- Name intervals after: `2`, `-methyl`, `1`, `3`, `5`, `-trinitro`, `benzene`.
-- Chemical control inventory: 19 before, 15 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9 → P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `2`, `-methyl`, `1`, `3`, `5`, `-trinitro`, `benzene`.
+- Linked intervals after the change were `2`, `-methyl`, `1`, `3`, `5`, `-trinitro`, `benzene`.
+- The chemical control inventory contains 19 controls before and 15 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9 → P-14.2.1, P-14.3.1, P-14.3.2, P-14.4, P-14.5, P-14.5.1, P-22.1.3, P-59.1.9).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## methyl acetate
 
@@ -3630,7 +3630,7 @@ SMILES `CC(=O)OC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -3688,15 +3688,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: `etan`, `oato`, `de metilo`.
-- Name intervals after: `etanoato`, `de metilo`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `etan`, `oato`, `de metilo`.
+- Linked intervals after the change were `etanoato`, `de metilo`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -3754,11 +3754,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `methyl`, `ethan`, `oate`.
-- Name intervals after: `methyl`, `ethanoate`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: deterministic simulated response.
+- Linked intervals before the change were `methyl`, `ethan`, `oate`.
+- Linked intervals after the change were `methyl`, `ethanoate`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied a deterministic simulated response.
 
 ## ethyl propanoate
 
@@ -3766,7 +3766,7 @@ SMILES `CCC(=O)OCC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -3824,15 +3824,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: `propan`, `oato`, `de etilo`.
-- Name intervals after: `propanoato`, `de etilo`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propan`, `oato`, `de etilo`.
+- Linked intervals after the change were `propanoato`, `de etilo`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -3890,11 +3890,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `ethyl`, `propan`, `oate`.
-- Name intervals after: `ethyl`, `propanoate`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `ethyl`, `propan`, `oate`.
+- Linked intervals after the change were `ethyl`, `propanoate`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied empty responses.
 
 ## propyl butanoate
 
@@ -3902,7 +3902,7 @@ SMILES `CCCC(=O)OCCC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -3960,15 +3960,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: `butan`, `oato`, `de propilo`.
-- Name intervals after: `butanoato`, `de propilo`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `butan`, `oato`, `de propilo`.
+- Linked intervals after the change were `butanoato`, `de propilo`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4026,11 +4026,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `propyl`, `butan`, `oate`.
-- Name intervals after: `propyl`, `butanoate`.
-- Chemical control inventory: 10 before, 7 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-65.6.3.3.1 → P-65.6.3.3.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propyl`, `butan`, `oate`.
+- Linked intervals after the change were `propyl`, `butanoate`.
+- The chemical control inventory contains 10 controls before and 7 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-65.6.3.3.1 → P-65.6.3.3.1).
+- The naming-service fixture supplied empty responses.
 
 ## alkene stereochemistry
 
@@ -4038,7 +4038,7 @@ SMILES `C/C=C/C`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4118,15 +4118,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Enlace doble C2=C3.
 
-- Name intervals before: `2E`, `but`, `2-eno`.
-- Name intervals after: `2E`, `but`, `2-eno`.
-- Chemical control inventory: 13 before, 10 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1 → P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `2E`, `but`, `2-eno`.
+- Linked intervals after the change were `2E`, `but`, `2-eno`.
+- The chemical control inventory contains 13 controls before and 10 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1 → P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4206,11 +4206,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Double bond C2=C3.
 
-- Name intervals before: `2E`, `but`, `2-ene`.
-- Name intervals after: `2E`, `but`, `2-ene`.
-- Chemical control inventory: 13 before, 10 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1 → P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `2E`, `but`, `2-ene`.
+- Linked intervals after the change were `2E`, `but`, `2-ene`.
+- The chemical control inventory contains 13 controls before and 10 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1 → P-14.3.5, P-14.4, P-92.2.1, P-92.4.1, P-93.4.2.1.1).
+- The naming-service fixture supplied empty responses.
 
 ## tetrahedral stereochemistry
 
@@ -4218,7 +4218,7 @@ SMILES `C[C@@H](O)CC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4297,15 +4297,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Justificación química
 > ¿Por qué?
 
-- Name intervals before: `2R`, `butan`, `2-ol`.
-- Name intervals after: `2R`, `butan`, `2-ol`.
-- Chemical control inventory: 13 before, 9 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `2R`, `butan`, `2-ol`.
+- Linked intervals after the change were `2R`, `butan`, `2-ol`.
+- The chemical control inventory contains 13 controls before and 9 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4384,11 +4384,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Chemical justification
 > Why?
 
-- Name intervals before: `2R`, `butan`, `2-ol`.
-- Name intervals after: `2R`, `butan`, `2-ol`.
-- Chemical control inventory: 13 before, 9 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `2R`, `butan`, `2-ol`.
+- Linked intervals after the change were `2R`, `butan`, `2-ol`.
+- The chemical control inventory contains 13 controls before and 9 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1 → P-14.3.5, P-14.4, P-15.1.7.2.1, P-59.1.2, P-92.1.2.1.1, P-92.2.1).
+- The naming-service fixture supplied empty responses.
 
 ## ether
 
@@ -4396,7 +4396,7 @@ SMILES `COCC`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4454,15 +4454,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > ¿Por qué?
 > Justificación química
 
-- Name intervals before: `metoxi`, `etano`.
-- Name intervals after: `metoxi`, `etano`.
-- Chemical control inventory: 6 before, 4 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-59.1.9, P-63.2.2 → P-14.3.5, P-14.4, P-59.1.9, P-63.2.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `metoxi`, `etano`.
+- Linked intervals after the change were `metoxi`, `etano`.
+- The chemical control inventory contains 6 controls before and 4 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-59.1.9, P-63.2.2 → P-14.3.5, P-14.4, P-59.1.9, P-63.2.2).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4520,11 +4520,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Why?
 > Chemical justification
 
-- Name intervals before: `methoxy`, `ethane`.
-- Name intervals after: `methoxy`, `ethane`.
-- Chemical control inventory: 6 before, 4 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4, P-59.1.9, P-63.2.2 → P-14.3.5, P-14.4, P-59.1.9, P-63.2.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `methoxy`, `ethane`.
+- Linked intervals after the change were `methoxy`, `ethane`.
+- The chemical control inventory contains 6 controls before and 4 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4, P-59.1.9, P-63.2.2 → P-14.3.5, P-14.4, P-59.1.9, P-63.2.2).
+- The naming-service fixture supplied empty responses.
 
 ## aldehyde
 
@@ -4532,7 +4532,7 @@ SMILES `CCC=O`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4581,15 +4581,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Seleccionar propanal
 > Justificación química
 
-- Name intervals before: `propan`, `al`.
-- Name intervals after: `propan`, `al`.
-- Chemical control inventory: 8 before, 6 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propan`, `al`.
+- Linked intervals after the change were `propan`, `al`.
+- The chemical control inventory contains 8 controls before and 6 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4644,11 +4644,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: `propan`, `al`.
-- Name intervals after: `propan`, `al`.
-- Chemical control inventory: 8 before, 6 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-15, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-41, P-43, P-59.1.1, P-59.1.2.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propan`, `al`.
+- Linked intervals after the change were `propan`, `al`.
+- The chemical control inventory contains 8 controls before and 6 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-15, P-41, P-43, P-59.1.1, P-59.1.2 → P-15, P-41, P-43, P-59.1.1, P-59.1.2).
+- The naming-service fixture supplied empty responses.
 
 ## nitrile
 
@@ -4656,7 +4656,7 @@ SMILES `CCC#N`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4701,15 +4701,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Cadena principal · 3 carbonos
 > Justificación química
 
-- Name intervals before: `propano`, `nitrilo`.
-- Name intervals after: `propano`, `nitrilo`.
-- Chemical control inventory: 6 before, 3 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4 → P-14.3.5, P-14.4.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propano`, `nitrilo`.
+- Linked intervals after the change were `propano`, `nitrilo`.
+- The chemical control inventory contains 6 controls before and 3 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4 → P-14.3.5, P-14.4).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4754,11 +4754,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Parent chain · 3 carbons
 > Chemical justification
 
-- Name intervals before: `propane`, `nitrile`.
-- Name intervals after: `propane`, `nitrile`.
-- Chemical control inventory: 6 before, 3 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4 → P-14.3.5, P-14.4.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `propane`, `nitrile`.
+- Linked intervals after the change were `propane`, `nitrile`.
+- The chemical control inventory contains 6 controls before and 3 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4 → P-14.3.5, P-14.4).
+- The naming-service fixture supplied empty responses.
 
 ## haloalkane
 
@@ -4766,7 +4766,7 @@ SMILES `CCCl`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4809,15 +4809,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 > Prefijo funcional y localizadores
 > Justificación química
 
-- Name intervals before: `cloro`, `etano`.
-- Name intervals after: `cloro`, `etano`.
-- Chemical control inventory: 5 before, 3 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4 → P-14.3.5, P-14.4.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `cloro`, `etano`.
+- Linked intervals after the change were `cloro`, `etano`.
+- The chemical control inventory contains 5 controls before and 3 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4 → P-14.3.5, P-14.4).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4860,11 +4860,11 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 > Functional prefix and locants
 > Chemical justification
 
-- Name intervals before: `chloro`, `ethane`.
-- Name intervals after: `chloro`, `ethane`.
-- Chemical control inventory: 5 before, 3 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-14.3.5, P-14.4 → P-14.3.5, P-14.4.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were `chloro`, `ethane`.
+- Linked intervals after the change were `chloro`, `ethane`.
+- The chemical control inventory contains 5 controls before and 3 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-14.3.5, P-14.4 → P-14.3.5, P-14.4).
+- The naming-service fixture supplied empty responses.
 
 ## unreconciled mixed hydroxyl
 
@@ -4872,7 +4872,7 @@ SMILES `Oc1c(O)cc(C(O)CNCCC)cc1`
 
 ### ES
 
-Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
+The dock shows Nombre IUPAC sistemático · perfil 2013+.
 
 **Previous default**
 
@@ -4929,15 +4929,15 @@ Profile shown in the dock: Nombre IUPAC sistemático · perfil 2013+.
 >
 > Justificación química
 
-- Name intervals before: none.
-- Name intervals after: none.
-- Chemical control inventory: 19 before, 15 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were absent.
+- Linked intervals after the change were absent.
+- The chemical control inventory contains 19 controls before and 15 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied empty responses.
 
 ### EN
 
-Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
+The dock shows Systematic IUPAC name · 2013+ profile.
 
 **Previous default**
 
@@ -4994,8 +4994,8 @@ Profile shown in the dock: Systematic IUPAC name · 2013+ profile.
 >
 > Chemical justification
 
-- Name intervals before: none.
-- Name intervals after: none.
-- Chemical control inventory: 19 before, 15 after. See the browser snapshots for individual labels and disclosure placement.
-- Rule identifiers in the default text and Why disclosures: P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1.
-- Naming-service fixture: empty responses.
+- Linked intervals before the change were absent.
+- Linked intervals after the change were absent.
+- The chemical control inventory contains 19 controls before and 15 after. The browser snapshots record labels and disclosure placement.
+- The default text and Why disclosures contain these rule identifiers before and after the change (P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1 → P-44.1.1, P-91.2.1.2.1, P-92.1.4.2, P-92.2.1).
+- The naming-service fixture supplied empty responses.

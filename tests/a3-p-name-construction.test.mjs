@@ -32,7 +32,9 @@ test("name construction uses evidence for simple ester components without reclas
   ];
   for (const [smiles, name, language, acid] of cases) {
     const { molecule: graph } = moleculeFromSmiles(smiles);
-    const stages = [step("01"), step("02", { semanticRole: "numbering", advancedExplanation: "Rule reference." })];
+    const stages = [step("01", { title: language === "en" ? "Principal functional group" : "Grupo funcional principal" }),
+      step("02", { semanticRole: "numbering", advancedExplanation: "Rule reference." }),
+      step("03", { semanticRole: "parent", explanation: "Parent source explanation." })];
     integrateLocalCoverage(stages, graph, graph.atoms.map(atom => atom.id), new Map(), name, language);
     const projected = projectNameConstruction({ steps: stages, graph, name, language, links: [], allowEster: true });
     assert.match(projected.steps.find(stage => stage.number === "ester-acid").explanation, acid);
@@ -41,6 +43,9 @@ test("name construction uses evidence for simple ester components without reclas
     assert.equal(projected.steps.find(stage => stage.number === "02").advancedExplanation, "Rule reference.");
     assert.equal(projected.steps.find(stage => stage.number === "ester-organyl").source, "local");
     assert.ok(projected.steps[0].chemicalFragments, "distinct oxygen controls are available");
+    if (/\bacetat[eo]\b/.test(name)) {
+      assert.match(projected.steps.find(stage => stage.number === "03").explanation, /systematic alternative|alternativa sistemática/);
+    }
     const conflicting = projectNameConstruction({ steps: stages, graph, name: "benzyl pentanoate",
       language: "en", links: [], allowEster: true });
     assert.equal(conflicting.steps.some(stage => stage.number === "ester-acid"), false);
