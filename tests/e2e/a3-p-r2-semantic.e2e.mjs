@@ -80,7 +80,8 @@ async function select(page,locator,expected) {
     const overlay=document.querySelector(".molecule-stage .reasoning-visual-overlay");
     if(!overlay)return false;
     const atoms=[...overlay.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b);
-    const bonds=[...new Set([...overlay.querySelectorAll("[data-reasoning-bond]")].map(n=>n.dataset.reasoningBond))].sort();
+    const bonds=[...new Set([...overlay.querySelectorAll("[data-reasoning-bond]")].map(n=>
+      n.dataset.reasoningBond.split(':').map(Number).sort((a,b)=>a-b).join(':')))].sort();
     return JSON.stringify({atoms,bonds})===JSON.stringify(expected);
   },want,{timeout:15000});
 }
@@ -232,7 +233,8 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
       const coverage=panel.dataset.pedagogicalCoverage?JSON.parse(panel.dataset.pedagogicalCoverage):null;
       const label=document.querySelector('.iupac-dock-systematic-label');
       return {id,smiles,language,profile,fixture:mocked?'mocked':'empty',profileAvailable:Boolean(supported),
-        activeName:name?.innerText,provenance:{nameSource:coverage?.nameSource??null,category:label?.dataset.nameCategory??null,label:label?.innerText},
+        activeName:name?.innerText,activeProfile:document.querySelector('.iupac-dock-profile')?.value??null,
+        provenance:{nameSource:coverage?.nameSource??null,category:label?.dataset.nameCategory??null,label:label?.innerText},
         route:panel.dataset.derivationRoute,coverage:panel.dataset.pedagogicalSupport??panel.dataset.derivationSupport??'LOCAL',
         limitations:panel.innerText.match(/[^.]*\b(?:sin verificar|no permite|unverified|unavailable|unsupported)\b[^.]*/gi)??[],
         steps:steps.map(s=>({anchor:s.id,role:s.dataset.reasoningRole??null,title:s.querySelector(':scope > div > strong')?.textContent??'',
@@ -240,6 +242,7 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
         links:[...name.querySelectorAll('a.iupac-name-reference')].map(a=>({text:a.textContent,href:a.getAttribute('href'),semanticId:a.dataset.reasoningSemanticId??null}))};
     },{id,smiles,language,profile,mocked:Boolean(fixture),supported});
     const anchors=result.steps.map(step=>step.anchor);
+    assert.ok(result.activeName && !/^(?:Calculando|Calculating|—)/i.test(result.activeName),`${id}/${language}/${profile}: name settled`);
     assert.equal(new Set(anchors).size,anchors.length,`${id}/${language}/${profile}: unique anchors`);
     assert.ok(result.links.every(link=>anchors.includes(link.href?.slice(1))),`${id}/${language}/${profile}: linked steps exist`);
     for(const step of result.steps.filter(step=>step.visible))
@@ -257,6 +260,7 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
       },result.links[index].href.slice('#iupac-reasoning-step-'.length),{timeout:3000}).then(handle=>handle.jsonValue()).catch(()=>null);
       result.links[index].target=target;
     }
+    assert.ok(result.links.every(link=>link.target),`${id}/${language}/${profile}: linked names retain molecular targets`);
     for(const step of result.steps){
       const controls=page.locator(`#${step.anchor} button[data-name-fragment]`);
       for(let index=0;index<step.controls.length;index++){
@@ -285,6 +289,14 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
         assert.deepEqual(target.atoms,[...component.atomIds].sort((a,b)=>a-b));
         assert.deepEqual(target.bonds.map(bond=>bondKey(bond.split(':').map(Number))).sort(),component.bondIds.map(bondKey).sort());
       }
+    }
+    if(id==='caffeine'&&language==='es'&&profile==='current'&&result.coverage==='FULL'){
+      const proof=reconcileSystematicName(moleculeFromSmiles(smiles).molecule,name);
+      const parent=proof.components.find(component=>component.id==='parent');
+      await select(page,panel.locator('[data-name-fragment="parent"]').first(),
+        {atoms:parent.atomIds,bonds:parent.bondIds.map(bondKey)});
+      const control=result.steps.flatMap(step=>step.controls).find(item=>item.semanticId==='parent'&&item.visible);
+      if(control)control.target={atoms:[...parent.atomIds].sort((a,b)=>a-b),bonds:parent.bondIds.map(bondKey).sort()};
     }
     if(id==='citric-acid'&&language==='es'&&profile==='current'&&result.coverage==='FULL'){
       const proof=reconcileSystematicName(moleculeFromSmiles(smiles).molecule,name);
