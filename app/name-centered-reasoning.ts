@@ -234,8 +234,8 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
     return { number, title, explanation, purpose: "name-component", source: owner.source,
       componentIds: [], fragmentTargets: {}, target: { ...target, stepNumber: number, fragmentId: undefined } };
   };
-  const acidStep = component("ester-acid", acid, acidText, acyl);
-  const organicStep = component("ester-organyl", alkylComponent, organicText, organic);
+  const acidStep = component("ester-acid", en ? "Identify the acid-derived portion" : "Identificar la porción derivada del ácido", acidText, acyl);
+  const organicStep = component("ester-organyl", en ? "Identify the group attached to oxygen" : "Identificar el grupo unido al oxígeno", organicText, organic);
   const functionStep: ProjectedReasoningStep = {
     ...owner, title: en ? "Identify the principal group" : "Identificar la función principal",
     purpose: "naming-decision",
@@ -265,6 +265,7 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   }));
   return {
     steps: [functionStep, acidStep, organicStep, assembly, ...supportingSteps],
-    links: [{ text: first.title, stepNumber: first.number }, { text: " " }, { text: second.title, stepNumber: second.number }],
+    links: [{ text: en ? alkyl : acid, stepNumber: first.number }, { text: " " },
+      { text: en ? acid : alkylComponent, stepNumber: second.number }],
   };
 }

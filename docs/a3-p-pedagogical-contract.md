@@ -1,5 +1,13 @@
 # A3-P pedagogical contract
 
+## A3-P-R2 — Operations and naming results
+
+A reasoning title describes a reusable operation or chemical decision; a written name fragment is the result of that operation, not its title. For example, an ester lesson identifies the acid-derived portion and the group attached to oxygen, then presents their existing written components as interactive results. Its English and Spanish assembly follows the active name. An oxygen-bound group is called an alkyl group only when the mapped structure supports that classification.
+
+Principal-function position controls are derived from the mapped suffix-bearing atoms and their parent numbering as one piece of evidence. Their structural positions can be implicit in the written name; they do not imply that every position must be written. Nitrogen substituents follow the established citation order and retain their independent nitrogen and branch targets. A retained heterocycle name links to its parent only when the registry, complete ring target and displayed name agree.
+
+The default explanation, expandable chemical evidence and on-demand normative justification remain distinct. PARTIAL structural evidence stays PARTIAL; a localized name is not described as validated unless the existing reconciliation contract establishes it.
+
 ## A3-P-R1 — Historical Interaction Regression Recovery
 
 Controls with different semantic identities remain independently selectable when their mapped regions coincide. Parent comparisons and detailed stereochemical evidence are available through chemical justification. Historical browser tests verify the selected atoms and bonds; the original A3-P presentation metrics below remain the baseline for this correction.
