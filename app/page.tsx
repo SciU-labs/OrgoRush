@@ -8087,8 +8087,8 @@ export function buildActiveIupacReasoning(input: {
         ? en ? ` ${capitalizedFirst} precedes ${simple[1].slice(2)} alphabetically.`
           : ` ${capitalizedFirst} precede a ${simple[1].slice(2)} por orden alfabético.` : "";
       substituentStep.explanation=en
-        ? `N identifies the functional nitrogen. ${list} name the groups bonded directly to it; their prefixes precede the parent name.${alphabetical}`
-        : `N identifica el nitrógeno funcional. ${list} nombran los grupos unidos directamente a él; sus prefijos preceden al nombre principal.${alphabetical}`;
+        ? `N identifies the functional nitrogen. ${list} name the groups bonded directly to it, outside the numbered carbon chain; their prefixes precede the parent name.${alphabetical}`
+        : `N identifica el nitrógeno funcional. ${list} nombran los grupos unidos directamente a él, fuera de la cadena carbonada numerada; sus prefijos preceden al nombre principal.${alphabetical}`;
       if(analysis.primaryFunctionalGroup==="amine")rationale(substituentStep,"P-62.2.2",en
         ?"Secondary and tertiary amines can cite groups attached to the functional nitrogen."
         :"Las aminas secundarias y terciarias pueden citar los grupos unidos al nitrógeno funcional.");
