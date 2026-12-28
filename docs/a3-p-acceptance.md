@@ -1,0 +1,67 @@
+# A3-P acceptance
+
+## A3-P-R1 — Historical Interaction Regression Recovery
+
+The A3-P projection removed controls with equal visual targets even when they had different semantic identities. In the local stereochemical route, a descriptor and its stereocenter can select the same atom while answering different questions. The projection now deduplicates only within the same semantic identity. It does not change CIP calculations.
+
+The three parent-ring tests expected a numbered button that A3-P replaced with a fragment control selecting the same ring. The revised tests activate the available control and check all ring atoms and bonds against the imported graph. Parent alternatives are in chemical justification, and the relevant rule can occur within a collapsed step. The test opens the containing disclosures and verifies the selected alternative against the current graph.
+
+Two historical numbering tests likewise expected a numbered button. They now activate the available graph-backed control in the numbering step and verify its resulting molecular highlight. All three numbering scenarios passed locally.
+
+The ethanol comparison explains why its unambiguous locant is omitted. That naming decision now remains visible in the primary lesson. The basic-name browser suite passed for all eight structures in Spanish and English, including its equivalent wording for propan-2-ol.
+
+For the partially supported structural route, the independent citation-order rationale is inside the chemical justification disclosure. The historical test now opens that disclosure and continues to verify the bilingual citation criterion and the PARTIAL classification. Its three scenarios passed locally.
+
+When the principal-function locants tie, a later criterion can determine the numbering. The concise local summary now applies only when the principal-function comparison is decisive. The numbering and stereochemistry suite passed 16 scenarios locally, including the tied alcohol, exact carbonyl and double-bond targets, and disclosed ligand evidence for both equivalent dienes.
+
+For tartaric acid, the concise primary explanation gives both configurations. The full ligand comparisons remain in chemical justification, and the revised assertion checks them there. The stereochemistry tests open that section before selecting the ligand controls and retain their exact atom and bond comparisons in both languages and drawing modes.
+
+Baseline failures were reproduced locally. Targeted verification and final CI results are recorded in the PR checks for the corrected candidate. Mobile emulation and deterministic services retain the limitations described below.
+
+The baseline is the verified `main` integration of PR #40 at `d7bda3a47be6864e91424ae24f653f90279d3da4`. The A3-P workflow checks out the pull request head and records that SHA with the viewport screenshots, browser snapshots and TAP output.
+
+## What to review
+
+- The default lesson presents the name components and their assembly. Individual chemical roles, supporting positions and comparisons can be opened near the steps that use them. The existing **Why?** disclosure retains the normative rationale.
+- The original derivation route and coverage remain authoritative. In particular, a local explanation can be useful while its coverage remains `PARTIAL`. Graph-only evidence is available under chemical justification with an explicit name-construction limitation.
+- The simple ester lesson requires both graph-backed regions, compatible name components and matching connectivity. For more complex esters the existing validated decision model supplies the explanation.
+- The projection isolates duplicate source step numbers. Unambiguous links use their source owner or the two explicitly mapped ester components. Selection remains scoped to the current molecule, language, profile and presentation.
+- See the [contract](a3-p-pedagogical-contract.md) and [before-and-after matrix](a3-p-before-after.md) for the evidence and measurement definitions.
+
+## Validation and visual evidence
+
+The deterministic browser matrix distinguishes simulated name-service responses from empty responses. Its report records the displayed name, profile, evidence route and coverage as rendered. The screenshot pairs cover an ester, a fused purine and specified nested stereochemistry. The focused ester interaction test also captures expanded evidence on desktop and an emulated 390-pixel mobile viewport with touch input.
+
+| Check | Recorded result |
+| --- | --- |
+| Bilingual name-construction and interaction matrix | 29 structures and the focused ester atom-and-bond selection scenario passed locally. The A3-P workflow passed on `d29f186723255cf06ca6514a9c3a996b66227961`. |
+| Historical 41-structure matrix | All 41 cases passed in Chromium, including both drawing modes and both viewport classes. |
+| A3-HF3-R1 | The run at `3d45990528e0526a948ec761df0e34809f2bd995` passed 47 of 47 historical matrix and ownership tests. It included persistent replacements, two delayed-response cases, the cited nitrogen, retained ester regions and written purine locants. |
+| Historical navigation and legacy profile | 17 scenarios passed across A3-HF1, A3-HF2, A3-R3-R2 and IUPAC 1979 piperidine fixtures. |
+| General and purine derivation | Four general and two purine scenarios passed at `3d45990528e0526a948ec761df0e34809f2bd995` with deterministic service fixtures. |
+| Builds and type checking | The production Worker build and manifest validation, Pages build, four Pages checks and TypeScript passed. |
+| VALIDATION-014 | Local and GitHub audits passed. The historical audit checked 150 structures and 600 observations. |
+
+The [A3-P browser run](https://github.com/SciU-labs/OrgoRush/actions/runs/52077833897) contains exact-commit JSON, screenshots and test output for the measured candidate. The [VALIDATION-014 run](https://github.com/SciU-labs/OrgoRush/actions/runs/52077833690) records the matching integrity checks. Pull-request-only workflows require an open PR.
+
+Two immutable-fixture checks in the Windows run passed after restoring the committed line endings in the isolated test checkout. The historical catalog fingerprint also passed after the retained-parent labels moved to the presentation layer.
+
+Regression recovery also corrected the Spanish presentation of verified tetrahedral polycarboxylic acids: a valid English candidate is no longer marked as localized unless its reconciliation identifies Spanish. The glutamic-acid case retains its verified `(2S)` descriptor and exact molecular selections.
+
+Run `npm test`, `npm run typecheck`, `npm run build:pages`, `npm run validate:pages` and `node scripts/validation-014-audit.mjs --verify`. Run `node --test --test-concurrency=1 tests/e2e/a3-p-presentation.e2e.mjs` against the Pages build. The historical A3 workflows retain the 41-structure matrix and the A3-HF3-R1 persistent-session and asynchronous ownership checks. The general E2E workflow exercises the application outside the acceptance matrix.
+
+## Human acceptance
+
+1. Use the Pages build for the candidate commit. Open the lesson for ethyl acetate in Spanish and English. Reconstruct the displayed name from the default explanation, then select the acid and alkyl components and compare their highlights with the drawing. Open chemical justification and identify the two different oxygens and the reference carbonyl position.
+2. Compare propan-2-ol and butan-2-one. Explain why the suffix and locant appear. Compare methyl benzoate, methyl propanoate and a retained heterocycle. Identify where a retained component or parent is used.
+3. Compare the specified and unspecified N-propylnoradrenaline forms. Explain parent positions 4, 1 and 2 and the internal side-chain positions 1 and 2. Open CIP detail for the specified structure and check that the ranking and descriptor refer to the internal center.
+4. Use caffeine to select the written methyl and carbonyl locants and check the selected positions. Repeat with a different viewport and drawing representation. On a physical touch device, tap name links and disclosed controls.
+5. Switch languages and available nomenclature profiles, then import a new molecule in the same session. Check that the active lesson and the drawing refer to that molecule. Repeat once while an external lookup is pending.
+
+## Limits of the evidence
+
+- The matrix is a presentation and interaction check. It cannot establish student comprehension or classroom outcomes.
+- Chromium mobile viewport and touch emulation provide a reproducible UI check. Physical device behavior and live naming-service reliability require independent observations.
+- The mocked caffeine case can have a reconciled English name and Spanish reasoning while the Spanish dock reports that a localized name is unavailable. The English dock case exercises written purine locants. Morpholine also has no literal dock link in the audited local route.
+- The fallback for duplicate source numbers prevents an arbitrary owner from becoming interactive. A general stable semantic identity across all producers and exhaustive provenance validation remain outside the audited set.
+- Complex families with source text that mixes chemical and normative explanations continue to expose the verified source rationale. A3-P adds no chemical coverage or CIP rules. A name accepted or returned by a lookup provider does not establish preferred IUPAC name status.

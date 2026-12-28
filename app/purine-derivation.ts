@@ -153,8 +153,8 @@ export function parsePurineFamily(name:string) {
   if(syntax.methyl) {
     const s=syntax.methyl,ids=s.positions.map(p=>graph.bonds.find(([a,b])=>a===p&&b>9&&(graph.atoms[b-1].element==="C"))![1]);
     add("purine-methyl","prefix",s,ids,
-      `${s.text} specifies ${ids.length} methyl group(s), one at each of positions ${s.positions.join(", ")}. Each methyl replaces a parent H; a methylated ring N carries no N–H. ${ids.length===1?"One methyl needs no multiplying prefix.":`${["","","Di","Tri","Tetra"][ids.length]}- counts these ${ids.length} distinct methyl groups.`}`,undefined,s.positions.map((p,i)=>[p,ids[i]]),
-      `${s.text} indica ${ids.length} grupo(s) metilo, uno en cada posición ${s.positions.join(", ")}. Cada metilo sustituye un H del sistema parental; un N del anillo metilado no tiene enlace N–H. ${ids.length===1?"Un metilo no requiere prefijo multiplicativo.":`El prefijo multiplicativo cuenta estos ${ids.length} grupos metilo distintos.`}`,"Grupos metilo");
+      `${s.text} specifies ${ids.length === 1 ? "one methyl group at position" : `${ids.length} methyl groups at positions`} ${s.positions.join(", ")}. Each methyl replaces a parent H; a methylated ring N carries no N–H. ${ids.length===1?"One methyl needs no multiplying prefix.":`${["","","Di","Tri","Tetra"][ids.length]}- counts these ${ids.length} distinct methyl groups.`}`,undefined,s.positions.map((p,i)=>[p,ids[i]]),
+      `${s.text} indica ${ids.length === 1 ? "un grupo metilo en la posición" : `${ids.length} grupos metilo en las posiciones`} ${s.positions.join(", ")}. Cada metilo sustituye un H del sistema parental; un N del anillo metilado no tiene enlace N–H. ${ids.length===1?"Un metilo no requiere prefijo multiplicativo.":`El prefijo multiplicativo cuenta estos ${ids.length} grupos metilo distintos.`}`,"Grupos metilo");
   }
   for(const [kind,s] of [["hydro",syntax.hydro],["indicated",syntax.indicated]] as const)if(s) {
     const occupied=s.positions.filter(p=>syntax.methyl?.positions.includes(p));
@@ -165,8 +165,8 @@ export function parsePurineFamily(name:string) {
   if(syntax.oxo) {
     const s=syntax.oxo,oxygenIds=s.positions.map(p=>graph.bonds.find(([a,b,o])=>a===p&&o===2&&graph.atoms[b-1].element==="O")![1]);
     add("purine-oxo","suffix",s,[...s.positions,...oxygenIds],
-      `${s.text} specifies ${s.positions.length} C=O group(s) at parent carbon(s) ${s.positions.join(", ")}. ${s.positions.length===2?"Dione means two oxo groups.":s.positions.length===3?"Trione means three oxo groups.":"One denotes one oxo group."} Their carbonyl carbons remain part of the fused parent.`,"Oxo groups",undefined,
-      `${s.text} indica ${s.positions.length} grupo(s) C=O en los carbonos parentales ${s.positions.join(", ")}. ${s.positions.length===2?"Diona representa dos grupos oxo.":s.positions.length===3?"Triona representa tres grupos oxo.":"El sufijo indica un grupo oxo."} Los carbonos carbonílicos siguen formando parte del sistema parental fusionado.`,"Grupos oxo");
+      `${s.text} specifies ${s.positions.length === 1 ? "one C=O group at parent carbon" : `${s.positions.length} C=O groups at parent carbons`} ${s.positions.join(", ")}. ${s.positions.length===2?"Dione means two oxo groups.":s.positions.length===3?"Trione means three oxo groups.":"The ending one denotes one oxo group."} Each carbonyl carbon belongs to the fused parent.`,"Oxo groups",undefined,
+      `${s.text} indica ${s.positions.length === 1 ? "un grupo C=O en el carbono" : `${s.positions.length} grupos C=O en los carbonos`} ${s.positions.join(", ")} de la estructura principal. ${s.positions.length===2?"Diona representa dos grupos oxo.":s.positions.length===3?"Triona representa tres grupos oxo.":"El sufijo indica un grupo oxo."} Cada carbono carbonílico pertenece al sistema fusionado.`,"Grupos oxo");
   }
   const nh=parent.hydrogens.filter(([p,h])=>nitrogen(p)&&h>0).map(([p])=>p);
   const implied=nh.filter(p=>!syntax.hydro?.positions.includes(p)&&!syntax.indicated?.positions.includes(p));

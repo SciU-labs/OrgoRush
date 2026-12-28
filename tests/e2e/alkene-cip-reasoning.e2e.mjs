@@ -138,6 +138,10 @@ test("exocyclic ring paths retain CIP evidence in both views and locales", async
     const stage=page.locator('#iupac-reasoning-content li[data-reasoning-role="stereo"]');
     for (const language of ["es","en"]) {
       await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
+      await stage.evaluate(node=>{
+        for (let parent=node.parentElement;parent;parent=parent.parentElement)
+          if (parent instanceof HTMLDetailsElement) parent.open=true;
+      });
       await stage.waitFor({state:"visible",timeout:30000});
       const rationale=stage.locator("details").filter({hasText:"P-92.1.4.3"}).first();
       if (!await rationale.evaluate(el=>el.open)) await rationale.locator("summary").click();

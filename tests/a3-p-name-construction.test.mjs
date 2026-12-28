@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { integrateLocalCoverage } from "../app/local-coverage-pedagogy.ts";
+import { projectNameConstruction } from "../app/name-centered-reasoning.ts";
+import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
+import { reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
+
+const step = (number, overrides = {}) => ({
+  number, title: "Evidence", explanation: "Verified evidence.", fragmentTargets: {},
+  source: "local", componentIds: [], ...overrides,
+});
+
+test("coincident targets with different stereochemical meanings remain selectable", () => {
+  const { molecule: graph } = moleculeFromSmiles("CC(O)C");
+  const descriptor = { text: "2R", kind: "stereo", label: "R", semanticId: "descriptor", atomIds: [3] };
+  const center = { text: "C2", kind: "stereo", label: "center", semanticId: "stereo-center:3",
+    structuralReference: "stereogenic-center", atomIds: [3] };
+  const target = { stepNumber: "04", atomIds: [3], bondIds: [], locants: [] };
+  const input = step("04", { semanticRole: "stereo", fragments: { ...descriptor, additionalFragments: [center] },
+    fragmentTargets: { [reasoningFragmentId("04", descriptor)]: target, [reasoningFragmentId("04", center)]: target } });
+  const result = projectNameConstruction({ steps: [input], links: [], name: "(2R)-propan-2-ol", graph,
+    language: "en", allowEster: false });
+  assert.deepEqual([result.steps[0].fragments, ...result.steps[0].fragments.additionalFragments]
+    .map(part => part.semanticId), ["descriptor", "stereo-center:3"]);
+});
+
+test("the decision to omit an unambiguous locant stays in the name lesson", () => {
+  const { molecule: graph } = moleculeFromSmiles("CCO");
+  for (const [language, explanation] of [
+    ["es", "El localizador 1 se omite porque su posición es inequívoca."],
+    ["en", "Locant 1 is omitted because its position is unambiguous."],
+  ]) {
+    const input = step("03", { semanticRole: "numbering", explanation });
+    const result = projectNameConstruction({ steps: [input], links: [], name: "ethanol", graph, language, allowEster: false });
+    assert.equal(result.steps[0].purpose, "naming-decision");
+  }
+});
+
+test("name projection isolates ambiguous step anchors and keeps valid structural evidence", () => {
+  const { molecule: graph } = moleculeFromSmiles("CC(O)C");
+  const steps = [step("03"), step("03"), step("02")];
+  const result = projectNameConstruction({ steps, graph, name: "propan-2-ol", language: "en", allowEster: false,
+    links: [{ text: "propan", stepNumber: "02", relatedStepNumbers: ["03"] }, { text: "-2-ol", stepNumber: "03" }] });
+  assert.equal(new Set(result.steps.map(item => item.number)).size, 3);
+  assert.deepEqual(result.links, [{ text: "propan", stepNumber: "02", relatedStepNumbers: [] }, { text: "-2-ol" }]);
+  assert.equal(result.steps[0].purpose, "unresolved");
+  assert.equal(result.steps[1].purpose, "unresolved");
+  assert.deepEqual(steps.map(item => item.number), ["03", "03", "02"]);
+});
+
+test("name construction uses evidence for simple ester components without reclassifying the route", () => {
+  const cases = [
+    ["CC(=O)OC", "acetato de metilo", "es", /retenido/],
+    ["CC(=O)OCC", "ethyl acetate", "en", /retained/],
+    ["CCC(=O)OC", "methyl propanoate", "en", /propan-/],
+    ["CCC(=O)OCC", "propanoato de etilo", "es", /propan-/],
+    ["CCCC(=O)OCCC", "butanoato de propilo", "es", /butan-/],
+    ["COC(=O)c1ccccc1", "methyl benzoate", "en", /benzoic acid/],
+  ];
+  for (const [smiles, name, language, acid] of cases) {
+    const { molecule: graph } = moleculeFromSmiles(smiles);
+    const stages = [step("01", { title: language === "en" ? "Principal functional group" : "Grupo funcional principal" }),
+      step("02", { semanticRole: "numbering", advancedExplanation: "Rule reference." }),
+      step("03", { semanticRole: "parent", explanation: "Parent source explanation." })];
+    integrateLocalCoverage(stages, graph, graph.atoms.map(atom => atom.id), new Map(), name, language);
+    const projected = projectNameConstruction({ steps: stages, graph, name, language, links: [], allowEster: true });
+    assert.match(projected.steps.find(stage => stage.number === "ester-acid").explanation, acid);
+    assert.equal(projected.links.map(part => part.text).join(""), name);
+    assert.equal(projected.steps.find(stage => stage.number === "02").purpose, "chemical-evidence");
+    assert.equal(projected.steps.find(stage => stage.number === "02").advancedExplanation, "Rule reference.");
+    assert.equal(projected.steps.find(stage => stage.number === "ester-organyl").source, "local");
+    assert.ok(projected.steps[0].chemicalFragments, "distinct oxygen controls are available");
+    if (/\bacetat[eo]\b/.test(name)) {
+      assert.match(projected.steps.find(stage => stage.number === "03").explanation, /systematic alternative|alternativa sistemática/);
+    }
+    const conflicting = projectNameConstruction({ steps: stages, graph, name: "benzyl pentanoate",
+      language: "en", links: [], allowEster: true });
+    assert.equal(conflicting.steps.some(stage => stage.number === "ester-acid"), false);
+  }
+});
+
+test("an evidence-backed placement decision stays primary without its own dock link", () => {
+  const { molecule: graph } = moleculeFromSmiles("CC(O)C");
+  const placement = step("03", { source: "FULL", semanticRole: "numbering", decisionIds: ["placement"] });
+  const result = projectNameConstruction({ steps: [placement], graph, name: "propan-2-ol", language: "en",
+    links: [], allowEster: false, decisions: [{
+      id: "placement", kind: "attachment-locants", nameFragments: ["2-ol"], rule: "mapped-attachment",
+    }] });
+  assert.equal(result.steps[0].purpose, "naming-decision");
+});

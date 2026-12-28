@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { inspectSmilesStructure, moleculeFromSmiles } from "../../app/openchemlib-adapter.ts";
+import { acceptanceCases } from "../fixtures/a3-p-cases.mjs";
+
+const evidence = process.env.A3_P_EVIDENCE;
+const baseline = process.env.A3_P_BASELINE === "1";
+// The reasoning card capture excludes the dock that overlaps its lower edge.
+const cardCapture = { style: ".iupac-dock { visibility: hidden !important; }" };
+let server, browser, origin;
+
+before(async () => {
+  server = await preview({ configFile: "vite.pages.config.ts", preview: { host: "127.0.0.1", port: 0 },
+    ...(process.env.A3_P_PAGES ? { build: { outDir: resolve(process.env.A3_P_PAGES) } } : {}) });
+  origin = "http://127.0.0.1:" + server.httpServer.address().port;
+  browser = await chromium.launch({ executablePath: process.env.ORGORUSH_CHROMIUM_EXECUTABLE });
+  if (evidence) await mkdir(evidence, { recursive: true });
+}, { timeout: 60_000 });
+
+after(async () => {
+  await browser?.close();
+  if (server) await new Promise(resolve => server.httpServer.close(resolve));
+});
+
+async function load(page, smiles, fixtureName, language, cid = 900341) {
+  const molecularFormula = inspectSmilesStructure(smiles).formula.replace(/[₀-₉]/g,
+    digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit)));
+  await page.addInitScript(() => localStorage.setItem("hydrocarbonLab.guidedTour.v1", "skipped"));
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin && !url.pathname.startsWith("/api/")) return route.continue();
+    let data = {};
+    if (fixtureName) {
+      if (url.hostname === "www.ebi.ac.uk") data = { status: "SUCCESS", smiles };
+      if (url.pathname === "/api/name-to-structure") data = { source: "PubChem", originalName: fixtureName,
+        interpretedName: fixtureName, iupacName: fixtureName, smiles, cid, molecularFormula, warnings: [] };
+      if (url.hostname === "pubchem.ncbi.nlm.nih.gov") {
+        if (url.pathname.includes("/cids/")) data = { IdentifierList: { CID: [cid] } };
+        if (url.pathname.includes("/property/")) data = { PropertyTable: { Properties: [
+          { CID: cid, IUPACName: fixtureName, IsomericSMILES: smiles, CanonicalSMILES: smiles, MolecularFormula: molecularFormula },
+        ] } };
+      }
+    }
+    return route.fulfill({ json: data, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.goto(`${origin}/OrgoRush/${language}/`);
+  if (fixtureName) {
+    await page.locator('[aria-controls="iupac-name-builder"]').click();
+    await page.locator("#iupac-name-input").fill(fixtureName);
+    await page.locator('#iupac-name-builder button[type="submit"]').click();
+    await page.locator("#iupac-name-input").waitFor({ state: "hidden" });
+  } else {
+    await page.locator('[aria-controls="smiles-interop-panel"]').click();
+    await page.locator("#smiles-text-input").fill(smiles);
+    await page.locator('#smiles-interop-panel button[type="submit"]').click();
+  }
+  const toggle = page.locator(".reasoning-visibility-button");
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  const panel = page.locator("#iupac-reasoning-content");
+  await panel.locator('li[id^="iupac-reasoning-step-"]').first().waitFor();
+  await page.waitForFunction(() => {
+    const dock = document.querySelector(".iupac-dock-systematic-name");
+    const text = dock?.textContent?.trim();
+    return text && !/^(—|Calculando|Calculating)/.test(text);
+  });
+  if (fixtureName === "ethyl acetate") {
+    await page.waitForFunction(lang => document.querySelector(".iupac-dock-systematic-name")?.textContent
+      ?.trim() === (lang === "es" ? "acetato de etilo" : "ethyl acetate"), language);
+  }
+  return panel;
+}
+
+function selectedRegion(page) {
+  return page.locator(".molecule-stage .reasoning-visual-overlay").evaluate(node => ({
+    atoms: [...node.querySelectorAll("[data-reasoning-atom]")].map(atom => Number(atom.dataset.reasoningAtom)).sort(),
+    bonds: [...node.querySelectorAll("[data-reasoning-bond]")].map(bond => bond.dataset.reasoningBond
+      .split(":").map(Number).sort().join(":")).sort(),
+  }));
+}
+
+if (!baseline) test("ester name parts and chemical controls select exact atoms and bonds", { timeout: 90_000 }, async () => {
+  const smiles = "CC(=O)OCC";
+  const { molecule } = moleculeFromSmiles(smiles);
+  const neighbors = id => molecule.bonds.flatMap(([a, b]) => a === id ? [b] : b === id ? [a] : []);
+  const [carbonyl] = molecule.bonds.filter(([, , order]) => order === 2);
+  const [oxo, linking] = molecule.atoms.filter(atom => atom.element === "O")
+    .sort((a, b) => Number(carbonyl.includes(b.id)) - Number(carbonyl.includes(a.id))).map(atom => atom.id);
+  const carbon = carbonyl.slice(0, 2).find(id => id !== oxo);
+  const acylCarbon = neighbors(carbon).find(id => id !== oxo && id !== linking);
+  const alkylCarbon = neighbors(linking).find(id => id !== carbon);
+  const terminal = neighbors(alkylCarbon).find(id => id !== linking);
+  const target = (atoms, bonds) => ({ atoms: [...atoms].sort(), bonds: bonds.map(bond => [...bond].sort().join(":")).sort() });
+  for (const mobile of [false, true]) {
+    const page = await browser.newPage(mobile
+      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width: 1440, height: 1000 } });
+    try {
+      const panel = await load(page, smiles, "ethyl acetate", "es", 8857);
+      await page.locator(".view-mode-switch button").nth(mobile ? 2 : 0).click();
+      const primary = panel.locator("[data-name-construction]");
+      assert.match(await primary.innerText(), /nombre retenido|componente retenido/);
+      assert.doesNotMatch(await primary.innerText(), /numeración|Oxígeno carbonílico/);
+      const group = primary.getByRole("button", { name: /Identificar la función principal/ });
+      await group.click();
+      assert.deepEqual(await selectedRegion(page), target([carbon, oxo, linking, alkylCarbon],
+        [[carbon, oxo], [carbon, linking], [linking, alkylCarbon]]));
+      const dock = page.locator(".iupac-dock-systematic-name");
+      const acid = dock.getByRole("link", { name: /^acetato:/ });
+      if (mobile) await acid.tap();
+      else await acid.hover();
+      await page.locator('.molecule-stage [data-reasoning-step="ester-acid"]').waitFor();
+      assert.deepEqual(await selectedRegion(page), target([carbon, oxo, acylCarbon], [[carbon, oxo], [carbon, acylCarbon]]));
+      const organic = dock.getByRole("link", { name: /^de etilo:/ });
+      await organic.click();
+      assert.deepEqual(await selectedRegion(page), target([alkylCarbon, terminal], [[alkylCarbon, terminal]]));
+      const details = primary.locator("[data-chemical-justification]");
+      assert.equal(await details.evaluate(node => node.open), false);
+      await details.locator("summary").click();
+      for (const [label, atom] of [[/^Oxígeno carbonílico/, oxo], [/^Oxígeno de enlace del éster/, linking]]) {
+        await details.getByRole("button", { name: label }).click();
+        assert.deepEqual(await selectedRegion(page), target([atom], [[carbon, atom]]));
+      }
+      if (evidence) {
+        await panel.screenshot({ ...cardCapture, path: join(evidence, `ester-details-${mobile ? "mobile" : "desktop"}.png`) });
+        await page.screenshot({ path: join(evidence, `ester-viewport-${mobile ? "mobile" : "desktop"}.png`) });
+      }
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+async function snapshot(panel) {
+  return panel.evaluate(element => {
+    const controls = [...element.querySelectorAll("li[id^='iupac-reasoning-step-'] button")];
+    const name = document.querySelector(".iupac-dock-systematic-name");
+    const steps = [...element.querySelectorAll("li[id^='iupac-reasoning-step-']")];
+    const visible = node => Boolean(node.getClientRects().length) && !node.closest("details:not([open])");
+    const words = element.innerText.match(/[\p{L}\p{N}]+(?:[-–][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+    return {
+      name: name.innerText,
+      profile: document.querySelector(".iupac-dock-systematic-label")?.innerText,
+      route: element.dataset.derivationRoute,
+      support: element.dataset.pedagogicalSupport ?? element.dataset.derivationSupport ?? "LOCAL",
+      words,
+      primarySteps: steps.filter(visible).length,
+      primaryControls: controls.filter(visible).length,
+      secondaryControls: controls.filter(node => !visible(node)).length,
+      defaultText: element.innerText,
+      chemicalEvidence: controls.map(node => node.getAttribute("aria-label") ?? node.textContent.trim()),
+      normativeEvidence: [...element.querySelectorAll("[data-reasoning-rationale]")].map(node => node.textContent),
+      links: [...name.querySelectorAll("a.iupac-name-reference")].map(node => ({
+        text: node.textContent, owner: node.hash.slice(1), semanticId: node.dataset.reasoningSemanticId,
+      })),
+      anchors: steps.map(step => step.id),
+    };
+  });
+}
+
+for (const [index, [id, smiles, fixtureName, cid]] of acceptanceCases.entries()) {
+  test(id, { timeout: 90_000 }, async () => {
+    const observations = [];
+    for (const language of ["es", "en"]) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      try {
+        const panel = await load(page, smiles, fixtureName, language, cid);
+        const result = await snapshot(panel);
+        observations.push({ id, smiles, language, evidence: fixtureName ? "mocked" : "empty", ...result });
+        assert.equal(new Set(result.anchors).size, result.anchors.length);
+        assert.ok(result.links.every(link => result.anchors.includes(link.owner)));
+        if (evidence && [4, 11, 15].includes(index)) {
+          await panel.screenshot({ ...cardCapture, path: join(evidence, `${index}-${language}-default.png`) });
+        }
+        if (!baseline) assert.ok(result.primarySteps > 0);
+      } finally {
+        await page.close();
+      }
+    }
+    if (evidence) await writeFile(join(evidence, `${index}.json`), JSON.stringify(observations, null, 2));
+  });
+}

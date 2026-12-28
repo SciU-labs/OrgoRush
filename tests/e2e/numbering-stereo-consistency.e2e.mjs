@@ -224,6 +224,7 @@ for(const [smiles,role,atoms,bonds,previousLocant,independentAtom] of [
       await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
       const step=panel.locator('li[data-reasoning-role="numbering"]');
       const fragment=step.locator('[data-name-fragment="numbering:decision:'+role+'"]');
+      await fragment.evaluate(node=>{for(let parent=node.parentElement;parent;parent=parent.parentElement)if(parent instanceof HTMLDetailsElement)parent.open=true;});
       const principal=role==="principal-function";
       assert.match(await fragment.innerText(),principal
         ? /(?:función principal|Principal-function).*C1/i : /(?:enlaces múltiples|Multiple-bond).*C2/i);
@@ -250,7 +251,9 @@ test("equivalent diene has content in its collapsed and opened CIP rationale: "+
     for(const language of ["es","en"]) {
       await page.getByRole("button",{name:language==="es"?"Español":"English",exact:true}).click();
       const stereo=panel.locator('li[data-reasoning-role="stereo"]');
-      assert.match(await stereo.locator("p").first().innerText(),/–CH=CH–CH₂–CH₃.*–CH=CH–CH₂–CH₃/);
+      const chemical=stereo.locator('details[data-chemical-justification]').first();
+      if(!await chemical.evaluate(node=>node.open))await chemical.locator('summary').click();
+      assert.match(await chemical.innerText(),/–CH=CH–CH₂–CH₃.*–CH=CH–CH₂–CH₃/);
       const rationale=stereo.locator("details[data-reasoning-rationale]");
       if(await rationale.evaluate(element=>element.open))await rationale.locator("summary").click();
       assert.match(await rationale.locator(":scope > div p").first().textContent(),/P-92\.4\.1/);

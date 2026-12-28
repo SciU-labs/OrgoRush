@@ -245,5 +245,7 @@ test("the real editor uses one activation path, no fragment scrolling, and guard
   assert.match(source, /onActivate=\{activateReasoningCanvasReference\}/);
   assert.match(source, /onActivateTarget=\{activateReasoningCanvasReference\}/);
   assert.match(source, /selectedUnsaturationReference\.molecule === molecule/);
-  assert.match(source, /JSON\.stringify\(reasoningVisualReferences\)/);
+  assert.match(source, /const reasoningVisualContextKey = .*\bJSON\.stringify\(reasoningPresentation\)/);
+  assert.match(source, /useReasoningVisualInteraction\(reasoningVisualContextKey, molecule,/);
+  assert.match(source, /\}, \[reasoningVisualContextKey, molecule\]\);/);
 });

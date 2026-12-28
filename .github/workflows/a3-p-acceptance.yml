@@ -1,0 +1,77 @@
+name: A3-P acceptance
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [codex/a3-p-name-centered-reasoning]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-and-units:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify the production build
+        run: npm run build
+      - name: Run unit and integration shard ${{ matrix.shard }} of 4
+        run: |
+          mkdir -p outputs/a3-p/production
+          git rev-parse HEAD > outputs/a3-p/production/commit.txt
+          set -o pipefail
+          node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/4 tests/*.test.mjs | tee outputs/a3-p/production/tests.tap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-p-production-${{ github.sha }}-shard-${{ matrix.shard }}
+          path: outputs/a3-p/production
+          if-no-files-found: warn
+
+  name-construction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      A3_P_EVIDENCE: outputs/a3-p/candidate
+      A3_P_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.A3_P_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build:pages && npm run validate:pages
+      - run: node --test tests/a3-p-name-construction.test.mjs
+      - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Check presentation and interaction
+        run: |
+          mkdir -p "$A3_P_EVIDENCE"
+          git rev-parse HEAD > "$A3_P_EVIDENCE/commit.txt"
+          test "$(cat "$A3_P_EVIDENCE/commit.txt")" = "$A3_P_SHA"
+          set -o pipefail
+          node --test --test-concurrency=1 tests/e2e/a3-p-presentation.e2e.mjs | tee "$A3_P_EVIDENCE/tests.tap"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3-p-${{ env.A3_P_SHA }}
+          path: |
+            outputs/a3-p/candidate
+            docs/a3-p-before-after.md
+          if-no-files-found: warn

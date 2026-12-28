@@ -47,6 +47,8 @@ export type PriorityReasoningStep = {
   parentComparison?: NonNullable<ReturnType<typeof parentSelectionPedagogy>>;
   source: "FULL" | "structural" | "local";
   advancedExplanation?: string;
+  /** Short narration over the same evidence, used by the name-centered view. */
+  nameExplanation?: string;
   decisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];
@@ -1316,8 +1318,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         ? [phenolic?`${phenolic} phenolic`:null,aliphatic?`${aliphatic} aliphatic`:null].filter(Boolean).join(" and ")
         : [phenolic?`${phenolic} fenólico${phenolic===1?"":"s"}`:null,aliphatic?`${aliphatic} alifático${aliphatic===1?"":"s"}`:null].filter(Boolean).join(" y ");
       return language==="en"
-        ? `P-41 places phenolic and alcoholic hydroxyls in the same class. The ${suffix.text} suffix expresses ${suffixHydroxyls.length} hydroxyl group(s) (${types}).${prefixHydroxyls.length?` Another ${prefixHydroxyls.length} hydroxyl group(s) are cited as hydroxy- prefixes.`:""}`
-        : `P-41 sitúa los hidroxilos fenólicos y alcohólicos en la misma clase. El sufijo ${suffix.text} expresa ${suffixHydroxyls.length} grupo(s) hidroxilo (${types}).${prefixHydroxyls.length?` Otros ${prefixHydroxyls.length} grupo(s) se citan mediante el prefijo hidroxi-.`:""}`;
+        ? `Phenolic and alcoholic hydroxyls belong to the same class (P-41). The suffix ${suffix.text} identifies ${suffixHydroxyls.length} hydroxyl ${suffixHydroxyls.length === 1 ? "group" : "groups"} (${types}).${prefixHydroxyls.length ? ` The remaining ${prefixHydroxyls.length === 1 ? "hydroxyl group uses a hydroxy- prefix" : `${prefixHydroxyls.length} hydroxyl groups use hydroxy- prefixes`}.` : ""}`
+        : `Los hidroxilos fenólicos y alcohólicos pertenecen a la misma clase (P-41). El sufijo ${suffix.text} identifica ${suffixHydroxyls.length} ${suffixHydroxyls.length === 1 ? "grupo" : "grupos"} hidroxilo (${types}).${prefixHydroxyls.length ? ` ${prefixHydroxyls.length === 1 ? "El hidroxilo restante se cita con hidroxi-" : `Los otros ${prefixHydroxyls.length} hidroxilos se citan con hidroxi-`}.` : ""}`;
     })():undefined;
     const functionalExplanation=aminePrefix
       ? language==="en"?"Amide is the principal group. It takes priority over the amine, so amide uses the suffix and the amine is cited as amino-."
@@ -1327,8 +1329,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         ?language==="en"?`Under P-41, phenolic and alcoholic hydroxyl groups belong to the same hydroxy-compound class; neither has separate seniority. ${countWord} hydroxyl group${ringHydroxyls.length===1?"":"s"} bonded directly to the aromatic ring ${ringHydroxyls.length===1?"is":"are"} expressed by the ${derivation.components.find(c=>c.id==="suffix")?.text??"polyol"} suffix (${ringHydroxyls.length}). ${sideHydroxy.length===1?"One additional hydroxyl group on a side chain is":`${sideHydroxy.length} additional hydroxyl groups on side chains are`} cited as hydroxy- prefixes.`
           :`Según P-41, los grupos hidroxilo fenólicos y alcohólicos pertenecen a la misma clase de compuestos hidroxilados; no tienen prioridades separadas. ${countWord} grupo${ringHydroxyls.length===1?"":"s"} hidroxilo unido${ringHydroxyls.length===1?"":"s"} directamente al anillo aromático ${ringHydroxyls.length===1?"se expresa":"se expresan"} mediante el sufijo ${derivation.components.find(c=>c.id==="suffix")?.text??"poliol"} (${ringHydroxyls.length}). ${sideHydroxy.length===1?"El hidroxilo de la cadena lateral se cita como prefijo hidroxi-":`Los ${sideHydroxy.length} hidroxilos de las cadenas laterales se citan como prefijos hidroxi-`}.`
       : derivation.principalGroup === "ester"
-        ? language === "en" ? "The ester name cites the alcohol-derived group before the acid-derived alkanoate."
-          : "El nombre del éster cita el grupo procedente del alcohol antes del alcanoato derivado del ácido."
+        ? language === "en" ? "In English, the alcohol-derived group comes first, followed by the acid-derived component."
+          : "En español, el componente derivado del ácido va primero, seguido de «de» y del grupo procedente del alcohol."
       : language==="en"?`The principal functional group is ${groupNames.en[derivation.principalGroup]} and it is expressed by its characteristic suffix.`
         : `La función principal es ${groupNames.es[derivation.principalGroup]} y se expresa mediante su sufijo característico.`;
     addStage({ title: language === "en" ? "Principal functional group" : "Grupo funcional principal",

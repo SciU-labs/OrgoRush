@@ -184,7 +184,7 @@ export function presentValidatedSystematicName(model: ValidatedNameDerivation, l
     const topLevel = model.stereochemicalDescriptors.every(descriptor => descriptor.baseOffset === 0);
     const base = topLevel ? spanishSubstitutiveName(model.components.filter(component => !component.id.startsWith("stereo-"))) : null;
     const descriptor = `(${model.stereochemicalDescriptors.map(item => `${item.locant}${item.configuration}`).join(",")})-${base ?? ""}`;
-    if (base && reconcileSystematicName(model.evidence.reconstructedGraph, descriptor)?.status === "FULL") {
+    if (base && reconcileSystematicName(model.evidence.reconstructedGraph, descriptor)?.evidence?.language === "es") {
       return { name: descriptor, language: "es", localized: true };
     }
     // Other supported constructions continue through their own localized

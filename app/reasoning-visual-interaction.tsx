@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { createReasoningVisualController, type ReasoningVisualTarget } from "./reasoning-visual-targets";
+import { createReasoningVisualController, type ReasoningVisualGraph, type ReasoningVisualTarget } from "./reasoning-visual-targets";
 
 /** Context and graph-reference checks prevent even one render of a stale highlight. */
-export function useReasoningVisualInteraction(contextKey: string, molecule: object, enabled: boolean) {
+export function useReasoningVisualInteraction(contextKey: string, molecule: ReasoningVisualGraph, enabled: boolean) {
   const [reference, setReference] = useState<{ key: string; molecule: object; target: ReasoningVisualTarget } | null>(null);
   const controller = useMemo(() => createReasoningVisualController(target =>
     setReference(target ? { key: contextKey, molecule, target } : null)), [contextKey, molecule]);
@@ -14,7 +14,13 @@ export function useReasoningVisualInteraction(contextKey: string, molecule: obje
   }, [controller, enabled]);
   return {
     target: enabled && reference?.key === contextKey && reference.molecule === molecule ? reference.target : null,
-    activate: (target: ReasoningVisualTarget) => { if (enabled) controller.activate(target); },
+    activate: (target: ReasoningVisualTarget) => {
+      if (!enabled) return;
+      const atoms = new Set(molecule.atoms.map(atom => atom.id));
+      const bonds = new Set(molecule.bonds.map(([a, b]) => `${Math.min(a, b)}:${Math.max(a, b)}`));
+      if (target.atomIds.every(id => atoms.has(id)) && target.locants.every(([id]) => atoms.has(id))
+        && target.bondIds.every(([a, b]) => bonds.has(`${Math.min(a, b)}:${Math.max(a, b)}`))) controller.activate(target);
+    },
     clear: () => controller.clear(),
   };
 }

@@ -56,7 +56,9 @@ test("verified external descriptor omission retains the local graph-backed numbe
     const stereo=page.locator('li[data-reasoning-role="stereo"]');
     const check=async(language)=>{
       assert.equal(await page.locator("#iupac-reasoning-content").getAttribute("data-derivation-support"),null);
-      assert.match(await stereo.locator("p").first().innerText(),language==="en"
+      const chemical=stereo.locator('details[data-chemical-justification]').first();
+      if(!await chemical.evaluate(node=>node.open))await chemical.locator('summary').click();
+      assert.match(await chemical.innerText(),language==="en"
         ? /C2: carboxyl group.* > –CH₃\. C3: –CH₃ > hydrogen/
         : /C2: grupo carboxilo.* > –CH₃\. C3: –CH₃ > hidrógeno/);
       assert.equal((await stereo.locator('[data-name-fragment="stereo:ez:2:3:end:3"]').innerText()).trim(),"C2");

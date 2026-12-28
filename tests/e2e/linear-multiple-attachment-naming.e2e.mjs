@@ -148,7 +148,7 @@ for (const fixture of cases) test(`linear multiple-bond substituent name and vis
       assert.match(await parentWhy.innerText(), /P-44\.3\.2/);
       assert.match(await parentWhy.innerText(), /P-21\.2\.1/);
 
-      const parentControl = parentStep.locator("button.reasoning-step-number");
+      const parentControl = parentStep.locator("button.reasoning-step-number, button.reasoning-name-fragment-control").first();
       assert.equal(await parentControl.count(), 1);
       for (const view of [0, 2]) {
         await page.locator(".view-mode-switch button").nth(view).click();

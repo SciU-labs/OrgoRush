@@ -1,0 +1,270 @@
+import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
+import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes.ts";
+import type { GeneratedMolecule } from "./name-to-molecule.ts";
+import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
+import type { PriorityReasoningStep } from "./reasoning-derivation-adapter.ts";
+import type { ReasoningNameLinkPart } from "./reasoning-name-links.ts";
+import type { ReasoningNameFragment } from "./reasoning-name-fragments.ts";
+import { reasoningFragmentId, type ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
+
+type Language = "en" | "es";
+type Purpose = "name-component" | "naming-decision" | "chemical-evidence" | "unresolved";
+const retainedMonocyclicParents = new Set(["morpholine", "piperidine"]);
+
+export function isRetainedMonocyclicParent(registryId: string) {
+  return retainedMonocyclicParents.has(registryId);
+}
+
+export type ProjectedReasoningStep = PriorityReasoningStep & {
+  purpose: Purpose;
+  chemicalExplanation?: string;
+  chemicalFragments?: ReasoningNameFragment;
+};
+
+function fragmentsOf(step: PriorityReasoningStep) {
+  return step.fragments ? [step.fragments, ...step.fragments.additionalFragments ?? []] : [];
+}
+
+function pack(parts: readonly ReasoningNameFragment[]) {
+  return parts.length ? { ...parts[0], additionalFragments: parts.slice(1) } : undefined;
+}
+
+function targetKey(target: ReasoningVisualTarget) {
+  return JSON.stringify([
+    [...target.atomIds].sort((a, b) => a - b),
+    target.bondIds.map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort(),
+    target.locants.map(([atom, locant]) => [atom, String(locant)]).sort(),
+  ]);
+}
+
+/** The existing route owns the evidence and coverage. This projection owns
+ * disclosure, short explanations, and a unique set of presentation anchors. */
+export function projectNameConstruction({ steps, links, name, graph, language, allowEster, decisions = [] }: {
+  steps: readonly PriorityReasoningStep[];
+  links: readonly ReasoningNameLinkPart[];
+  name: string;
+  graph: GeneratedMolecule;
+  language: Language;
+  allowEster: boolean;
+  decisions?: readonly PedagogicalDecision[];
+}): { steps: ProjectedReasoningStep[]; links: ReasoningNameLinkPart[] } {
+  const counts = new Map<string, number>();
+  for (const step of steps) counts.set(step.number, (counts.get(step.number) ?? 0) + 1);
+  // A repeated producer number does not identify an owner. Do not reuse the
+  // shared fragment dictionary or route a link to an arbitrary occurrence.
+  const safeLinks = links.map<ReasoningNameLinkPart>(link => {
+    if (link.stepNumber && counts.get(link.stepNumber) !== 1) return { text: link.text };
+    return { ...link, relatedStepNumbers: link.relatedStepNumbers?.filter(number => counts.get(number) === 1) };
+  });
+  const evidenceSentences = [...new Set(heteroatomEvidence(graph).map(role => heteroatomRoleExplanation(role, language)))];
+  const citedLocants = safeLinks.some(link => link.stepNumber && /(?:\d|\bN)(?:[a-z]?[-,]|$)/.test(link.text));
+  const written = (part: ReasoningNameFragment) => {
+    const at = part.start ?? name.indexOf(part.text);
+    return !part.structuralReference && Boolean(part.text) && at >= 0
+      && name.slice(at, at + part.text.length) === part.text
+      && (part.start !== undefined || name.lastIndexOf(part.text) === at);
+  };
+  const projected = steps.map((step, index): ProjectedReasoningStep => {
+    if (counts.get(step.number)! > 1) return {
+      ...step, number: `ambiguous-${index + 1}`, target: undefined, fragments: undefined,
+      fragmentTargets: {}, controlAliases: undefined, parentComparison: undefined, componentIds: [], purpose: "unresolved",
+    };
+    const owned = safeLinks.filter(link => link.stepNumber === step.number);
+    const parts = fragmentsOf(step);
+    const stepDecisions = decisions.filter(decision => step.decisionIds?.includes(decision.id));
+    const explainsPlacement = stepDecisions.some(decision => decision.kind === "attachment-locants"
+      && decision.nameFragments.length > 0);
+    const supportNumbering = step.semanticRole === "numbering" && !citedLocants && !owned.length
+      && !explainsPlacement
+      && !/(?:localizador|locant)\s+\d+[^.]{0,100}(?:omit|omitted)/i.test(step.explanation)
+      && !parts.some(part => part.controlPresentation?.category === "written-locant")
+      && !step.decisionIds?.some(id => id.startsWith("steroid."));
+    const purpose: Purpose = supportNumbering ? "chemical-evidence"
+      : step.source === "structural" ? "unresolved" : owned.length ? "name-component" : "naming-decision";
+    const chemical: ReasoningNameFragment[] = [];
+    const primary: ReasoningNameFragment[] = [];
+    const seen = new Map<string, string>();
+    const controlAliases = { ...step.controlAliases };
+    const citesNitrogen = owned.some(link => /^N(?:[,\-]|$)/.test(link.text));
+    for (const part of parts) {
+      const id = reasoningFragmentId(step.number, part);
+      const target = step.fragmentTargets[id];
+      // Scope-bearing controls keep their hierarchy. Scope is part of the
+      // teaching point even when two controls happen to share atoms.
+      const structural = !part.controlPresentation && (part.structuralReference === "local-structural-role"
+        || part.structuralReference === "cip-priority-branch"
+        || part.structuralReference === "functional-nitrogen" && !citesNitrogen
+        || part.semanticId === "purine-fusion" || part.semanticId === "purine-nitrogens"
+        || part.semanticId?.startsWith("fused-group:"));
+      const group = structural && !supportNumbering ? chemical : primary;
+      if (target && !part.explanation && !part.controlPresentation) {
+        const key = `${structural}:${part.semanticId ?? ""}:${targetKey(target)}`;
+        const existing = seen.get(key);
+        if (existing && !written(part)) {
+          controlAliases[id] = existing;
+          continue;
+        }
+        seen.set(key, id);
+      }
+      group.push(part);
+    }
+    const chemicalText = supportNumbering ? [] : evidenceSentences.filter(text => step.explanation.includes(text));
+    let explanation = chemicalText.reduce((value, text) => value.replace(text, ""), step.explanation).trim();
+    if (step.nameExplanation && step.nameExplanation !== explanation) {
+      if (explanation && !step.nameExplanation.includes(explanation)) chemicalText.push(explanation);
+      explanation = step.nameExplanation;
+    }
+    const attachmentDetails = stepDecisions.filter(decision => decision.rule === "locant-of-numbered-parent-end-of-attachment"
+      && stepDecisions.some(summary => summary.kind === "attachment-locants" && summary.id !== decision.id
+        && summary.locants.length > 1 && decision.locants.every(locant => summary.locants.includes(locant))));
+    for (const detail of attachmentDetails) {
+      const text = detail.explanation[language];
+      if (explanation.includes(text)) {
+        explanation = explanation.replace(text, "").replace(/ {2,}/g, " ").trim();
+        chemicalText.push(text);
+      }
+    }
+    if (step.semanticRole === "stereo") {
+      for (const decision of step.tetrahedralDecisions ?? []) {
+        const full = decision.explanation[language];
+        if (!explanation.includes(full)) continue;
+        const end = full.lastIndexOf(". ", full.length - 2);
+        if (end < 0) continue;
+        const location = full.split(language === "en" ? " is stereogenic" : " es estereogénico")[0];
+        const conclusion = full.slice(end + 2);
+        explanation = explanation.replace(full, `${location}. ${conclusion}`);
+        chemicalText.push(full);
+      }
+      for (const { decision } of step.doubleBondUnits ?? []) {
+        const full = decision?.explanation[language];
+        if (!full || !explanation.includes(full)) continue;
+        const end = full.lastIndexOf(". ", full.length - 2);
+        if (end < 0) continue;
+        explanation = explanation.replace(full, `${full.slice(0, full.indexOf(". ") + 1)} ${full.slice(end + 2)}`);
+        chemicalText.push(full);
+      }
+    }
+    return {
+      ...step, purpose, explanation, chemicalExplanation: chemicalText.join(" ") || undefined,
+      fragments: pack(primary), chemicalFragments: pack(chemical), controlAliases,
+      // Prefer explicit controls to a second button with the identical target.
+      target: step.target && primary.some(part => {
+        const target = step.fragmentTargets[reasoningFragmentId(step.number, part)];
+        return target && part.controlPresentation?.level !== "secondary" && part.controlPresentation?.level !== "complementary"
+          && targetKey(target) === targetKey(step.target!);
+      }) ? undefined : step.target,
+    };
+  });
+  const ester = allowEster ? projectSimpleEster(projected, name, graph, language) : null;
+  if (ester) return ester;
+  if (projected.length && projected.every(step => step.source === "structural")) {
+    const en = language === "en";
+    const unresolved: ProjectedReasoningStep = { number: "unresolved-name", purpose: "unresolved", source: "structural",
+      title: en ? "Name construction is unverified" : "Construcción del nombre sin verificar",
+      explanation: en ? "The chemical details describe the structure. The available evidence does not establish how its name is constructed."
+        : "Los detalles químicos describen la estructura. La evidencia disponible no permite justificar cómo se construye su nombre.",
+      componentIds: [], fragmentTargets: {} };
+    return { steps: [unresolved, ...projected.map(step => ({ ...step, purpose: "chemical-evidence" as const }))], links: safeLinks };
+  }
+  return { steps: projected, links: safeLinks };
+}
+
+/** Teach the two parts of an ester only when the existing route supplied both
+ * regions and their chemical identity agrees with the two written components.
+ * Substitution, unsaturation and additional groups keep their source lesson. */
+function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph: GeneratedMolecule, language: Language) {
+  const en = language === "en";
+  const esterRoles = heteroatomEvidence(graph).filter(role => role.role === "ester");
+  if (esterRoles.length !== 1) return null;
+  const role = esterRoles[0];
+  const owner = steps.find(step => {
+    const parts = step.chemicalFragments ? [step.chemicalFragments, ...step.chemicalFragments.additionalFragments ?? []] : [];
+    return parts.some(part => part.semanticId === `coverage:acyl:${role.center}`);
+  });
+  if (!owner?.chemicalFragments) return null;
+  const parts = [owner.chemicalFragments, ...owner.chemicalFragments.additionalFragments ?? []];
+  const acyl = parts.find(part => part.semanticId === `coverage:acyl:${role.center}`);
+  const organic = parts.find(part => part.semanticId?.startsWith("coverage:organic:"));
+  if (!acyl?.atomIds || !organic?.atomIds) return null;
+  if (![acyl, organic].every(part => owner.fragmentTargets[reasoningFragmentId(owner.number, part)])) return null;
+  const element = (id: number) => graph.atoms.find(atom => atom.id === id)?.element ?? "C";
+  const acidCarbons = acyl.atomIds.filter(id => element(id) === "C");
+  const organicCarbons = organic.atomIds.filter(id => element(id) === "C");
+  const carbonPath = (ids: readonly number[], root: number) => {
+    const bonds = graph.bonds.filter(([a, b]) => ids.includes(a) && ids.includes(b));
+    return ids.includes(root) && bonds.length === ids.length - 1 && bonds.every(bond => (bond[2] ?? 1) === 1)
+      && ids.every(id => bonds.filter(([a, b]) => a === id || b === id).length <= (id === root ? 1 : 2));
+  };
+  const joiningBond = role.bondIds.find(([a, b]) => organicCarbons.includes(a) || organicCarbons.includes(b));
+  const root = joiningBond?.find(id => organicCarbons.includes(id));
+  const acidOxygen = acyl.atomIds.filter(id => element(id) === "O");
+  if (root === undefined || organicCarbons.length !== organic.atomIds.length || acidOxygen.length !== 1
+    || acidCarbons.length + 1 !== acyl.atomIds.length
+    || new Set([...acyl.atomIds, ...organic.atomIds, ...role.atomIds]).size !== graph.atoms.length
+    || !carbonPath(organicCarbons, root)) return null;
+  const aromatic = acidCarbons.length === 7 && graph.rings?.some(ring => ring.kind === "aromatic"
+    && ring.atomIds.length === 6 && ring.atomIds.every(id => acidCarbons.includes(id) && id !== role.center));
+  if (!aromatic && !carbonPath(acidCarbons, role.center)) return null;
+  const match = en ? /^(\p{L}+) (\p{L}+)$/u.exec(name) : /^(\p{L}+) de (\p{L}+)$/u.exec(name);
+  const acid = match?.[en ? 2 : 1], alkyl = match?.[en ? 1 : 2];
+  if (!acid || !alkyl) return null;
+  const rootText = (count: number) => en ? englishIupacRoot(IUPAC_ROOTS[count] ?? "") : IUPAC_ROOTS[count];
+  const organicRoot = rootText(organicCarbons.length);
+  const acidRoot = rootText(acidCarbons.length);
+  const acetate = !aromatic && acidCarbons.length === 2 && acid === (en ? "acetate" : "acetato");
+  if (!organicRoot || alkyl !== organicRoot + (en ? "yl" : "ilo")
+    || !(acetate || (aromatic ? acid === (en ? "benzoate" : "benzoato") : acidRoot && acid === acidRoot + (en ? "anoate" : "anoato")))) return null;
+  const acidText = acetate ? (en
+    ? "The acid-derived portion has two carbons and comes from acetic acid. Its retained ester component is acetate (systematic: ethanoate)."
+    : "La porción derivada del ácido tiene dos carbonos y procede del ácido acético. Su componente retenido en el éster es acetato (sistemático: etanoato).")
+    : aromatic ? (en
+      ? "The carbonyl carbon is bonded directly to a benzene ring. This portion comes from benzoic acid, which gives the retained ester component benzoate."
+      : "El carbono carbonílico está unido directamente a un anillo de benceno. Esta porción procede del ácido benzoico, que aporta el componente retenido benzoato.")
+      : en ? `The acid-derived chain contains ${acidCarbons.length} carbons, including the carbonyl carbon. The stem ${acidRoot}an- combines with -oate to give ${acid}.`
+        : `La cadena derivada del ácido contiene ${acidCarbons.length} carbonos, incluido el carbono carbonílico. El tema ${acidRoot}an- se combina con -oato para dar ${acid}.`;
+  const n = organicCarbons.length;
+  const organicText = en
+    ? `The oxygen is bonded to a straight-chain group with ${n === 1 ? "one carbon" : `${n} carbons`}. This alkyl group is ${alkyl}.`
+    : `El oxígeno está unido a un grupo lineal de ${n === 1 ? "un carbono" : `${n} carbonos`}. Este grupo alquilo se llama ${alkyl}.`;
+  const alkylComponent = en ? alkyl : `de ${alkyl}`;
+  const component = (number: string, title: string, explanation: string, part: ReasoningNameFragment): ProjectedReasoningStep => {
+    const target = owner.fragmentTargets[reasoningFragmentId(owner.number, part)];
+    // These are presentation steps over the existing evidence, with a single
+    // consistent target for the step button and dock link.
+    return { number, title, explanation, purpose: "name-component", source: owner.source,
+      componentIds: [], fragmentTargets: {}, target: { ...target, stepNumber: number, fragmentId: undefined } };
+  };
+  const acidStep = component("ester-acid", acid, acidText, acyl);
+  const organicStep = component("ester-organyl", alkylComponent, organicText, organic);
+  const functionStep: ProjectedReasoningStep = {
+    ...owner, title: en ? "Identify the principal group" : "Identificar la función principal",
+    purpose: "naming-decision",
+    explanation: en ? "The –C(=O)–O– linkage identifies an ester." : "La unión –C(=O)–O– identifica un éster.",
+    advancedExplanation: owner.advancedExplanation || (en
+      ? "IUPAC P-65.6.3.3.1. An ester name combines the organyl group with the acid-derived component."
+      : "IUPAC P-65.6.3.3.1. El nombre del éster combina el grupo orgánico con el componente derivado del ácido."),
+    chemicalExplanation: heteroatomRoleExplanation(role, language),
+    chemicalFragments: pack(parts.filter(part => part !== acyl && part !== organic)),
+    fragments: undefined,
+    target: { stepNumber: owner.number, atomIds: [...new Set(role.bondIds.flat())], bondIds: role.bondIds, locants: [] },
+  };
+  const assembly: ProjectedReasoningStep = { number: "ester-assembly", purpose: "naming-decision", source: owner.source,
+    componentIds: [], fragmentTargets: {}, title: en ? "Assemble the name" : "Construir el nombre",
+    explanation: en ? `Cite ${alkyl} first and ${acid} second to obtain ${name}.`
+      : `Cita primero ${acid} y añade ${alkylComponent} para obtener ${name}.` };
+  const first = en ? organicStep : acidStep, second = en ? acidStep : organicStep;
+  const supportingSteps = steps.filter(step => step !== owner).map(step => ({
+    ...step,
+    purpose: "chemical-evidence" as const,
+    // The source carbon-count lesson can cite the systematic stem even when
+    // this active name uses acetate. Keep that stem scoped to its alternative.
+    explanation: acetate && step.semanticRole === "parent" ? (en
+      ? "The carbonyl carbon and its attached methyl carbon make up the two-carbon acid-derived chain. The stem ethan- belongs to the systematic alternative ethanoate."
+      : "El carbono carbonílico y el del metilo unido a él forman la cadena de dos carbonos derivada del ácido. El tema etan- corresponde a la alternativa sistemática etanoato.")
+      : step.explanation,
+  }));
+  return {
+    steps: [functionStep, acidStep, organicStep, assembly, ...supportingSteps],
+    links: [{ text: first.title, stepNumber: first.number }, { text: " " }, { text: second.title, stepNumber: second.number }],
+  };
+}

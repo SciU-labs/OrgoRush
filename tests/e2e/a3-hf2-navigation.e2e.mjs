@@ -118,6 +118,7 @@ for(const [index,[id,smiles,name]] of [...primary.entries()].filter(([i])=>proce
    await page.setViewportSize({width:1440,height:1000});
    await page.getByRole("button",{name:"Español",exact:true}).click();
    await page.locator(".view-mode-switch button").nth(0).click();
+   await panel.locator("details[data-chemical-justification]").evaluateAll(nodes=>nodes.forEach(node=>{node.open=true}));
    const dir=process.env.A3_HF2_EVIDENCE+"/targets/"+(process.env.A3_HF2_PHASE??"after")+"-"+index;
    await mkdir(dir,{recursive:true});
    const controls=panel.locator("button.reasoning-name-fragment-control:visible");

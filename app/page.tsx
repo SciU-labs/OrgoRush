@@ -237,6 +237,7 @@ import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, pa
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
 import { buildReasoningNameLinkParts, translatedInventoryFragments } from "./reasoning-name-links";
 import { buildPedagogicalNameInventory } from "./pedagogical-name-inventory";
+import { isRetainedMonocyclicParent, projectNameConstruction } from "./name-centered-reasoning";
 import { describeAlphabeticalOrder, type AlphabeticalOrderPresentation } from "./reasoning-alphabetical-order";
 import { applyCitationOrder, localCitationPeers } from "./citation-order-pedagogy";
 import { activateReasoningReference, cancelReasoningHover, scheduleReasoningHover, scrollToReasoningStep } from "./reasoning-name-navigation";
@@ -867,6 +868,7 @@ export function ReasoningNameFragmentView({
             {selectable
               ? <button type="button" className={`reasoning-name-fragment-control ${selected ? "is-selected" : ""}`}
                   data-name-fragment={part.semanticId}
+                  data-reasoning-fragment-id={fragmentId}
                   data-reasoning-region={literal ? undefined : "structural-reference"}
                   aria-label={visualTargets
                     ? language === "en" ? `${literal ? `${visibleText}: ${displayLabel}. ` : `${visibleText}. `}Highlight in the molecule for two seconds`
@@ -1036,13 +1038,20 @@ function TestosteroneReasoningControls({step,language,visualTarget,selectedFragm
   </div>;
 }
 
-function PedagogicalRationale({step,language,steroid,alternatives,onActivate,activeId}:{step:PriorityReasoningStep;language:AppLanguage;steroid:boolean; alternatives: ReturnType<typeof meaningfulParentAlternatives>; onActivate: (target: ReasoningVisualTarget) => void; activeId?: string}) {
+function PedagogicalRationale({step,language,steroid}:{step:PriorityReasoningStep;language:AppLanguage;steroid:boolean}) {
   const rationale=displayedRationale(step.explanation,step.advancedExplanation);
   if(!hasPedagogicalRationale(rationale))return null;
   return <details className="steroid-advanced-rationale" data-reasoning-rationale={step.number} data-steroid-rationale={steroid ? step.number : undefined}>
     <summary>{language==="en"?"Why?":"¿Por qué?"}</summary>
-    <div><p>{rationale}</p>
-      {alternatives.map(candidate => {
+    <div><p>{rationale}</p></div>
+  </details>;
+}
+
+function ReasoningParentAlternatives({number,language,alternatives,onActivate,activeId}: {
+  number:string; language:AppLanguage; alternatives:ReturnType<typeof meaningfulParentAlternatives>;
+  onActivate:(target:ReasoningVisualTarget)=>void; activeId?:string;
+}) {
+  return alternatives.map(candidate => {
         const n = candidate.atomIds.length, groups = candidate.principalGroupCount;
         const kind = candidate.regionKind === "acyclic-chain" || !candidate.regionKind
           ? (language === "en" ? `Candidate carbon chain (${n} ${n === 1 ? "carbon" : "carbons"})` : `Cadena candidata de ${n} ${n === 1 ? "carbono" : "carbonos"}`)
@@ -1052,10 +1061,15 @@ function PedagogicalRationale({step,language,steroid,alternatives,onActivate,act
         const uncertain = candidate.nomenclaturalAdmissibility === "candidate-unverified"
           ? (language === "en" ? "; admissibility unverified" : "; admisibilidad no verificada") : "";
         return <button type="button" key={candidate.id} data-parent-alternative={candidate.id}
-          aria-pressed={activeId === candidate.id} onClick={() => onActivate({stepNumber:step.number,fragmentId:candidate.id,
+          aria-pressed={activeId === candidate.id} onClick={() => onActivate({stepNumber:number,fragmentId:candidate.id,
             atomIds:candidate.atomIds,bondIds:candidate.bondIds,locants:[]})}>{kind}{count}{uncertain}</button>;
-      })}
-    </div>
+  });
+}
+
+function ChemicalJustification({language,children}: {language:AppLanguage; children:React.ReactNode}) {
+  return <details className="reasoning-chemical-justification" data-chemical-justification>
+    <summary>{language === "en" ? "Chemical justification" : "Justificación química"}</summary>
+    {children}
   </details>;
 }
 
@@ -10784,7 +10798,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const setActiveReasoningStep = (step: string | null) => setActiveReasoningReference(step ? { key: reasoningReferenceKey, molecule, step } : null);
   const setReasoningPeekOpen = (open: boolean) => setReasoningPeekContext(open ? { key: reasoningReferenceKey, molecule } : null);
   const reasoningHelpVisible = showReasoningHelp || reasoningPeekOpen;
-  const reasoningVisualsEnabled = !practiceOpen && !isolatedBuild && reasoningHelpVisible && showIupacName
+  const reasoningVisualsEnabled = !practiceOpen && !isolatedBuild && showIupacName
     && displayedNameCopyable && (activeNomenclatureConvention !== "current" || !externalNameIsPrimary)
     && !sourceNameOverrideRequiresExternal && (!isPristineInitialMolecule || showPristineMethaneName);
   const reasoningVisualReferences = buildReasoningVisualReferences({ molecule, analysis: activeAnalysis,
@@ -10822,6 +10836,54 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       componentIds: [], componentKind: undefined, source: "local" as const,
       semanticRole:step.nameRole==="numbering"?"numbering":step.nameRole==="parent"?"parent"
         :step.tetrahedralStage||step.nameRole==="stereo"?"stereo":undefined }));
+  if (!reasoningUnsupported && !fullPriorityReasoning && !structuralPriorityReasoning
+    && activeNomenclatureConvention === "current" && !externalNameIsPrimary && !sourceNameOverrideRequiresExternal) {
+    const principal = activeAnalysis.primaryFunctionalGroup;
+    const functionStep = localSteps[localizedReasoningSteps.findIndex(step => step.nameRole === "function")];
+    const characteristicGroups = activeAnalysis.functionalGroups.filter(group => suffixFunctionalGroups.has(group.kind));
+    if (functionStep && characteristicGroups.length === 1 && principal && principal !== "ester"
+      && !retainedFunctionalParentReasoning(activeAnalysis, language, displayedIupacName)) {
+      const contribution = functionalContributionReasoning(activeAnalysis, "function", language, displayedIupacName);
+      if (contribution) functionStep.nameExplanation = contribution;
+      const numberingIndex = localizedReasoningSteps.findIndex(step => step.nameRole === "numbering");
+      const source = localizedReasoningSteps[numberingIndex];
+      const comparison = source?.numberingComparison;
+      const positions = principalLocantOccurrences(activeAnalysis);
+      const position = positions[0];
+      if (source && activeAnalysis.family === "acyclic" && (principal === "alcohol" || principal === "ketone")
+        && positions.length === 1 && functionStep.fragments?.text.startsWith(`${position}-`)
+        && (source.orientationTie === "equivalent" || comparison?.criterion === "principal-function"
+          && comparison.comparison === -1)) {
+        const higher = comparison?.reverseLocants[0];
+        localSteps[numberingIndex].nameExplanation = source.orientationTie === "equivalent"
+          ? language === "en" ? `The functional group is at carbon ${position} from either end.`
+            : `El grupo funcional queda en el carbono ${position} desde cualquiera de los extremos.`
+          : language === "en" ? `Number from the end that gives the functional group locant ${position} instead of ${higher}.`
+            : `Se numera desde el extremo que da al grupo funcional el localizador ${position}, en vez de ${higher}.`;
+      }
+    }
+    const parentStep = localSteps.find(step => step.semanticRole === "parent");
+    const ring = heterocycleRing(molecule);
+    const namedRing = ring && registeredHeterocycleParentForRing(molecule, ring);
+    if (parentStep && ring && namedRing && isRetainedMonocyclicParent(namedRing.id)) {
+      const retainedName = namedRing.name[language].toLocaleLowerCase(language);
+      if (displayedIupacName.includes(retainedName)) {
+        parentStep.nameExplanation = language === "en"
+          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the retained parent name ${retainedName}.`
+          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre retenido ${retainedName}.`;
+      }
+    }
+    const size = activeAnalysis.mainChain.length;
+    if (parentStep && size >= 2 && size === molecule.atoms.length && activeAnalysis.family === "acyclic"
+      && !principal && !activeAnalysis.substituents.length
+      && molecule.atoms.every(atom => (atom.element ?? "C") === "C")
+      && molecule.bonds.length === size - 1 && molecule.bonds.every(bond => (bond[2] ?? 1) === 1)) {
+      const root = language === "en" ? englishIupacRoot(alkaneRoots[size]) : alkaneRoots[size];
+      if (root) parentStep.nameExplanation = language === "en"
+        ? `The chain has ${size} carbons, giving ${root}-. All its bonds are single, so it ends in -ane.`
+        : `La cadena tiene ${size} carbonos y aporta ${root}-. Sus enlaces son simples, por lo que termina en -ano.`;
+    }
+  }
   if(!fullPriorityReasoning&&!structuralPriorityReasoning){
     if (!reasoningUnsupported) {
       const numberedAtoms = !externalNameIsPrimary && !sourceNameOverrideRequiresExternal
@@ -10875,9 +10937,11 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     integrateLocalCoverage(localSteps,molecule,activeAnalysis.mainChain,activeAnalysis.numberedAtoms,displayedIupacName,language,
       {reconciled:activeChemicalName!==effectiveLocalName});
   }
-  const baseReasoningSteps: PriorityReasoningStep[] = fullPriorityReasoning
-    ? fullPriorityReasoning.steps.map(step=>({...step,fragmentTargets:{...step.fragmentTargets}}))
-    : structuralPriorityReasoning?.steps.map(step=>({...step,fragmentTargets:{...step.fragmentTargets}})) ?? localSteps;
+  const adaptedReasoning = fullPriorityReasoning ?? structuralPriorityReasoning;
+  const baseReasoningSteps: PriorityReasoningStep[] = adaptedReasoning
+    ? adaptedReasoning.steps.map(step => ({ ...step, fragmentTargets: { ...step.fragmentTargets },
+      decisionIds: step.decisionIds && [...step.decisionIds] }))
+    : localSteps;
   const reconciledParent=validatedDerivation?.components.find(component=>component.id==="parent");
   if(fullPriorityReasoning&&reconciledParent&&activeNomenclatureConvention==="current"){
     integrateLocalCoverage(baseReasoningSteps,molecule,reconciledParent.atomIds,
@@ -11067,21 +11131,30 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const prior=verifiedNameFragments[owner.number];
     if(prior)(prior.additionalFragments??=[]).push(fragment);else verifiedNameFragments[owner.number]=fragment;
   }
-  const reasoningNameLinkParts=fullPriorityReasoning
+  const sourceNameLinkParts=fullPriorityReasoning
     ? buildReasoningNameLinkParts(displayedIupacName,verifiedNameFragments,displayedReasoningSteps,{prioritizeSpecific:true})
     : structuralPriorityReasoning ? buildReasoningNameLinkParts(displayedIupacName,{},[]) : localReasoningNameLinkParts;
+  const reasoningPresentation = projectNameConstruction({ steps: displayedReasoningSteps, links: sourceNameLinkParts,
+    name: displayedIupacName, graph: molecule, language, decisions: fullPriorityReasoning?.pedagogicalDecisions,
+    allowEster: activeNomenclatureConvention === "current" && !structuralPriorityReasoning && !reasoningUnsupported });
+  const reasoningNameLinkParts = reasoningPresentation.links;
+  const primaryReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose !== "chemical-evidence");
+  const chemicalReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose === "chemical-evidence");
+  const orderedReasoningSteps = [...primaryReasoningSteps, ...chemicalReasoningSteps];
   const activeReasoningBondIds = reasoningNameLinkParts
     .find((part) => part.semanticId === selectedUnsaturationSemanticId)?.bondIds ?? [];
   const visibleReasoningNumber = (number: string) => {
-    const index = displayedReasoningSteps.findIndex(step => step.number === number);
+    const index = orderedReasoningSteps.findIndex(step => step.number === number);
     return index < 0 ? number : String(index + 1);
   };
-  const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(localizedReasoningSteps)}|${JSON.stringify(reasoningVisualReferences)}|${JSON.stringify(validatedDerivation)}`;
-  const reasoningInteractionEnabled = reasoningVisualsEnabled
+  const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(reasoningPresentation)}`;
+  const reasoningInteractionAvailable = reasoningVisualsEnabled
     || Boolean((validatedDerivation || reasoningUnsupported && structuralDerivation.status === "PARTIAL")
-      && reasoningHelpVisible && showIupacName && !practiceOpen && !isolatedBuild);
-  const { target: reasoningVisualTarget, activate: activateReasoningVisual, clear: clearReasoningVisual } =
-    useReasoningVisualInteraction(reasoningVisualContextKey, molecule, reasoningInteractionEnabled);
+      && showIupacName && !practiceOpen && !isolatedBuild);
+  const reasoningInteractionEnabled = reasoningHelpVisible && reasoningInteractionAvailable;
+  const { target: storedReasoningTarget, activate: activateReasoningVisual, clear: clearReasoningVisual } =
+    useReasoningVisualInteraction(reasoningVisualContextKey, molecule, reasoningInteractionAvailable);
+  const reasoningVisualTarget = reasoningHelpVisible ? storedReasoningTarget : null;
   const openReasoningHelpFromUserAction = () => {
     const shouldAdvanceTour = !showReasoningHelp && guidedTourState.open && guidedTourState.step === 3;
     setShowReasoningHelp(true);
@@ -11110,6 +11183,10 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     setActiveReasoningStep(stepNumber);
     reasoningScrollTimer.current = setTimeout(() => {
       reasoningScrollTimer.current = null;
+      for (let element = document.getElementById(`iupac-reasoning-step-${stepNumber}`)?.parentElement;
+        element && element.id !== "iupac-reasoning-content"; element = element.parentElement) {
+        if (element instanceof HTMLDetailsElement) element.open = true;
+      }
       scrollToReasoningStep(stepNumber);
     }, wasCollapsed ? 320 : 0);
     reasoningHighlightTimer.current = setTimeout(() => setActiveReasoningStep(null), 2600);
@@ -11117,16 +11194,28 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       reasoningPeekTimer.current = setTimeout(() => setReasoningPeekOpen(false), 3600);
     }
   };
-  const selectUnsaturationContribution = (contribution: Pick<ReasoningNameFragment, "semanticId" | "atomIds" | "bondIds">, stepNumber = "07") => {
-    if (!contribution.semanticId) return;
-    navigateToReasoningStep(stepNumber, false, contribution.semanticId);
-    const step=displayedReasoningSteps.find(item=>item.number===stepNumber);
-    const fragment=step?.fragments && [step.fragments,...step.fragments.additionalFragments??[]]
-      .find(item=>item.semanticId===contribution.semanticId);
-    const target=fragment && step?.fragmentTargets[reasoningFragmentId(stepNumber,fragment)];
-    if(target)activateReasoningVisual(target);
-    else if(contribution.atomIds?.length)activateReasoningVisual({stepNumber,atomIds:contribution.atomIds,
-      bondIds:contribution.bondIds??[],locants:[]});
+  const selectNameContribution = (contribution: typeof reasoningNameLinkParts[number], stepNumber: string, fromHover: boolean) => {
+    navigateToReasoningStep(stepNumber, fromHover, contribution.semanticId);
+    const step = orderedReasoningSteps.find(item => item.number === stepNumber);
+    if (!step) return;
+    const fragments = [step.fragments, step.chemicalFragments].flatMap(part => part ? [part, ...part.additionalFragments ?? []] : []);
+    const matches = fragments.filter(item => contribution.semanticId
+      ? item.semanticId === contribution.semanticId : !item.structuralReference && item.text === contribution.text);
+    const id = matches.length === 1 ? reasoningFragmentId(stepNumber, matches[0]) : undefined;
+    const target = id ? step.fragmentTargets[id] : undefined;
+    const selection = target ?? (contribution.atomIds?.length
+      ? { stepNumber, atomIds: contribution.atomIds, bondIds: contribution.bondIds ?? [], locants: [] }
+      : step.target);
+    if (selection) activateReasoningVisual(selection);
+    const controlId = id && (step.controlAliases?.[id] ?? id);
+    if (controlId) {
+      const container = document.getElementById(`iupac-reasoning-step-${stepNumber}`);
+      const control = [...container?.querySelectorAll<HTMLElement>("[data-reasoning-fragment-id]") ?? []]
+        .find(node => node.dataset.reasoningFragmentId === controlId);
+      if (control?.closest<HTMLDetailsElement>("[data-chemical-justification]")) {
+        control.closest<HTMLDetailsElement>("[data-chemical-justification]")!.open = true;
+      }
+    }
   };
   const activateReasoningCanvasReference = (target: ReasoningVisualTarget) => {
     cancelReasoningHover(reasoningHoverTimer);
@@ -11143,7 +11232,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         timer.current = null;
       }
     };
-  }, [reasoningReferenceKey, molecule]);
+  }, [reasoningVisualContextKey, molecule]);
   const isDarkTheme = themePreference === "dark" || (themePreference === "auto" && automaticDark);
   const historyFamilyLabel = hasHeterocycle
     ? "Heterociclo"
@@ -17796,6 +17885,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                 aria-controls="iupac-reasoning-content"
                 onClick={() => {
                   const opening = !reasoningHelpVisible;
+                  if (!opening) clearReasoningVisual();
                   setShowReasoningHelp(!reasoningHelpVisible);
                   setReasoningPeekOpen(false);
                   if (opening && guidedTourState.open && guidedTourState.step === 3) {
@@ -17817,7 +17907,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
               </button>
             </div>
 
-            <div className="reasoning-collapse" aria-hidden={!reasoningHelpVisible}>
+            <div className="reasoning-collapse" aria-hidden={!reasoningHelpVisible} inert={!reasoningHelpVisible}>
               <div id="iupac-reasoning-content" data-reasoning-visual-ready={reasoningInteractionEnabled}
                 data-reasoning-context-ready={!compoundContextKey || Boolean(currentCompoundContext && !compoundContextLoading)}
                 data-derivation-support={validatedDerivation ? "FULL" : structuralPriorityReasoning || functionalizedLocalReasoning ? "PARTIAL" : undefined}
@@ -17845,11 +17935,26 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                 {structuralPriorityReasoning?.steps.length === 0 && <p>{language === "en"
                   ? "No structural feature can be explained from this molecule yet."
                   : "Aún no se puede explicar ningún rasgo de esta molécula."}</p>}
-                <ol data-testosterone-steps={validatedDerivation?.evidence?.construction==="fused-testosterone-stereo" && displayedReasoningSteps.length === 6 ? "6" : undefined}>
-                  {displayedReasoningSteps.map((step,stepIndex) => {
+                {(() => {
+                  const renderStep = (step: typeof orderedReasoningSteps[number], stepIndex: number) => {
                     const stepActive = reasoningVisualTarget?.stepNumber === step.number && !reasoningVisualTarget.fragmentId;
+                    const fragmentId = reasoningVisualTarget?.fragmentId;
+                    const selectedFragmentId = fragmentId ? step.controlAliases?.[fragmentId] ?? fragmentId : undefined;
+                    const alternatives = meaningfulParentAlternatives(step.parentComparison,molecule);
+                    const renderFragments = (fragment: ReasoningNameFragment) => <ReasoningNameFragmentView
+                      fragment={fragment} stepNumber={step.number} language={language} activeName={displayedIupacName}
+                      visualTargets={step.fragmentTargets} selectedSemanticId={selectedUnsaturationSemanticId}
+                      selectedFragmentId={selectedFragmentId} onActivateTarget={activateReasoningCanvasReference} />;
+                    const chemical = <>
+                      {step.chemicalExplanation && <p><ChemicalNotationText value={step.chemicalExplanation} /></p>}
+                      {step.chemicalFragments && renderFragments(step.chemicalFragments)}
+                      <ReasoningParentAlternatives number={step.number} language={language} alternatives={alternatives}
+                        onActivate={activateReasoningCanvasReference} activeId={fragmentId} />
+                    </>;
+                    const hasChemical = Boolean(step.chemicalExplanation || step.chemicalFragments || alternatives.length);
                     return <li key={step.number} id={`iupac-reasoning-step-${step.number}`}
                       className={activeReasoningStep === step.number ? "reasoning-step-target" : undefined}
+                      data-reasoning-purpose={step.purpose}
                       data-reasoning-role={step.semanticRole}
                       data-pedagogical-decisions={JSON.stringify(step.decisionIds ?? [])}
                       data-name-component={step.source === "FULL" && step.componentIds.length === 1 ? step.componentIds[0] : undefined}
@@ -17866,13 +17971,10 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                               visualTarget={step.fragmentTargets} selectedFragmentId={reasoningVisualTarget?.fragmentId}
                               onActivateTarget={activateReasoningCanvasReference} />
                           : <>
-                              {step.fragments && <ReasoningNameFragmentView fragment={step.fragments} stepNumber={step.number}
-                                language={language} activeName={displayedIupacName} visualTargets={step.fragmentTargets}
-                                selectedSemanticId={selectedUnsaturationSemanticId}
-                                selectedFragmentId={reasoningVisualTarget?.fragmentId
-                                  ? step.controlAliases?.[reasoningVisualTarget.fragmentId] ?? reasoningVisualTarget.fragmentId : undefined}
-                                onActivateTarget={activateReasoningCanvasReference} />}
-                              <PedagogicalRationale step={step} language={language} steroid={Boolean(validatedDerivation?.evidence?.steroidPedagogy)} alternatives={meaningfulParentAlternatives(step.parentComparison,molecule)} activeId={reasoningVisualTarget?.fragmentId} onActivate={activateReasoningCanvasReference} />
+                              {step.fragments && renderFragments(step.fragments)}
+                              {hasChemical && (step.purpose === "chemical-evidence" ? chemical
+                                : <ChemicalJustification language={language}>{chemical}</ChemicalJustification>)}
+                              <PedagogicalRationale step={step} language={language} steroid={Boolean(validatedDerivation?.evidence?.steroidPedagogy)} />
                             </>}
                         {step.source === "FULL" && branchCountingGuides.filter(guide => step.componentIds.includes(guide.componentId)
                           || Boolean(guide.equivalenceGroup && step.componentIds.includes(guide.equivalenceGroup))).map((guide, index) => {
@@ -17896,8 +17998,19 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                           </div>}
                       </div>
                     </li>;
-                  })}
-                </ol>
+                  };
+                  return <>
+                    <ol data-name-construction
+                      data-testosterone-steps={validatedDerivation?.evidence?.construction==="fused-testosterone-stereo" && orderedReasoningSteps.length === 6 ? "6" : undefined}>
+                      {primaryReasoningSteps.map(renderStep)}
+                    </ol>
+                    {chemicalReasoningSteps.length > 0 && <ChemicalJustification language={language}>
+                      <ol start={primaryReasoningSteps.length + 1}>
+                        {chemicalReasoningSteps.map((step, index) => renderStep(step, index + primaryReasoningSteps.length))}
+                      </ol>
+                    </ChemicalJustification>}
+                  </>;
+                })()}
               </div>
             </div>
           </div>
@@ -18095,12 +18208,12 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                       className={`iupac-name-reference ${(part.semanticId ? part.semanticId === selectedUnsaturationSemanticId : activeReasoningStep === part.stepNumber) ? "is-active" : ""}`}
                       data-reasoning-semantic-id={part.semanticId}
                       href={`#iupac-reasoning-step-${part.stepNumber}`}
-                      aria-label={`${part.text}: ${language === "en" ? "explain in step" : "explicar en el paso"} ${visibleReasoningNumber(part.stepNumber)}, ${displayedReasoningSteps.find((step) => step.number === part.stepNumber)?.title ?? ""}${part.explanation ? `. ${part.explanation}` : ""}${part.relatedStepNumbers?.length ? `; ${language === "en" ? "also related to step" : "también relacionado con el paso"} ${part.relatedStepNumbers.map(visibleReasoningNumber).join(", ")}` : ""}`}
+                      aria-label={`${part.text}: ${language === "en" ? "explain in step" : "explicar en el paso"} ${visibleReasoningNumber(part.stepNumber)}, ${orderedReasoningSteps.find((step) => step.number === part.stepNumber)?.title ?? ""}${part.explanation ? `. ${part.explanation}` : ""}${part.relatedStepNumbers?.length ? `; ${language === "en" ? "also related to step" : "también relacionado con el paso"} ${part.relatedStepNumbers.map(visibleReasoningNumber).join(", ")}` : ""}`}
                       title={`${language === "en" ? "Explain" : "Explicar"} ${part.text} · ${language === "en" ? "step" : "paso"} ${visibleReasoningNumber(part.stepNumber)}`}
                       onPointerEnter={(event) => {
                         if (event.pointerType !== "mouse") return;
                         reasoningPointerNavigated.current = false;
-                        scheduleReasoningHover(reasoningHoverTimer, part.stepNumber!, setActiveReasoningStep, (stepNumber) => navigateToReasoningStep(stepNumber, true));
+                        scheduleReasoningHover(reasoningHoverTimer, part.stepNumber!, setActiveReasoningStep, (stepNumber) => selectNameContribution(part, stepNumber, true));
                       }}
                       onPointerLeave={(event) => {
                         if (event.pointerType !== "mouse") return;
@@ -18110,15 +18223,13 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                       onClick={(event) => {
                         event.preventDefault();
                         if (window.getSelection()?.toString()) return;
-                        if (part.semanticId) selectUnsaturationContribution(part, part.stepNumber!);
-                        else activateReasoningReference(reasoningHoverTimer, part.stepNumber!, (stepNumber) => navigateToReasoningStep(stepNumber, false));
+                        activateReasoningReference(reasoningHoverTimer, part.stepNumber!, (stepNumber) => selectNameContribution(part, stepNumber, false));
                         dispatchGuidedTour({ type: "reasoning-fragment-activated" });
                       }}
                       onKeyDown={(event) => {
                         if (event.key === " ") {
                           event.preventDefault();
-                          if (part.semanticId) selectUnsaturationContribution(part, part.stepNumber!);
-                          else activateReasoningReference(reasoningHoverTimer, part.stepNumber!, (stepNumber) => navigateToReasoningStep(stepNumber, false));
+                          activateReasoningReference(reasoningHoverTimer, part.stepNumber!, (stepNumber) => selectNameContribution(part, stepNumber, false));
                           dispatchGuidedTour({ type: "reasoning-fragment-activated" });
                         }
                       }}

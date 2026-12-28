@@ -5088,6 +5088,21 @@ html .app-shell.a11y-high-contrast .selection-icon { border-color: var(--brand-p
   list-style: none;
 }
 
+.reasoning-chemical-justification {
+  margin-block: 0.5rem;
+}
+
+.reasoning-chemical-justification > summary {
+  width: fit-content;
+  color: var(--brand-selected-ink);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.reasoning-chemical-justification > ol {
+  margin-block-start: 0.75rem;
+}
+
 .reasoning-section li {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
