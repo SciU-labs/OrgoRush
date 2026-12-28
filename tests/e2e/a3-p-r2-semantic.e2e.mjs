@@ -74,16 +74,33 @@ const bondKey=([a,b])=>[Math.min(a,b),Math.max(a,b)].join(":");
 const normalized=({atoms,bonds})=>({atoms:[...atoms].sort((a,b)=>a-b),bonds:[...bonds].sort()});
 async function select(page,locator,expected) {
   await locator.evaluate(node=>{for(let p=node.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement)p.open=true;});
-  await locator.click();
   const want=normalized(expected);
-  await page.waitForFunction(expected=>{
-    const overlay=document.querySelector(".molecule-stage .reasoning-visual-overlay");
-    if(!overlay)return false;
-    const atoms=[...overlay.querySelectorAll("[data-reasoning-atom]")].map(n=>+n.dataset.reasoningAtom).sort((a,b)=>a-b);
-    const bonds=[...new Set([...overlay.querySelectorAll("[data-reasoning-bond]")].map(n=>
-      n.dataset.reasoningBond.split(':').map(Number).sort((a,b)=>a-b).join(':')))].sort();
-    return JSON.stringify({atoms,bonds})===JSON.stringify(expected);
-  },want,{timeout:15000});
+  // Observe from the click onward: the two-second highlight may have expired
+  // before Playwright resumes on a busy runner, but its exact region must exist.
+  await locator.evaluate((node,expected)=>{
+    window.__r2SelectionProbe?.observer.disconnect();
+    const probe={matched:false,last:null,armed:false,observer:null};
+    const read=()=>{
+      if(!probe.armed)return;
+      const overlay=document.querySelector('.molecule-stage .reasoning-visual-overlay');
+      if(!overlay)return;
+      const atoms=[...overlay.querySelectorAll('[data-reasoning-atom]')].map(item=>+item.dataset.reasoningAtom).sort((a,b)=>a-b);
+      const bonds=[...new Set([...overlay.querySelectorAll('[data-reasoning-bond]')].map(item=>
+        item.dataset.reasoningBond.split(':').map(Number).sort((a,b)=>a-b).join(':')))].sort();
+      probe.last={atoms,bonds};
+      if(JSON.stringify(probe.last)===JSON.stringify(expected)){probe.matched=true;probe.observer.disconnect();}
+    };
+    probe.observer=new MutationObserver(read);
+    probe.observer.observe(document.body,{subtree:true,childList:true,attributes:true});
+    node.addEventListener('click',()=>{probe.armed=true;queueMicrotask(read);},{capture:true,once:true});
+    window.__r2SelectionProbe=probe;
+  },want);
+  await locator.click();
+  try { await page.waitForFunction(()=>window.__r2SelectionProbe?.matched===true,null,{timeout:15000}); }
+  catch(error) {
+    const last=await page.evaluate(()=>window.__r2SelectionProbe?.last);
+    throw new Error(`Expected selection ${JSON.stringify(want)}; last observed ${JSON.stringify(last)}`,{cause:error});
+  } finally {await page.evaluate(()=>window.__r2SelectionProbe?.observer.disconnect());}
 }
 function carboxylCenters(graph) {
   const oxygen=new Set(graph.atoms.filter(a=>a.element==="O").map(a=>a.id));
