@@ -182,7 +182,8 @@ for(const [group,cases] of groups)for(const [index,[id,smiles,name]] of cases.en
       const motif=panel.getByText(lang==="es"?/Motivo estructural · 4-hidroxifenil/:/Structural motif · 4-hydroxyphenyl/).first();
       assert.ok(await motif.count(),"aromatic reference is explicitly identified as structural");
       assert.match(await panel.innerText(),lang==="es"?/referencia estructural/:/structural reference/);
-      const button=panel.getByRole("button",{name:lang==="es"?/Motivo estructural · 4-hidroxifenil/:/Structural motif · 4-hydroxyphenyl/});
+      const button=panel.locator("button.reasoning-name-fragment-control").filter({hasText:lang==="es"?/Motivo estructural · 4-hidroxifenil/:/Structural motif · 4-hydroxyphenyl/});
+      assert.equal(await button.count(),1,"the structural motif retains its molecular control");
       const details=button.locator("xpath=ancestor::details[1]");
       if(await details.count()&&!await details.evaluate(el=>el.open))await details.locator("summary").click();
       await button.focus();await button.press("Enter");
