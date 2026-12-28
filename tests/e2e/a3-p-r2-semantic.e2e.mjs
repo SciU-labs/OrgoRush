@@ -185,7 +185,9 @@ test("nitrogen citation order and retained heterocycle links use independent gra
     }
     await select(page,panel.locator(`[data-name-fragment="nitrogen-atom:${nitrogen}"]`),{atoms:[nitrogen],bonds:[]});
   }
-  for(const [smiles,es,en] of [["O1CCNCC1","morfolina","morpholine"],["N1CCCCC1","piperidina","piperidine"]]){
+  for(const [smiles,es,en] of [["O1CCNCC1","morfolina","morpholine"],["N1CCCCC1","piperidina","piperidine"],
+    ["N1CCCC1","pirrolidina","pyrrolidine"],["O1CCCC1","tetrahidrofurano","tetrahydrofuran"],
+    ["n1ccccc1","piridina","pyridine"],["O1CCOCC1","1,4-dioxano","1,4-dioxane"]]){
    const graph=moleculeFromSmiles(smiles).molecule;
    panel=await importSmiles(page,smiles);
    for(const [lang,name] of [["es",es],["en",en]]){

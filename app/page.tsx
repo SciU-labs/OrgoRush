@@ -11161,12 +11161,19 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const ring=heterocycleRing(molecule);
     const named=ring && registeredHeterocycleParentForRing(molecule,ring);
     const step=displayedReasoningSteps.find(item=>item.semanticRole==="parent");
-    const ringFragment=step?.fragments && [step.fragments,...step.fragments.additionalFragments??[]]
-      .find(part=>part.semanticId==="coverage:ring");
-    const target=step && ringFragment && step.fragmentTargets[reasoningFragmentId(step.number,ringFragment)];
-    if(ring && named && isRetainedMonocyclicParent(named.id) && step && target
-      && displayedIupacName.toLocaleLowerCase(language)===named.name[language].toLocaleLowerCase(language)
-      && target.atomIds.length===ring.atomIds.length && ring.atomIds.every(id=>target.atomIds.includes(id))) {
+    const targets=displayedReasoningSteps.flatMap(owner=>{
+      const fragment=owner.fragments && [owner.fragments,...owner.fragments.additionalFragments??[]]
+        .find(part=>part.semanticId==="coverage:ring");
+      const target=fragment && owner.fragmentTargets[reasoningFragmentId(owner.number,fragment)];
+      return target?[target]:[];
+    });
+    const ringBonds=ring ? molecule.bonds.filter(([a,b])=>ring.atomIds.includes(a)&&ring.atomIds.includes(b)) : [];
+    const complete=(target:ReasoningVisualTarget)=>Boolean(ring && target.atomIds.length===ring.atomIds.length
+      && ring.atomIds.every(id=>target.atomIds.includes(id)) && target.bondIds.length===ringBonds.length
+      && ringBonds.every(([a,b])=>target.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));
+    const target=targets.find(complete);
+    if(ring && named && ring.atomIds.length===molecule.atoms.length && step && target
+      && displayedIupacName.toLocaleLowerCase(language)===named.name[language].toLocaleLowerCase(language)) {
       sourceNameLinkParts=[{text:displayedIupacName,stepNumber:step.number,atomIds:target.atomIds,bondIds:target.bondIds}];
     }
   }
