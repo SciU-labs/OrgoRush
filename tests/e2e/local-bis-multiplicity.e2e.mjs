@@ -78,6 +78,7 @@ for(const fixture of [
       const stage=panel.locator("li").filter({has:page.locator(".reasoning-name-fragment--alphabetical")});
       const why=stage.locator("details[data-reasoning-rationale]");
       assert.equal(await why.count(),1,await panel.innerText());
+      await why.evaluate(node=>{for(let parent=node.parentElement;parent;parent=parent.parentElement)if(parent instanceof HTMLDetailsElement)parent.open=true;});
       if(!await why.evaluate(node=>node.open))await why.locator("summary").click();
       const detail=await why.innerText();
       assert.match(detail,fixture[language]);assert.match(detail,/P-14\.5\.1/);

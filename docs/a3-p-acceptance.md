@@ -10,6 +10,8 @@ Two historical numbering tests likewise expected a numbered button. They now act
 
 The ethanol comparison explains why its unambiguous locant is omitted. That naming decision now remains visible in the primary lesson. The basic-name browser suite passed for all eight structures in Spanish and English, including its equivalent wording for propan-2-ol.
 
+For the partially supported structural route, the independent citation-order rationale is inside the chemical justification disclosure. The historical test now opens that disclosure and continues to verify the bilingual citation criterion and the PARTIAL classification. Its three scenarios passed locally.
+
 For tartaric acid, the concise primary explanation gives both configurations. The full ligand comparisons remain in chemical justification, and the revised assertion checks them there. The stereochemistry tests open that section before selecting the ligand controls and retain their exact atom and bond comparisons in both languages and drawing modes.
 
 Baseline failures were reproduced locally. Targeted verification and final CI results are recorded in the PR checks for the corrected candidate. Mobile emulation and deterministic services retain the limitations described below.
