@@ -46,6 +46,8 @@ The [A3-P browser run](https://github.com/SciU-labs/OrgoRush/actions/runs/520778
 
 Two immutable-fixture checks in the Windows run passed after restoring the committed line endings in the isolated test checkout. The historical catalog fingerprint also passed after the retained-parent labels moved to the presentation layer.
 
+Regression recovery also corrected the Spanish presentation of verified tetrahedral polycarboxylic acids: a valid English candidate is no longer marked as localized unless its reconciliation identifies Spanish. The glutamic-acid case retains its verified `(2S)` descriptor and exact molecular selections.
+
 Run `npm test`, `npm run typecheck`, `npm run build:pages`, `npm run validate:pages` and `node scripts/validation-014-audit.mjs --verify`. Run `node --test --test-concurrency=1 tests/e2e/a3-p-presentation.e2e.mjs` against the Pages build. The historical A3 workflows retain the 41-structure matrix and the A3-HF3-R1 persistent-session and asynchronous ownership checks. The general E2E workflow exercises the application outside the acceptance matrix.
 
 ## Human acceptance

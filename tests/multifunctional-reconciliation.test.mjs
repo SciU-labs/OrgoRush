@@ -6,6 +6,13 @@ import {resolveDerivationConsistency as resolve} from "../app/derivation-consist
 import {reconcileSystematicName as proof,presentValidatedSystematicName as present} from "../app/validated-name-derivation.ts";
 import {buildValidatedPriorityReasoning} from "../app/reasoning-derivation-adapter.ts";
 import {analyzeStructuralEquivalence} from "../app/structural-derivation.ts";
+test("tetrahedral polycarboxylic acid presentation is actually localized",()=>{
+  const [,name,smiles]=acids.find(([family])=>family==="Glutámico");
+  const model=proof(moleculeFromSmiles(smiles).molecule,name);
+  assert.equal(model?.status,"FULL");
+  assert.deepEqual(present(model,"es"),{name:"ácido (2S)-2-aminopentanodioico",language:"es",localized:true});
+  assert.equal(proof(model.evidence.reconstructedGraph,present(model,"es").name)?.evidence?.language,"es");
+});
 for(const [name,smiles] of previous)test("Published FULL: "+name,()=>{
   assert.equal(proof(moleculeFromSmiles(smiles).molecule,name)?.status,"FULL");
 });
