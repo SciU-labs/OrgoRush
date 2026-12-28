@@ -63,6 +63,15 @@ test("stereochemical indicators follow independent display preferences", async (
       await button.click();
       assert.equal(await button.getAttribute("aria-pressed"), "true");
       const overlay = stage.locator(".reasoning-visual-overlay");
+      await page.waitForFunction(({atoms, bonds}) => {
+        const overlay = document.querySelector(".molecule-stage .reasoning-visual-overlay");
+        if (!overlay) return false;
+        const actualAtoms = [...overlay.querySelectorAll("[data-reasoning-atom]")]
+          .map(node => Number(node.dataset.reasoningAtom)).sort((a, b) => a - b);
+        const actualBonds = [...overlay.querySelectorAll("[data-reasoning-bond]")]
+          .map(node => node.dataset.reasoningBond.split(":").map(Number).sort((a, b) => a - b).join(":" )).sort();
+        return JSON.stringify(actualAtoms) === JSON.stringify(atoms) && JSON.stringify(actualBonds) === JSON.stringify(bonds);
+      }, {atoms, bonds});
       assert.deepEqual(await overlay.locator("[data-reasoning-atom]").evaluateAll(nodes =>
         nodes.map(node => Number(node.dataset.reasoningAtom)).sort((a, b) => a - b)), atoms);
       assert.deepEqual(await overlay.locator("[data-reasoning-bond]").evaluateAll(nodes =>
