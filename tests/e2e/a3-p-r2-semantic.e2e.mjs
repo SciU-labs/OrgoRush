@@ -245,6 +245,12 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
     const supported=Boolean(await choice.count());
     if(supported && await choice.isEnabled())await choice.click();
     if(await expand.getAttribute('aria-expanded')==='true')await expand.click();
+    await page.waitForFunction(()=>{
+      const panel=document.querySelector('#iupac-reasoning-content');
+      const name=document.querySelector('.iupac-dock-systematic-name')?.textContent?.trim()??'';
+      return panel?.getAttribute('data-reasoning-context-ready')==='true' && Boolean(name)
+        && !/^(?:Calculando|Calculating|—)/i.test(name);
+    },null,{timeout:30000});
     const result=await page.evaluate(({id,smiles,language,profile,mocked,supported})=>{
       const panel=document.querySelector('#iupac-reasoning-content'),name=document.querySelector('.iupac-dock-systematic-name');
       const steps=[...panel.querySelectorAll('li[id^="iupac-reasoning-step-"]')];
@@ -255,7 +261,9 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
         activeName:name?.innerText,activeProfile:document.querySelector('.iupac-dock-profile')?.value??null,
         provenance:{nameSource:coverage?.nameSource??null,category:label?.dataset.nameCategory??null,label:label?.innerText},
         route:panel.dataset.derivationRoute,coverage:panel.dataset.pedagogicalSupport??panel.dataset.derivationSupport??'LOCAL',
-        limitations:panel.innerText.match(/[^.]*\b(?:sin verificar|no permite|unverified|unavailable|unsupported)\b[^.]*/gi)??[],
+        limitations:[...new Set([...(panel.innerText.match(/[^.]*\b(?:sin verificar|no permite|unverified|unavailable|unsupported)\b[^.]*/gi)??[]),
+          ...[...panel.querySelectorAll('[role="note"]')].map(note=>note.innerText),
+          ...(/(?:no hay una versi[oó]n.*verificada|no disponible|not available)/i.test(name?.innerText??'')?[name.innerText]:[])])],
         steps:steps.map(s=>({anchor:s.id,role:s.dataset.reasoningRole??null,title:s.querySelector(':scope > div > strong')?.textContent??'',
           visible:visible(s),controls:[...s.querySelectorAll('button[data-name-fragment]')].map(b=>({semanticId:b.dataset.nameFragment,label:b.getAttribute('aria-label'),visible:visible(b)}))})),
         links:[...name.querySelectorAll('a.iupac-name-reference')].map(a=>({text:a.textContent,href:a.getAttribute('href'),semanticId:a.dataset.reasoningSemanticId??null}))};
