@@ -10852,7 +10852,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       const position = positions[0];
       if (source && activeAnalysis.family === "acyclic" && (principal === "alcohol" || principal === "ketone")
         && positions.length === 1 && functionStep.fragments?.text.startsWith(`${position}-`)
-        && (source.orientationTie === "equivalent" || comparison?.criterion === "principal-function")) {
+        && (source.orientationTie === "equivalent" || comparison?.criterion === "principal-function"
+          && comparison.comparison === -1)) {
         const higher = comparison?.reverseLocants[0];
         localSteps[numberingIndex].nameExplanation = source.orientationTie === "equivalent"
           ? language === "en" ? `The functional group is at carbon ${position} from either end.`
