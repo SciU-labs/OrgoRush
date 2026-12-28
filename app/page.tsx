@@ -18230,7 +18230,10 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                 <span>{commonNameLabel}</span> {commonNameRecord.name}
               </span>
             )}
-            <span className="iupac-dock-systematic-label" data-name-category={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.category : legacySystematicNameRecord?.category}>
+            <span className="iupac-dock-systematic-label"
+              data-name-category={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.category : legacySystematicNameRecord?.category}
+              data-name-source={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.source : legacySystematicNameRecord?.source}
+              data-name-verification={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.verification : legacySystematicNameRecord?.verification}>
               {activeNomenclatureConvention === "current"
                 ? currentSystematicNameRecord?.category === "retained"
                   ? language === "en" ? "Retained IUPAC name · 2013+ profile" : "Nombre retenido por IUPAC · perfil 2013+"

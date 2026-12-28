@@ -259,7 +259,8 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
       const label=document.querySelector('.iupac-dock-systematic-label');
       return {id,smiles,language,profile,fixture:mocked?'mocked':'empty',profileAvailable:Boolean(supported),
         activeName:name?.innerText,activeProfile:document.querySelector('.iupac-dock-profile')?.value??null,
-        provenance:{nameSource:coverage?.nameSource??null,category:label?.dataset.nameCategory??null,label:label?.innerText},
+        provenance:{nameSource:coverage?.nameSource??null,recordSource:label?.dataset.nameSource??null,
+          verification:label?.dataset.nameVerification??null,category:label?.dataset.nameCategory??null,label:label?.innerText},
         route:panel.dataset.derivationRoute,coverage:panel.dataset.pedagogicalSupport??panel.dataset.derivationSupport??'LOCAL',
         limitations:[...new Set([...(panel.innerText.match(/[^.]*\b(?:sin verificar|no permite|unverified|unavailable|unsupported)\b[^.]*/gi)??[]),
           ...[...panel.querySelectorAll('[role="note"]')].map(note=>note.innerText),
@@ -270,6 +271,8 @@ for(const [id,smiles,name] of matrix)test(`semantic acceptance matrix: ${id}`,{t
     },{id,smiles,language,profile,mocked:Boolean(fixture),supported});
     const anchors=result.steps.map(step=>step.anchor);
     assert.ok(result.activeName && !/^(?:Calculando|Calculating|—)/i.test(result.activeName),`${id}/${language}/${profile}: name settled`);
+    if(result.provenance.category)assert.ok(result.provenance.recordSource && result.provenance.verification,
+      `${id}/${language}/${profile}: recorded naming provenance`);
     assert.equal(new Set(anchors).size,anchors.length,`${id}/${language}/${profile}: unique anchors`);
     assert.ok(result.links.every(link=>anchors.includes(link.href?.slice(1))),`${id}/${language}/${profile}: linked steps exist`);
     for(const step of result.steps.filter(step=>step.visible))
