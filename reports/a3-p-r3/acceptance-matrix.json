@@ -1,6 +1,6 @@
 {
   "baseline": "6d003e0692884e37c5d12ee0622f2e3fa41fd161",
-  "capturedApplicationCommit": "9d7123f132c6d326a4f62a3520a9857dc6172109",
+  "capturedApplicationCommit": "157f4496f7d2c0888a1bca5e9397290be3a96039",
   "environment": "Production Pages preview in local Chromium; external responses mocked or empty as recorded per observation.",
   "caseCount": 31,
   "observationCount": 124,
@@ -13024,7 +13024,7 @@
           "profile": "current",
           "fixture": "empty",
           "profileAvailable": true,
-          "activeName": "phenylo benzoate",
+          "activeName": "phenyl benzoate",
           "activeProfile": "current",
           "provenance": {
             "nameSource": null,
@@ -13068,7 +13068,7 @@
           "profile": "legacy",
           "fixture": "empty",
           "profileAvailable": true,
-          "activeName": "phenylo benzoate",
+          "activeName": "phenyl benzoate",
           "activeProfile": "iupac-1979-legacy-en",
           "provenance": {
             "nameSource": null,
