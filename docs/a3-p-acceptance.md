@@ -1,5 +1,24 @@
 # A3-P acceptance
 
+## A3-P-R2 — Semantic consistency
+
+The R2 baseline is remote `main` at `f0c91439de2f73e7730e850e5f0083c26c5b8443`. Browser observations below use controlled name-service responses or empty responses, not live service verification. Exact names can differ with the selected profile and the available naming evidence.
+
+| Case | Baseline finding | R2 correction or observed limit |
+| --- | --- | --- |
+| Ethyl acetate | The simple-ester projection made the acid and oxygen-bound name fragments into step titles. | Titles identify the two chemical operations; the written components remain graph-backed dock links. The assembly follows the displayed language and name, and retained and systematic alternatives remain distinct. |
+| Glutamic acid | A special C1 fallback added a one-atom target even when the validated numbering mapped two principal carboxyl positions. | The control derives its label, positions and atoms from all mapped principal groups; `C1, C5` selects both reference carbons. Positions may be implicit in the written acid name. |
+| N-ethyl-N-methylpropan-1-amine | Graph traversal order produced N-methyl before N-ethyl, followed by a second sentence in citation order. | The existing prefix formatter and the active displayed name determine citation order. The explanation states the order and assembly once, retaining the individual targets. |
+| Morpholine | The local route had a validated registry match and complete ring control but no nominal link. The same omission was reproduced for pyrrolidine, tetrahydrofuran, pyridine and 1,4-dioxane. | An exact bare registered-parent name links to its existing complete mapped ring. The guard also covers piperidine and other registered bare parents only when their displayed name and whole-ring target agree. |
+| Caffeine | The existing purine reconciler validates the English construction; the Spanish dock reports that a verified localization is unavailable. | The fallback remains explicit: the Spanish spelling does not pass the current purine reconciliation contract. No Spanish FULL claim or new chemical coverage is introduced. The English written methyl locants, purine parent, carbonyl locants and oxo fragment retain their individual links and graph targets. |
+| Metoprolol | The reconciled route already supplies nested substituent operations and an assembly step; the structural-only route does not verify name construction. | Those route and coverage distinctions are retained. Controlled current-profile English and Spanish observations are FULL; the tested legacy presentation remains PARTIAL and explicitly unavailable. |
+
+The existing A3-P workflow runs the R2 browser regression alongside its previous acceptance suite. The matrix records the rendered route, coverage, profile, headings, controls and nominal links for the requested cases, with mocked external names identified as such. The focused tests compare selected atoms and bonds with imported molecular graphs, including both ester regions, multiple principal positions and complete retained rings. A same-page sequence exercises language/profile changes, open disclosures and a delayed naming response. Existing asynchronous and stereochemical suites remain in place. Physical-device use, live name-service reliability and student comprehension remain human-verification tasks.
+
+The [machine-readable matrix](../reports/a3-p-r2/acceptance-matrix.json) records all 24 cases and 96 language/profile observations captured from application commit `430ecbb2e16f4c9b9da4c8c96d221162f4a39c24`. It records each available name record's source and verification, and the selected atom and bond sets for every visible fragment control and nominal link; closed-disclosure controls are listed separately and are exercised by the focused interaction suites. Unavailable name records have no source or verification. The capture used mocked or empty service responses as identified per observation.
+
+For the controlled English caffeine case, the existing written intervals remain `1`, `3`, `7`, `-trimethyl`, `purine`, `2`, `6` and `one`. The five locants still navigate to their individual mapped atoms, `purine` to the complete fused parent, `-trimethyl` to the three methyl groups, and `one` to the two carbonyl groups. No caffeine interval or destination was intentionally consolidated. The aromatic structural-only adapter also now uses an operation title where it previously used the detected fragment's name; the fragment label and selection remain available as evidence.
+
 ## A3-P-R1 — Historical Interaction Regression Recovery
 
 The A3-P projection removed controls with equal visual targets even when they had different semantic identities. In the local stereochemical route, a descriptor and its stereocenter can select the same atom while answering different questions. The projection now deduplicates only within the same semantic identity. It does not change CIP calculations.

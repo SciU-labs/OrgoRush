@@ -4,6 +4,8 @@ import { integrateLocalCoverage } from "../app/local-coverage-pedagogy.ts";
 import { projectNameConstruction } from "../app/name-centered-reasoning.ts";
 import { moleculeFromSmiles } from "../app/openchemlib-adapter.ts";
 import { reasoningFragmentId } from "../app/reasoning-visual-targets.ts";
+import { deriveStructuralComponents } from "../app/structural-derivation.ts";
+import { buildStructuralPriorityReasoning } from "../app/reasoning-derivation-adapter.ts";
 
 const step = (number, overrides = {}) => ({
   number, title: "Evidence", explanation: "Verified evidence.", fragmentTargets: {},
@@ -65,6 +67,10 @@ test("name construction uses evidence for simple ester components without reclas
     integrateLocalCoverage(stages, graph, graph.atoms.map(atom => atom.id), new Map(), name, language);
     const projected = projectNameConstruction({ steps: stages, graph, name, language, links: [], allowEster: true });
     assert.match(projected.steps.find(stage => stage.number === "ester-acid").explanation, acid);
+    assert.equal(projected.steps.find(stage => stage.number === "ester-acid").title,
+      language === "en" ? "Identify the acid-derived portion" : "Identificar la porción derivada del ácido");
+    assert.equal(projected.steps.find(stage => stage.number === "ester-organyl").title,
+      language === "en" ? "Identify the group attached to oxygen" : "Identificar el grupo unido al oxígeno");
     assert.equal(projected.links.map(part => part.text).join(""), name);
     assert.equal(projected.steps.find(stage => stage.number === "02").purpose, "chemical-evidence");
     assert.equal(projected.steps.find(stage => stage.number === "02").advancedExplanation, "Rule reference.");
@@ -87,4 +93,43 @@ test("an evidence-backed placement decision stays primary without its own dock l
       id: "placement", kind: "attachment-locants", nameFragments: ["2-ol"], rule: "mapped-attachment",
     }] });
   assert.equal(result.steps[0].purpose, "naming-decision");
+});
+
+test("ester operations retain their evidence route and do not invent an alkyl group",()=>{
+  for(const source of ["local","FULL"]){
+    const {molecule:graph}=moleculeFromSmiles("CC(=O)OCC");
+    const stages=[step("01",{source,title:"Principal functional group"}),step("02",{source,semanticRole:"parent"})];
+    integrateLocalCoverage(stages,graph,graph.atoms.map(atom=>atom.id),new Map(),"ethyl ethanoate","en");
+    const projection=projectNameConstruction({steps:stages,graph,name:"ethyl ethanoate",language:"en",links:[],allowEster:true});
+    assert.equal(projection.steps.find(item=>item.number==="ester-acid")?.source,source);
+    assert.equal(projection.steps.find(item=>item.number==="ester-organyl")?.source,source);
+    assert.equal(projection.links.map(link=>link.text).join(""),"ethyl ethanoate");
+  }
+  const {molecule:graph}=moleculeFromSmiles("CC(=O)Oc1ccccc1");
+  const stages=[step("01",{source:"structural",title:"Principal functional group"})];
+  integrateLocalCoverage(stages,graph,graph.atoms.map(atom=>atom.id),new Map(),"phenyl acetate","en");
+  const projection=projectNameConstruction({steps:stages,graph,name:"phenyl acetate",language:"en",links:[],allowEster:true});
+  assert.ok(!projection.steps.some(item=>item.number==="ester-organyl"),"an aromatic organyl group is not treated as alkyl");
+  assert.ok(projection.steps.every(item=>item.source==="structural"),"structural-only evidence is not promoted to FULL");
+});
+
+test("structural aromatic name fragments remain controls, not step titles",()=>{
+  const graph=moleculeFromSmiles("CNCCC(c1ccccc1)Oc1ccc(cc1)C(F)(F)F").molecule;
+  const derivation=deriveStructuralComponents(graph,"unverified");
+  assert.equal(derivation.status,"PARTIAL");
+  for(const language of ["es","en"]){
+    const model=buildStructuralPriorityReasoning({graph,derivation,language});
+    const named=derivation.components.filter(component=>component.nomenclature);
+    assert.ok(named.length);
+    let examined=0;
+    for(const component of named){
+      const stage=model.steps.find(step=>step.componentIds.includes(component.id));
+      if(!stage)continue;
+      examined++;
+      assert.notEqual(stage.title,component.nomenclature[language==="en"?"name":"nameEs"]);
+      assert.ok([stage.fragments,...stage.fragments?.additionalFragments??[]].some(part=>part?.semanticId===component.id));
+      assert.ok(Object.values(stage.fragmentTargets).some(target=>component.atomIds.every(id=>target.atomIds.includes(id))));
+    }
+    assert.ok(examined>0);
+  }
 });

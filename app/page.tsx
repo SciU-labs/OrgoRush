@@ -8068,14 +8068,27 @@ export function buildActiveIupacReasoning(input: {
       }
     }
     if(nitrogenSubstituents.length&&substituentStep){
-      const labels=nitrogenSubstituents.map(item=>{
-        const term=en?translateSpanishIupacToOpsin(item.systematicName):item.systematicName;
-        return en?`N-${term}`:`N-${term}`;
+      const nitrogenGroup=analysis.functionalGroups.find(group=>group.kind===analysis.primaryFunctionalGroup);
+      const allNitrogenSubstituents=nitrogenSubstituentsForParent(molecule,analysis);
+      const prefixes=allNitrogenSubstituents.every(item=>item.supported)
+        ? nitrogenSubstituentPrefixes(nitrogenGroup,analysis.mainChain,molecule,carbonSkeleton(molecule))
+        : nitrogenSubstituents.map(item=>`N-${item.systematicName}`);
+      const labels=sortFormattedPrefixParts(prefixes
+        .map(term=>en?translateSpanishIupacToOpsin(term):term));
+      labels.sort((a,b)=>{
+        const left=displayedName.indexOf(a),right=displayedName.indexOf(b);
+        return left>=0 && right>=0 ? left-right : compareAlphabeticalNames(a,b);
       });
       const list=new Intl.ListFormat(language).format(labels);
+      const simple=labels.filter(label=>/^N-[\p{L}]+$/u.test(label));
+      const firstTerm=simple[0]?.slice(2);
+      const capitalizedFirst=firstTerm ? firstTerm[0].toLocaleUpperCase(language)+firstTerm.slice(1) : "";
+      const alphabetical=simple.length===labels.length && simple.length>1
+        ? en ? ` ${capitalizedFirst} precedes ${simple[1].slice(2)} alphabetically.`
+          : ` ${capitalizedFirst} precede a ${simple[1].slice(2)} por orden alfabético.` : "";
       substituentStep.explanation=en
-        ? `N identifies the functional nitrogen. ${list} name the groups bonded directly to it, outside the numbered carbon chain.`
-        : `N identifica el nitrógeno funcional. ${list} nombran los grupos unidos directamente a él, fuera de la cadena carbonada numerada.`;
+        ? `N identifies the functional nitrogen. ${list} name the groups bonded directly to it, outside the numbered carbon chain; their prefixes precede the parent name.${alphabetical}`
+        : `N identifica el nitrógeno funcional. ${list} nombran los grupos unidos directamente a él, fuera de la cadena carbonada numerada; sus prefijos preceden al nombre principal.${alphabetical}`;
       if(analysis.primaryFunctionalGroup==="amine")rationale(substituentStep,"P-62.2.2",en
         ?"Secondary and tertiary amines can cite groups attached to the functional nitrogen."
         :"Las aminas secundarias y terciarias pueden citar los grupos unidos al nitrógeno funcional.");
@@ -10986,24 +10999,33 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       advancedExplanation:[step.advancedExplanation, `IUPAC ${decision.rule}. ${detail ?? ""}`.trim()].filter(Boolean).join(" ")};
   });
   if (!structuralPriorityReasoning && activeNomenclatureConvention === "current") {
-    const roles=heteroatomEvidence(molecule,activeAnalysis.mainChain).filter(role=>
-      (role.role==="ester" || role.role==="carboxyl") && activeAnalysis.mainChain.includes(role.center)
-      && activeAnalysis.numberedAtoms.get(role.center)===1
-      && (!fullPriorityReasoning || validatedDerivation?.components.find(component=>component.id==="parent")
-        ?.numbering.some(([id,position])=>id===role.center&&position===1)));
+    const principalGroups=activeAnalysis.functionalGroups.filter(group=>group.kind===activeAnalysis.primaryFunctionalGroup);
+    const principalPositions=principalGroups.flatMap(group=>{
+      const atom=group.carbonIds.find(id=>activeAnalysis.mainChain.includes(id) && activeAnalysis.numberedAtoms.has(id));
+      const position=atom===undefined?undefined:activeAnalysis.numberedAtoms.get(atom);
+      return atom===undefined || position===undefined ? [] : [[atom,position] as const];
+    });
+    const positions=[...new Map(principalPositions.map(([atom,position])=>[atom,[atom,position] as const])).values()]
+      .sort((a,b)=>a[1]-b[1]);
+    const fullParent=validatedDerivation?.components.find(component=>component.id==="parent");
+    const mapped=principalPositions.length===principalGroups.length && positions.every(([atom,position])=>
+      !fullPriorityReasoning || fullParent?.numbering.some(([id,n])=>id===atom&&n===position));
     const step=displayedReasoningSteps.find(item=>item.semanticRole==="numbering");
     const existingParts=step?.fragments?[step.fragments,...step.fragments.additionalFragments??[]]:[];
     const hasScopedHierarchy=existingParts.some(part=>part.controlPresentation?.level==="primary");
-    if(roles.length===1 && step && (!fullPriorityReasoning || !hasScopedHierarchy)) {
-      const label=language==="en"?"Principal-function locants · C1":"Localizadores de la función principal · C1";
-      const target:ReasoningVisualTarget={stepNumber:step.number,atomIds:[roles[0].center],bondIds:[],locants:[[roles[0].center,1]]};
+    const singleCarboxyl=positions.length===1 && positions[0][1]===1
+      && (activeAnalysis.primaryFunctionalGroup==="ester" || activeAnalysis.primaryFunctionalGroup==="carboxylicAcid");
+    if(mapped && (positions.length>1 || singleCarboxyl) && step && (!fullPriorityReasoning || !hasScopedHierarchy)) {
+      const locants=positions.map(([,position])=>`C${position}`).join(", ");
+      const label=language==="en"?`Principal-function locants · ${locants}`:`Localizadores de la función principal · ${locants}`;
+      const target:ReasoningVisualTarget={stepNumber:step.number,atomIds:positions.map(([atom])=>atom),bondIds:[],locants:positions};
       const fragment:ReasoningNameFragment={text:label,label,kind:"numbering",semanticId:"numbering:decision:principal-function",explicitTarget:target};
       const id=reasoningFragmentId(step.number,fragment);
       if(!step.fragmentTargets[id]) {
         step.fragmentTargets={...step.fragmentTargets,[id]:{...target,fragmentId:id}};
         const existing=step.fragments?[step.fragments,...step.fragments.additionalFragments??[]].filter(item=>
           item.kind!=="numbering"||item.semanticId||item.explicitTarget||item.atomIds?.length
-          ||!/^\d+(?:,\d+)*$/.test(item.text)||item.text.split(",").every(value=>Number(value)===1)):[];
+          ||!/^\d+(?:,\d+)*$/.test(item.text)||item.text.split(",").every(value=>positions.some(([,position])=>Number(value)===position))):[];
         const [primary,...additionalFragments]=[...existing,fragment];
         step.fragments={...primary,additionalFragments};
       }
@@ -11131,9 +11153,30 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const prior=verifiedNameFragments[owner.number];
     if(prior)(prior.additionalFragments??=[]).push(fragment);else verifiedNameFragments[owner.number]=fragment;
   }
-  const sourceNameLinkParts=fullPriorityReasoning
+  let sourceNameLinkParts=fullPriorityReasoning
     ? buildReasoningNameLinkParts(displayedIupacName,verifiedNameFragments,displayedReasoningSteps,{prioritizeSpecific:true})
     : structuralPriorityReasoning ? buildReasoningNameLinkParts(displayedIupacName,{},[]) : localReasoningNameLinkParts;
+  if(!fullPriorityReasoning && !structuralPriorityReasoning && !reasoningUnsupported
+    && !sourceNameLinkParts.some(part=>part.stepNumber)) {
+    const ring=heterocycleRing(molecule);
+    const named=ring && registeredHeterocycleParentForRing(molecule,ring);
+    const step=displayedReasoningSteps.find(item=>item.semanticRole==="parent");
+    const targets=displayedReasoningSteps.flatMap(owner=>{
+      const fragment=owner.fragments && [owner.fragments,...owner.fragments.additionalFragments??[]]
+        .find(part=>part.semanticId==="coverage:ring");
+      const target=fragment && owner.fragmentTargets[reasoningFragmentId(owner.number,fragment)];
+      return target?[target]:[];
+    });
+    const ringBonds=ring ? molecule.bonds.filter(([a,b])=>ring.atomIds.includes(a)&&ring.atomIds.includes(b)) : [];
+    const complete=(target:ReasoningVisualTarget)=>Boolean(ring && target.atomIds.length===ring.atomIds.length
+      && ring.atomIds.every(id=>target.atomIds.includes(id)) && target.bondIds.length===ringBonds.length
+      && ringBonds.every(([a,b])=>target.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x)));
+    const target=targets.find(complete);
+    if(ring && named && ring.atomIds.length===molecule.atoms.length && step && target
+      && displayedIupacName.toLocaleLowerCase(language)===named.name[language].toLocaleLowerCase(language)) {
+      sourceNameLinkParts=[{text:displayedIupacName,stepNumber:step.number,atomIds:target.atomIds,bondIds:target.bondIds}];
+    }
+  }
   const reasoningPresentation = projectNameConstruction({ steps: displayedReasoningSteps, links: sourceNameLinkParts,
     name: displayedIupacName, graph: molecule, language, decisions: fullPriorityReasoning?.pedagogicalDecisions,
     allowEster: activeNomenclatureConvention === "current" && !structuralPriorityReasoning && !reasoningUnsupported });
@@ -18187,7 +18230,10 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                 <span>{commonNameLabel}</span> {commonNameRecord.name}
               </span>
             )}
-            <span className="iupac-dock-systematic-label" data-name-category={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.category : legacySystematicNameRecord?.category}>
+            <span className="iupac-dock-systematic-label"
+              data-name-category={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.category : legacySystematicNameRecord?.category}
+              data-name-source={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.source : legacySystematicNameRecord?.source}
+              data-name-verification={activeNomenclatureConvention === "current" ? currentSystematicNameRecord?.verification : legacySystematicNameRecord?.verification}>
               {activeNomenclatureConvention === "current"
                 ? currentSystematicNameRecord?.category === "retained"
                   ? language === "en" ? "Retained IUPAC name · 2013+ profile" : "Nombre retenido por IUPAC · perfil 2013+"

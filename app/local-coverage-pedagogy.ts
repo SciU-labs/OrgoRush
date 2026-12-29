@@ -91,9 +91,10 @@ export function integrateLocalCoverage(steps:PriorityReasoningStep[], graph:Gene
       const terms=[...new Set([...fragmentTerms,...explainedTerms])]
         .filter(t=>/^N[-,]/.test(t)&&name.includes(t)).sort((a,b)=>name.indexOf(a)-name.indexOf(b));
       if(terms.length){
-        append(last,en?`In “${name}”, ${terms.join(" and ")} identify the groups attached to nitrogen. Their prefixes precede the parent name.`
-        :`En «${name}», ${terms.join(" y ")} identifican los grupos unidos al nitrógeno. Sus prefijos preceden al nombre principal.`
-        );
+        if(!(last===nitrogen && terms.every(term=>nitrogen?.explanation.includes(term))))
+          append(last,en?`In “${name}”, ${terms.join(" and ")} identify the groups attached to nitrogen. Their prefixes precede the parent name.`
+          :`En «${name}», ${terms.join(" y ")} identifican los grupos unidos al nitrógeno. Sus prefijos preceden al nombre principal.`
+          );
       }else if(ring&&ring.atomIds.every(id=>numbering.has(id))){
         const sites=ring.atomIds.filter(id=>atoms.get(id)?.element!=="C")
           .map(id=>(atoms.get(id)?.element??"C")+numbering.get(id));

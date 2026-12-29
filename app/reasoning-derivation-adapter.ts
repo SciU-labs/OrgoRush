@@ -2945,8 +2945,15 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
       const semanticId = fragments.find(fragment => reasoningFragmentId(number, fragment) === fragmentId)?.semanticId;
       return visibleFragments.some(fragment => fragment.semanticId === semanticId);
     }));
-    return { number, title: isStructuralMotif(visibleGroup[0])?fragments[0]!.text:
-      studentStructuralLabel(visibleGroup[0], language, input.graph) ?? structuralLabel(visibleGroup[0], language), explanation,
+    const first=visibleGroup[0];
+    const label=studentStructuralLabel(first,language,input.graph) ?? structuralLabel(first,language);
+    const localName=first.nomenclature?.[language==="en"?"name":"nameEs"];
+    const literalName=Boolean(localName && (label===localName || label.endsWith(`: ${localName}`)));
+    const title=isStructuralMotif(first) || literalName
+      ? language==="en"?"Identify the aromatic structural region":"Identificar la región aromática estructural"
+      : /^(?:C|N)?\d+[a-z]?$/.test(label.trim())
+        ? language==="en"?"Inspect the structural position":"Examinar la posición estructural" : label;
+    return { number, title, explanation,
       target: unionTarget(number, targets),
       fragments: visibleFragments[0] ? { ...visibleFragments[0], additionalFragments: visibleFragments.slice(1) } : undefined,
       fragmentTargets: visibleTargets, componentIds: visibleGroup.map(component => component.id), componentKind: kind, source: "structural" };
