@@ -58,7 +58,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build:pages && npm run validate:pages
-      - run: node --test tests/a3-p-name-construction.test.mjs
+      - run: node --test --test-concurrency=1 tests/a3-p-name-construction.test.mjs tests/a3-p-r3-integrity.test.mjs
       - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
       - name: Check presentation and interaction
         run: |
@@ -66,7 +66,7 @@ jobs:
           git rev-parse HEAD > "$A3_P_EVIDENCE/commit.txt"
           test "$(cat "$A3_P_EVIDENCE/commit.txt")" = "$A3_P_SHA"
           set -o pipefail
-          node --test --test-concurrency=1 tests/e2e/a3-p-presentation.e2e.mjs tests/e2e/a3-p-r2-semantic.e2e.mjs | tee "$A3_P_EVIDENCE/tests.tap"
+          node --test --test-concurrency=1 tests/e2e/a3-p-presentation.e2e.mjs tests/e2e/a3-p-r2-semantic.e2e.mjs tests/e2e/a3-p-r3-progressive.e2e.mjs | tee "$A3_P_EVIDENCE/tests.tap"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

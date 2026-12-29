@@ -249,8 +249,8 @@ export function functionalContributionReasoning(
     if (!structural || item.contributions[0]?.role === "acid-marker") continue;
     if (item.contributions[0]?.role === "ester-alkyl") {
       phrases.push(language === "en"
-        ? `The alkyl portion bonded through the ester oxygen contributes “${item.text}”; it is separate from the acid-derived portion.`
-        : `La porción alquilo enlazada a través del oxígeno del éster aporta «${item.text}»; es distinta de la porción derivada del ácido.`);
+        ? `The organic portion bonded through the ester oxygen contributes “${item.text}”; it is separate from the acid-derived portion.`
+        : `La porción orgánica enlazada a través del oxígeno del éster aporta «${item.text}»; es distinta de la porción derivada del ácido.`);
     } else {
       const retained = item.text === localized(analysis.chainName, language);
       const singleAlcohol = analysis.primaryFunctionalGroup === "alcohol"

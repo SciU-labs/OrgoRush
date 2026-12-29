@@ -1,5 +1,15 @@
 # A3-P acceptance
 
+## A3-P-R3 — Phenyl benzoate investigation
+
+On baseline `6d003e0692884e37c5d12ee0622f2e3fa41fd161`, importing `O=C(Oc1ccccc1)c1ccccc1` into the production Pages build displayed **benzoato de hexilo**. Its parsed graph had 15 atoms, 16 bonds, two aromatic six-carbon rings and one ester; serialization gave `O=C(c1ccccc1)Oc1ccccc1`. Actual hexyl benzoate `CCCCCCOC(=O)c1ccccc1` had 15 atoms, 15 bonds, one aromatic ring and the same displayed name; its serialized form was `CCCCCCOC(c1ccccc1)=O`. The local ester naming fallback counted the oxygen-side ring's six carbons as though they formed a linear alkyl group. The local naming candidate was therefore wrong; an external response was not required to reproduce it. Both captures used empty external service responses in a persistent browser session. The correction checks ring topology before acyclic alkyl naming. The corrected local display is **benzoato de fenilo**, with PARTIAL pedagogical coverage. This investigation does not promote aromatic ester naming to FULL.
+
+The structural fallback also labelled the linking ester oxygen as a phenoxy/aryl ether motif in phenyl acetate and phenyl benzoate. It now excludes oxygens already claimed by the ester group. Metoprolol has aliphatic hydroxyl and aryl ether evidence, with no free phenolic hydroxyl; the generic hydroxyl explanation no longer claims both classes when only one occurs. Phenol, anisole and 2-phenoxyethanol remain distinct structural checks. The R3 browser sequence imports phenyl benzoate, hexyl benzoate, phenyl acetate, ethyl acetate, metoprolol and phenyl benzoate again without reloading.
+
+The beginner procedure retains its naming decisions and interactive links. The optional chain and numbering material is inside chemical justification without continued step numbers. For ethyl acetate the primary lesson remains function → acid portion → oxygen-bound group → name assembly; the former visual steps 5 and 6 are supporting evidence. See the [pedagogical contract](a3-p-pedagogical-contract.md) for the disclosure rules and limits.
+
+The [expanded browser matrix](../reports/a3-p-r3/acceptance-matrix.json) covers 31 structures and 124 language/profile observations captured from application commit `157f4496f7d2c0888a1bca5e9397290be3a96039`. It preserves exact selected atom and bond sets for visible controls and nominal links, and records each displayed name, its source, verification, route and coverage. The browser and unit suites use controlled or empty external responses; physical touch devices and live naming services still require manual acceptance.
+
 ## A3-P-R2 — Semantic consistency
 
 The R2 baseline is remote `main` at `f0c91439de2f73e7730e850e5f0083c26c5b8443`. Browser observations below use controlled name-service responses or empty responses, not live service verification. Exact names can differ with the selected profile and the available naming evidence.

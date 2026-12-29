@@ -523,7 +523,9 @@ export function translateSpanishIupacToOpsin(value: string) {
   const ester = heterocycleName.match(/^(.+?(?:oato|ato|carboxilato))\s+de\s+(.+?(?:ilo|il))$/);
   if (ester) {
     const acidPart = translateCore(ester[1]);
-    const alkylPart = translateCore(ester[2]);
+    // Fenilo is the complete aromatic organyl noun, not an alkyl stem with
+    // a trailing Spanish -o. Preserve its English phenyl form in esters.
+    const alkylPart = ester[2] === "fenilo" ? "phenyl" : translateCore(ester[2]);
     return `${alkylPart} ${acidPart}`;
   }
 
