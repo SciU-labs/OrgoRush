@@ -58,7 +58,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build:pages && npm run validate:pages
-      - run: node --test tests/a3-p-name-construction.test.mjs
+      - run: node --test --test-concurrency=1 tests/a3-p-name-construction.test.mjs tests/a3-p-r3-integrity.test.mjs
       - run: node node_modules/playwright/cli.js install --with-deps chromium --only-shell
       - name: Check presentation and interaction
         run: |
