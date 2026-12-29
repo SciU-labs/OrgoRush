@@ -8,7 +8,7 @@ The structural fallback also labelled the linking ester oxygen as a phenoxy/aryl
 
 The beginner procedure retains its naming decisions and interactive links. The optional chain and numbering material is inside chemical justification without continued step numbers. For ethyl acetate the primary lesson remains function → acid portion → oxygen-bound group → name assembly; the former visual steps 5 and 6 are supporting evidence. See the [pedagogical contract](a3-p-pedagogical-contract.md) for the disclosure rules and limits.
 
-The expanded browser matrix covers 31 structures and 124 language/profile observations. It preserves exact selected atom and bond sets for visible controls and nominal links, and records each displayed name, its source, verification, route and coverage. The browser and unit suites use controlled or empty external responses; physical touch devices and live naming services still require manual acceptance.
+The [expanded browser matrix](../reports/a3-p-r3/acceptance-matrix.json) covers 31 structures and 124 language/profile observations captured from application commit `9d7123f132c6d326a4f62a3520a9857dc6172109`. It preserves exact selected atom and bond sets for visible controls and nominal links, and records each displayed name, its source, verification, route and coverage. The browser and unit suites use controlled or empty external responses; physical touch devices and live naming services still require manual acceptance.
 
 ## A3-P-R2 — Semantic consistency
 
