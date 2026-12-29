@@ -16,6 +16,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { attachedCarbonTopology } from "./attached-carbon-topology.ts";
+import { acylOxygenRole } from "./acyl-oxygen.ts";
 import { playSound, readSoundEnabled, setSoundEnabled, writeSoundEnabled } from "./sound";
 import { PracticePanel } from "./practice-panel";
 import { DocxExportPanel } from "./docx-export-panel";
@@ -694,6 +696,7 @@ export type IupacReasoningStep = {
   advancedExplanation?: string;
   alphabeticalOrder?: AlphabeticalOrderPresentation;
   nameRole?: ReasoningNameFragment["kind"];
+  explainsOmittedLocant?: boolean;
   numberingComparison?: {
     criterion: "principal-function";
     selectedLocants: number[];
@@ -3614,6 +3617,10 @@ export function detectFunctionalGroups(molecule: Molecule): FunctionalGroup[] {
     );
 
     if (singleOxygen) {
+      for (const n of neighbors) {
+        if (elementAt(n.atomId) === "O" || elementAt(n.atomId) === "N") claimedHeteroAtoms.add(n.atomId);
+      }
+      if (!acylOxygenRole(molecule, carbon.id, singleOxygen.atomId)) return;
       const oxygenCarbonNeighbors = atomNeighbors(singleOxygen.atomId, molecule)
         .filter((neighbor) => neighbor.atomId !== carbon.id && elementAt(neighbor.atomId) === "C");
       const alkylCarbonId = oxygenCarbonNeighbors[0]?.atomId;
@@ -3653,6 +3660,7 @@ export function detectFunctionalGroups(molecule: Molecule): FunctionalGroup[] {
       return;
     }
 
+    if (neighbors.some(n => n !== doubleOxygen && (elementAt(n.atomId) !== "C" || n.order !== 1))) return;
     const kind: FunctionalGroupKind = getImplicitHydrogens(carbon.id, molecule) > 0
       ? "aldehyde"
       : "ketone";
@@ -3670,7 +3678,7 @@ export function detectFunctionalGroups(molecule: Molecule): FunctionalGroup[] {
 
   molecule.atoms.forEach((atom) => {
     const element = getElement(atom);
-    if (element !== "O" || claimedHeteroAtoms.has(atom.id)) return;
+    if (element !== "O" || atom.charge || claimedHeteroAtoms.has(atom.id)) return;
     const carbonNeighbors = atomNeighbors(atom.id, molecule)
       .filter((neighbor) => neighbor.order === 1 && elementAt(neighbor.atomId) === "C")
       .map((neighbor) => neighbor.atomId);
@@ -3748,7 +3756,8 @@ export function detectFunctionalGroups(molecule: Molecule): FunctionalGroup[] {
     const carbonNeighbors = neighbors
       .filter((neighbor) => neighbor.order === 1 && elementAt(neighbor.atomId) === "C")
       .map((neighbor) => neighbor.atomId);
-    if (!carbonNeighbors.length) return;
+    if (atom.charge || !carbonNeighbors.length || carbonNeighbors.length > 3
+      || carbonNeighbors.length !== neighbors.length) return;
     groups.push({
       id: `amine-${atom.id}`,
       kind: "amine",
@@ -3813,12 +3822,8 @@ function carbonComponent(startId: number, skeleton: Molecule) {
 }
 
 function simpleAlkylLength(startId: number, skeleton: Molecule) {
-  const component = carbonComponent(startId, skeleton);
-  const adjacency = buildAdjacency(skeleton);
-  const simple = component.every(
-    (atomId) => (adjacency.get(atomId) ?? []).filter((neighbor) => component.includes(neighbor)).length <= 2,
-  );
-  return simple ? component.length : 0;
+  const branch = attachedCarbonTopology(skeleton, startId);
+  return branch?.linearAlkyl ? branch.ids.size : 0;
 }
 
 function alkoxyName(startId: number, skeleton: Molecule) {
@@ -3841,28 +3846,23 @@ function etherAlkoxySubstituent(startId: number, oxygenId: number, skeleton: Mol
   };
 }
 
-function esterAlkylName(startId: number | undefined, skeleton: Molecule) {
-  if (!startId) return "alquilo";
-  const component = new Set(carbonComponent(startId, skeleton));
-  const bonds = skeleton.bonds.filter(([a, b]) => component.has(a) && component.has(b));
-  // An oxygen-bound aromatic ring is not a six-carbon alkyl chain. Check the
-  // complete ring topology before the carbon-count fallback below.
-  const phenyl = skeleton.rings?.some(ring => ring.kind === "aromatic"
-    && ring.atomIds.length === 6 && component.size === 6
-    && ring.atomIds.every(id => component.has(id)) && component.has(startId));
-  if (phenyl) return "fenilo";
-  if (bonds.length === component.size - 1) {
+function esterOrganylName(group: FunctionalGroup, molecule: Molecule) {
+  const startId = group.alkylCarbonId;
+  if (startId === undefined) return;
+  const branch = attachedCarbonTopology(molecule, startId);
+  const oxygen = group.atomIds.find(id => id !== group.heteroAtomId && getAtom(id,molecule)?.element === "O");
+  if (!branch || oxygen === undefined || !branch.attachedOnlyTo(oxygen)) return;
+  if (branch.phenyl) return "fenilo";
+  if (branch.acyclic) {
+    const skeleton = carbonSkeleton(molecule);
     // The O-linked carbon is the organyl root, even when it is an internal
     // carbon of an otherwise linear component. The carbon-only skeleton has
     // already separated it from the acid component, so no carbon parent is
     // blocked. Reuse rooted chain/branch naming, not a carbon-count lookup.
     const orders=new Map(skeleton.bonds.map(bond=>[bondKey(bond[0],bond[1]),getBondOrder(bond)]));
-    return `${nameSubstituent(startId, null, buildAdjacency(skeleton),orders,true).name}o`;
+    const radical = nameSubstituent(startId, null, buildAdjacency(skeleton), orders, true);
+    if (!radical.unsupported) return `${radical.name}o`;
   }
-  // Preserve the existing fallback outside acyclic organyl fragments.
-  const length = simpleAlkylLength(startId, skeleton);
-  const name = alkylNames[length];
-  return name ? `${name}o` : "alquilo";
 }
 
 const traditionalGroupKinds: Record<FunctionalGroupKind, TraditionalGroupType> = {
@@ -3922,7 +3922,7 @@ export function buildTraditionalMoleculeStructure(
       ?? anchorLocantForGroup(group, analysis.mainChain, skeleton)
       ?? 1;
     const attachedAlkylNames = group.kind === "ester"
-      ? [esterAlkylName(group.alkylCarbonId, skeleton)]
+      ? [esterOrganylName(group, molecule) ?? "alquilo"]
       : group.kind === "ether"
         ? group.carbonIds.map((carbonId) => {
             const length = simpleAlkylLength(carbonId, skeleton);
@@ -4486,7 +4486,7 @@ export function buildLegacyEnglishNameModel(
         ? group.carbonIds.some(id => analysis.mainChain.includes(id))
         : analysis.mainChain.includes(group.carbonId),
       attachedAlkylName: group.kind === "ester"
-        ? esterAlkylName(group.alkylCarbonId, skeleton).replace(/o$/, "")
+        ? esterOrganylName(group, molecule)?.replace(/o$/, "")
         : undefined,
     })),
     substituents: (unsupportedHeterocycleLocalName ? [] : analysis.substituents).map((substituent) => {
@@ -5102,7 +5102,7 @@ function analyzeFunctionalAcyclic(
         primaryKind,
         chosen.primaryLocants,
         primaryKind === "ester"
-          ? primaryGroups.map((group) => esterAlkylName(group.alkylCarbonId, skeleton))
+          ? primaryGroups.map(group => esterOrganylName(group, molecule) ?? "alquilo")
           : [],
         twoCarbonPhenylFunction,
         convention,
@@ -5152,7 +5152,7 @@ function makeRingFunctionalParentName(
   primaryKind: FunctionalGroupKind,
   locants: number[],
   groups: FunctionalGroup[],
-  skeleton: Molecule,
+  molecule: Molecule,
   doubleBondLocants: number[],
   tripleBondLocants: number[],
 ) {
@@ -5164,7 +5164,7 @@ function makeRingFunctionalParentName(
   const allGroupsOnRing = groups.length > 0 && groups.every((group) =>
     group.carbonIds.some((carbonId) => ring.atomIds.includes(carbonId)),
   );
-  const esterAlkylNames = groups.map((group) => esterAlkylName(group.alkylCarbonId, skeleton));
+  const esterAlkylNames = groups.map(group => esterOrganylName(group, molecule) ?? "alquilo");
   const esterAlkyl = formatEsterAlkylNames(esterAlkylNames);
 
   if (aromatic) {
@@ -5312,7 +5312,7 @@ function analyzeFunctionalRing(
         primaryKind,
         chosen.primaryLocants,
         primaryGroups,
-        skeleton,
+        molecule,
         chosen.doubleBondLocants,
         chosen.tripleBondLocants,
       )
@@ -5527,7 +5527,25 @@ export function analyzeMolecule(
   // into a cyclic substituent as though it were an acyclic branch.
   if (topology.kind === "linked" && (perceived.rings?.length ?? 0) > 2)
     return unavailable("ring-assembly-grammar-not-implemented");
-  return analyzePerceivedMolecule(perceived, enabledAliases, convention);
+  const analysis = analyzePerceivedMolecule(perceived, enabledAliases, convention);
+  // A parent search can use a reduced skeleton. Check the original attachment
+  // and complete component before publishing the resulting candidate.
+  if (analysis.cyclicUnsupported || analysis.retainedFused?.status === "SUPPORTED") return analysis;
+  const groups = analysis.functionalGroups;
+  const unsupportedBranch = groups.some(group => {
+    if (group.kind === "ester" && analysis.primaryFunctionalGroup === "ester") {
+      return !esterOrganylName(group, perceived);
+    }
+    if (group.kind !== "ether") return false;
+    const outside = group.carbonIds.filter(id => !analysis.mainChain.includes(id));
+    if (outside.length !== 1) return false;
+    const branch = attachedCarbonTopology(perceived, outside[0]);
+    return !branch?.acyclic || !branch.saturated || !branch.attachedOnlyTo(group.heteroAtomId);
+  });
+  if (unsupportedBranch) {
+    return { ...unavailable("unrepresented-functional-connectivity"), functionalGroups: groups };
+  }
+  return analysis;
 }
 
 function analyzePerceivedMolecule(
@@ -5749,7 +5767,16 @@ function analyzePerceivedMolecule(
     ? amideBenzylEvidence(molecule, groups.find(g => g.kind === "amide")) : undefined;
   const benzylParent = benzyl && skeleton.rings?.find(r => r.atomIds.length === benzyl.parentRing.atomIds.length
     && r.atomIds.every(id => benzyl.parentRing.atomIds.includes(id)));
+  // A disconnected carbon skeleton can contain equally ranked rings on
+  // opposite sides of a heteroatom. Only the ring bearing the suffix can
+  // supply its locants. Leave ties to the existing parent selector.
+  const suffixGroups = primaryKind ? groups.filter(g => g.kind === primaryKind) : [];
+  const anchoredRings = suffixGroups.length && (skeleton.rings?.length ?? 0) > 1
+    ? skeleton.rings!.filter(ring => suffixGroups.every(g => anchorLocantForGroup(g, ring.atomIds, skeleton)))
+    : [];
+  const suffixRing = anchoredRings.length === 1 ? anchoredRings[0] : undefined;
   const baseAnalysis = benzylParent ? buildRingAnalysis(skeleton,benzylParent,"aromatic",enabledAliases)
+    : suffixRing ? buildRingAnalysis(skeleton,suffixRing,"polycyclic",enabledAliases)
     : analyzeHydrocarbonMolecule(skeleton, enabledAliases, [], convention,
     convention === "blue-book-2013" && !groups.length && molecule.atoms.every(isCarbonAtom));
   if (!groups.length) {
@@ -7114,8 +7141,9 @@ export function buildIupacReasoningSteps(
         }
       }
     }
-    if (suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name
-      && !(primaryKind === "alcohol" && chainLength !== 2)) {
+    const explainsOmittedLocant = suggestedIupacNameWithOmittedLocants(analysis) !== analysis.name
+      && !(primaryKind === "alcohol" && chainLength !== 2);
+    if (explainsOmittedLocant) {
       explanationParts.push(primaryKind === "alcohol"
         ? "El sufijo -ol expresa la función; el localizador 1 se omite del nombre IUPAC preferido porque su posición es inequívoca."
         : `El enlace ${analysis.tripleBondLocants.length ? "triple" : "doble"} une C1 y C2. En esta cadena no sustituida de tres carbonos, el localizador 1 se omite en el nombre IUPAC preferido porque la posición es inequívoca.`);
@@ -7133,6 +7161,7 @@ export function buildIupacReasoningSteps(
         ? legacyStructuralReasoningText(molecule, analysis, displayedName, "numbering", "es")
         : explanationParts.join(" "),
       nameRole: "numbering",
+      explainsOmittedLocant: !isLegacyExplanation && explainsOmittedLocant,
       ...(primaryNumberingComparison ? { numberingComparison: primaryNumberingComparison } : {}),
       ...(numberingCriterionComparisons.length ? {numberingCriterionComparisons}:{}),
       ...(orientationTie ? { orientationTie } : {}),
@@ -8352,6 +8381,9 @@ function hasUnadjudicatedAlkylDecoratedArylSideChain(
 }
 
 export function localNamerCannotSafelyName(molecule: Molecule, analysis: Analysis) {
+  if (analysis.family === "acyclic" && molecule.atoms.some(atom =>
+    (atom.element === "O" || atom.element === "N")
+    && !analysis.functionalGroups.some(group => group.atomIds.includes(atom.id)))) return true;
   const linearName = linearMultipleAttachmentName(molecule, analysis);
   if (linearName && analysis.name === linearName) return false;
   if (analysis.substituents.some(item => item.unsupported)) return true;

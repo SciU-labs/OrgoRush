@@ -1,4 +1,5 @@
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
+import { attachedCarbonTopology } from "./attached-carbon-topology.ts";
 import { englishIupacRoot, IUPAC_ROOTS } from "./iupac-prefixes.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
@@ -74,11 +75,17 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
     const stepDecisions = decisions.filter(decision => step.decisionIds?.includes(decision.id));
     const explainsPlacement = stepDecisions.some(decision => decision.kind === "attachment-locants"
       && decision.nameFragments.length > 0);
+    // A written component or stereochemical decision can depend on numbering
+    // even when no dock interval belongs directly to the numbering step.
+    const required = decisions.some(d => (d.nameFragments.length || d.kind === "absolute-stereochemistry"
+      || d.kind === "relative-stereochemistry") && d.dependsOn?.some(id => step.decisionIds?.includes(id)));
+    // Older producers did not annotate omission decisions.
+    const explainsOmission = step.explainsOmittedLocant
+      ?? /(?:localizador|locant)\s+\d+[^.]{0,100}(?:omit|omitted)/i.test(step.explanation);
     const supportNumbering = step.semanticRole === "numbering" && !citedLocants && !owned.length
-      && !explainsPlacement
-      && !/(?:localizador|locant)\s+\d+[^.]{0,100}(?:omit|omitted)/i.test(step.explanation)
+      && !explainsPlacement && !required && !explainsOmission
       && !parts.some(part => part.controlPresentation?.category === "written-locant")
-      && !step.decisionIds?.some(id => id.startsWith("steroid."));
+      && !stepDecisions.some(d => d.kind === "conventional-numbering" && d.locants.length);
     const purpose: Purpose = supportNumbering ? "chemical-evidence"
       : step.source === "structural" ? "unresolved" : owned.length ? "name-component" : "naming-decision";
     const chemical: ReasoningNameFragment[] = [];
@@ -198,10 +205,12 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const joiningBond = role.bondIds.find(([a, b]) => organicCarbons.includes(a) || organicCarbons.includes(b));
   const root = joiningBond?.find(id => organicCarbons.includes(id));
   const acidOxygen = acyl.atomIds.filter(id => element(id) === "O");
-  if (root === undefined || organicCarbons.length !== organic.atomIds.length || acidOxygen.length !== 1
+  const branch = root === undefined ? null : attachedCarbonTopology(graph, root);
+  if (!branch?.linearAlkyl || branch.ids.size !== organicCarbons.length
+    || !organicCarbons.every(id => branch.ids.has(id)) || !role.atomIds.some(id => branch.attachedOnlyTo(id))
+    || organicCarbons.length !== organic.atomIds.length || acidOxygen.length !== 1
     || acidCarbons.length + 1 !== acyl.atomIds.length
-    || new Set([...acyl.atomIds, ...organic.atomIds, ...role.atomIds]).size !== graph.atoms.length
-    || !carbonPath(organicCarbons, root)) return null;
+    || new Set([...acyl.atomIds, ...organic.atomIds, ...role.atomIds]).size !== graph.atoms.length) return null;
   const aromatic = acidCarbons.length === 7 && graph.rings?.some(ring => ring.kind === "aromatic"
     && ring.atomIds.length === 6 && ring.atomIds.every(id => acidCarbons.includes(id) && id !== role.center));
   if (!aromatic && !carbonPath(acidCarbons, role.center)) return null;

@@ -114,6 +114,53 @@ function alcoholCenters(graph) {
     x===a.id&&carbon.has(y)?[y]:y===a.id&&carbon.has(x)?[x]:[])[0]);
 }
 
+test("disclosure preserves exact locant and ring targets across reversed traversals",{timeout:180000},async()=>{
+ const page=await newPage();
+ try {
+  for(const smiles of ["CCCC","CCCCC","CC(=O)O","O=C(O)C","CCC(=O)O","O=C(O)CC"]){
+   const graph=moleculeFromSmiles(smiles).molecule;
+   const carbons=graph.atoms.filter(a=>(a.element??"C")==="C").map(a=>a.id);
+   const panel=await importSmiles(page,smiles);
+   await page.waitForFunction(()=>document.querySelector("#iupac-reasoning-content")?.dataset.reasoningContextReady==="true");
+   const dock=page.locator(".iupac-dock-systematic-name");
+   const name=(await dock.innerText()).trim();
+   assert.equal(name,smiles.includes("O")?(carbons.length===2?"ácido etanoico":"ácido propanoico")
+     :carbons.length===4?"butano":"pentano");
+   if (!smiles.includes("O")) {
+    assert.equal(await panel.locator("[data-name-construction] li[id]").count(),1);
+    assert.equal(await panel.locator('[data-name-construction] [data-reasoning-role="numbering"]').count(),0);
+    continue;
+   }
+   const details=panel.locator("details:has(> [data-structural-evidence])");
+   const summary=details.locator(":scope > summary");
+   assert.equal(await details.evaluate(node=>node.open),false);
+   const primary=panel.locator('[data-name-construction] li[id]');
+   const anchors=await primary.evaluateAll(nodes=>nodes.map(n=>n.id));
+   await summary.press("Enter");
+   assert.equal(await details.evaluate(node=>node.open),true);
+   const evidence=details.locator('[data-reasoning-role="numbering"]');
+   const control=evidence.locator("button[data-name-fragment]");
+   assert.equal(await evidence.locator(":scope > span").innerText(),"•");
+   assert.match(await control.innerText(),/C1\b/);
+   await select(page,control,{atoms:carboxylCenters(graph),bonds:[]});
+   await summary.click();
+   assert.equal(await details.evaluate(node=>node.open),false);
+   assert.deepEqual(await primary.evaluateAll(nodes=>nodes.map(n=>n.id)),anchors);
+   assert.equal((await dock.innerText()).trim(),name);
+  }
+  for(const smiles of ["O=C(Oc1ccccc1)c1ccccc1","C1=CC=CC=C1OC(=O)c1ccccc1"]){
+   const graph=moleculeFromSmiles(smiles).molecule;
+   const [center]=carboxylCenters(graph);
+   const ring=graph.rings.find(r=>r.atomIds.some(id=>graph.bonds.some(([a,b])=>
+     a===id&&b===center||b===id&&a===center)));
+   const panel=await importSmiles(page,smiles);
+   assert.equal((await page.locator(".iupac-dock-systematic-name").innerText()).trim(),"benzoato de fenilo");
+   await select(page,panel.locator('[data-reasoning-role="parent"] .reasoning-step-number'),
+     {atoms:ring.atomIds,bonds:graph.bonds.filter(([a,b])=>ring.atomIds.includes(a)&&ring.atomIds.includes(b)).map(bondKey)});
+  }
+ } finally {await page.close();}
+});
+
 test("ester steps describe operations and preserve exact name targets",{timeout:180000},async()=>{
  for(const [smiles,es,en] of [["CC(=O)OCC","etanoato de etilo","ethyl ethanoate"],
    ["CCC(=O)OC","propanoato de metilo","methyl propanoate"],["CCCC(=O)OCCC","butanoato de propilo","propyl butanoate"]]) {

@@ -1,4 +1,5 @@
 import { Molecule } from "openchemlib";
+import { acylOxygenRole } from "./acyl-oxygen.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { buildOpenChemLibStereoGraph } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondStereochemistry } from "./double-bond-stereochemistry.ts";
@@ -333,10 +334,12 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
       if (oxo.length !== 1) continue;
       const singleO = ns.find(n => n.order === 1 && atom(n.id).element === "O" && neutral(n.id));
       const nitrogen = ns.find(n => n.order === 1 && atom(n.id).element === "N" && neutral(n.id));
-      if (singleO && hydrogen(singleO.id) === 1 && neighbors(singleO.id).length === 1) {
-        acylOxygens.add(singleO.id); add("carboxylicAcid", [c.id, oxo[0].id, singleO.id], "C(=O)–OH; neutral oxygen with one implicit hydrogen.",undefined,"C(=O)–OH; oxígeno neutro con un hidrógeno implícito.");
-      } else if (singleO && neighbors(singleO.id).length === 2 && neighbors(singleO.id).every(n => n.order === 1 && (atom(n.id).element ?? "C") === "C")) {
-        acylOxygens.add(singleO.id); add("ester", [c.id, oxo[0].id, singleO.id], "C(=O)–O–C; ester linkage established by connectivity.",undefined,"C(=O)–O–C; el enlace éster se establece por conectividad.");
+      for (const n of ns) if (n.order === 1 && atom(n.id).element === "O") acylOxygens.add(n.id);
+      const role = singleO && acylOxygenRole(graph, c.id, singleO.id);
+      if (singleO && role === "carboxyl" && hydrogen(singleO.id) === 1) {
+        add("carboxylicAcid", [c.id, oxo[0].id, singleO.id], "C(=O)–OH; neutral oxygen with one implicit hydrogen.",undefined,"C(=O)–OH; oxígeno neutro con un hidrógeno implícito.");
+      } else if (singleO && role === "ester") {
+        add("ester", [c.id, oxo[0].id, singleO.id], "C(=O)–O–C; ester linkage established by connectivity.",undefined,"C(=O)–O–C; el enlace éster se establece por conectividad.");
       } else if (nitrogen) add("amide", [c.id, oxo[0].id, nitrogen.id], "C(=O)–N; amide linkage established by connectivity.",undefined,"C(=O)–N; la conectividad confirma el enlace amida.");
       else add("carbonyl", [c.id, oxo[0].id], "A carbon–oxygen double bond is present; no suffix priority is inferred.",undefined,"Hay un enlace doble carbono–oxígeno; no se infiere prioridad de sufijos.");
     }

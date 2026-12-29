@@ -11,7 +11,8 @@ export function integrateLocalCoverage(steps:PriorityReasoningStep[], graph:Gene
   options:{reconciled?:boolean}={}) {
   const en=language==="en", atoms=new Map(graph.atoms.map(a=>[a.id,a]));
   const parent=new Set(parentIds);
-  const owner=steps.find(s=>s.title===(en?"Principal functional group":"Grupo funcional principal"))
+  const owner=steps.find(s=>s.nameRole==="function")
+    ??steps.find(s=>s.title===(en?"Principal functional group":"Grupo funcional principal"))
     ??steps.find(s=>s.semanticRole==="parent")??steps[0];
   if(!owner)return;
   const append=(step:PriorityReasoningStep,text:string)=>{
@@ -38,7 +39,9 @@ export function integrateLocalCoverage(steps:PriorityReasoningStep[], graph:Gene
   for(const role of heteroatomEvidence(graph,parentIds)){
     if(options.reconciled&&!["ester","carboxyl"].includes(role.role))continue;
     if(!["ester","carboxyl","amide","carbonyl","hydroxyl","phenolic-hydroxyl","ether","nitro"].includes(role.role))continue;
-    if(!role.atomIds.some(id=>parent.has(id)))continue;
+    const exocyclicAcyl=(role.role==="ester"||role.role==="carboxyl")&&graph.bonds.some(([a,b,order=1])=>
+      order===1&&(a===role.center&&parent.has(b)||b===role.center&&parent.has(a)));
+    if(!exocyclicAcyl&&!role.atomIds.some(id=>parent.has(id)))continue;
     const explanation=heteroatomRoleExplanation(role,language);
     if(!allText().includes(explanation))append(owner,explanation);
     if(role.role==="ester"||role.role==="carboxyl"){

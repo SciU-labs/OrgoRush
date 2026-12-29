@@ -110,8 +110,10 @@ export function selectLocalInitialDecision(input: {graph: GeneratedMolecule; pro
   return {id:"initial.local",kind:alcohol?"functional-priority":"parent-selection",family:"local-acyclic-evidence",
     rule:profile==="iupac-1979-legacy"?(alcohol?(aromatic?"C-202.1–C-202.2":"C-201.1"):"A-1.1"):(alcohol?(aromatic?"P-34.1.1.3; P-63.1.1.1":"P-15.1.7.2.1; P-59.1.2"):"P-15.1.7.1.1; P-59.1.3"),
     evidenceSource:"local carbon connectivity and functional-group analysis; complete name not independently reconciled",
-    atomIds,bondIds,locants:[],result:alcohol?"alcohol":"acyclic hydrocarbon",nameFragments:[],dependsOn:[],verification:"verified",
-    explanation:alcohol?{en:"The graph contains one hydroxyl group attached to the carbon skeleton; the local analysis identifies it as the principal alcohol function.",
+    atomIds,bondIds,locants:[],result:aromatic?"phenol":alcohol?"alcohol":"acyclic hydrocarbon",nameFragments:[],dependsOn:[],verification:"verified",
+    explanation:aromatic?{en:"The hydroxyl group is bonded directly to an aromatic ring carbon, making it phenolic.",
+      es:"El hidroxilo está unido directamente a un carbono del anillo aromático, por lo que es fenólico."}
+      :alcohol?{en:"The graph contains one hydroxyl group attached to the carbon skeleton; the local analysis identifies it as the principal alcohol function.",
       es:"El grafo contiene un grupo hidroxilo unido al esqueleto carbonado; el análisis local lo identifica como función alcohol principal."}
       :{en:"The carbon atoms form a single unbranched saturated chain, which supplies the hydrocarbon parent.",
         es:"Los átomos de carbono forman una sola cadena saturada sin ramificar, que proporciona el padre hidrocarbonado."}};

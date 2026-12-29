@@ -1,4 +1,5 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
+import { acylOxygenRole } from "./acyl-oxygen.ts";
 
 export type HeteroatomRole = "hydroxyl" | "phenolic-hydroxyl" | "carboxyl" | "ester" | "amide"
   | "carbonyl" | "ether" | "amine" | "ring-nitrogen" | "ring-oxygen" | "nitro" | "halogen";
@@ -35,13 +36,15 @@ export function heteroatomEvidence(graph: GeneratedMolecule, parentIds: readonly
     const ns=neighbors(atom.id),oxo=ns.filter(n=>element(n.id)==="O"&&n.order===2&&!charge(n.id)&&neighbors(n.id).length===1);
     if(oxo.length!==1)continue;
     const o=oxo[0]!.id;
-    const single=ns.find(n=>n.order===1&&!charge(n.id)&&(element(n.id)==="O"||element(n.id)==="N"));
-    if(single&&element(single.id)==="O"&&neighbors(single.id).every(n=>n.order===1&&element(n.id)==="C")){
-      const degree=neighbors(single.id).length;
-      if(degree===1||degree===2){
+    const oxygens=ns.filter(n=>n.order===1&&element(n.id)==="O");
+    for(const oxygen of oxygens) used.add(oxygen.id);
+    const single=oxygens[0] ?? ns.find(n=>n.order===1&&!charge(n.id)&&element(n.id)==="N");
+    if(single&&element(single.id)==="O"){
+      const role=acylOxygenRole(graph,atom.id,single.id);
+      if(role){
         const other=neighbors(single.id).find(n=>n.id!==atom.id);
-        add(degree===1?"carboxyl":"ester",atom.id,[atom.id,o,single.id],
-          [[atom.id,o],[atom.id,single.id],...other?[[single.id,other.id] as [number,number]]:[]],degree===2?single.id:undefined);
+        add(role,atom.id,[atom.id,o,single.id],
+          [[atom.id,o],[atom.id,single.id],...other?[[single.id,other.id] as [number,number]]:[]],other?single.id:undefined);
         continue;
       }
     }
@@ -59,7 +62,8 @@ export function heteroatomEvidence(graph: GeneratedMolecule, parentIds: readonly
     if(e==="O"&&ns.every(n=>n.order===1&&element(n.id)==="C")){
       if(ns.length===1)add(aromatic(ns[0]!.id)?"phenolic-hydroxyl":"hydroxyl",id,[id,ns[0]!.id],[[id,ns[0]!.id]]);
       else if(ns.length===2)add("ether",id,[id,...ns.map(n=>n.id)],ns.map(n=>[id,n.id] as [number,number]),id);
-    } else if(e==="N"&&ns.length>0&&ns.length<=3&&ns.every(n=>n.order===1&&element(n.id)==="C")){
+    } else if(e==="N"&&ns.length>0&&ns.length<=3&&ns.every(n=>n.order===1&&element(n.id)==="C"
+      && !neighbors(n.id).some(edge=>edge.order===2&&element(edge.id)==="O"))){
       add("amine",id,[id,...ns.map(n=>n.id)],ns.map(n=>[id,n.id] as [number,number]),id);
     } else if(["F","Cl","Br","I"].includes(e)&&ns.length===1&&ns[0]!.order===1&&element(ns[0]!.id)==="C"){
       add("halogen",id,[id,ns[0]!.id],[[id,ns[0]!.id]],id);

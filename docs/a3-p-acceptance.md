@@ -1,5 +1,30 @@
 # A3-P acceptance
 
+## R3 cross-family audit
+
+The remote R3 branch still pointed to `705d4ee4765f6dea940e9fa960d7ad59c85bfd2b` at audit start. The tree matched main after PR 43. The original change was inspected against the first parent of merge `bacba97`. The JSON matrix below records the earlier capture and remains a historical comparison.
+
+OpenChemLib supplies the imported graph. Local parent selection sometimes uses a reduced carbon skeleton. The display gate needs the complete graph to check what crossed that boundary. Independent reconciliation reconstructs only the supported name grammars. A match can supply FULL components and atom maps. Local generation, a successful translation or a structural match alone cannot. The structural fallback keeps inspectable regions and an explicit limitation. The presentation consumes those results and cannot promote coverage.
+
+Before this audit the phenyl check used a ring pattern and the English ester translator special-cased a single noun. Neither matched a SMILES. The remaining degree-only chain test accepted a saturated cycle. Both `C1CCCCC1OC(=O)c1ccccc1` and `O=C(OC1CCCCC1)c1ccccc1` produced hexyl benzoate. A reduced skeleton also produced methyl ethanoate for `CC(=O)OC1CCCCC1`. The local detector accepted `CCN=C` as an amine, `CC(=O)Cl` as a ketone and `CC(=O)OO` as a carboxylic acid. These are negative controls outside the simple naming grammar.
+
+| Invariant | Families and variations exercised | Boundary |
+| --- | --- | --- |
+| Rooted topology | O and N attachments, C1–C7 paths, secondary attachment, branching, alkene, alkyne, carbocycles, aryl, benzyl, oxygen in a ring and additional substituents | Linear roots require a saturated path and terminal attachment. The existing branched and unsaturated namer still owns its grammar. An unsupported O-bound ring has no invented alkyl name. |
+| Functional context | Acids, esters, ethers, alcohols, phenols, polyols, amines, amides, aldehyde and ketone carbonyls, mixed groups, reversed atom and bond arrays, reassigned IDs | Structural evidence can identify a carbonyl without proving a suffix. Competing acyl environments, peroxide bonds and charged groups do not acquire a new naming grammar. |
+| Identity and localization | Equivalent aromatic and Kekulé inputs, contrasting unsaturation, attachment and parent, English organyl nouns across acid components | The reconciliation checks cover bounded grammars. They make no general claim about tautomers, arbitrary external names or unspecified stereochemistry. |
+| Procedure and interaction | Chains, acids, esters, implicit and explicit positions, stereochemical prerequisites, retained rings, polyols and complex substitutions | The browser checks atom and bond selections and navigation. Student comprehension, physical touch input and live external responses need separate human verification. |
+
+The new parameterized tests are deterministic. The original matrix, stereochemical assignments, numbering comparisons and profile-specific checks remain independent regression fixtures.
+
+The local Pages rerun passed 68 browser tests and reproduced 124 observations across 31 cases. All 29 FULL observations retained their status. Active name, route, provenance and coverage matched the original matrix. Every previously recorded target was found in the new capture, with 303 linked regions and 268 visible control targets recorded across the observations. This comparison checks consistency with the prior evidence. The focused interaction tests independently check the expected regions against the input graph.
+
+Nine local suites passed 100 tests. Three of them (56 tests) used the application page compiled with Vite SSR through a temporary local loader because Vite's development transport timed out before assertions. No loader override is part of the repository or CI. TypeScript, the production Worker build, Pages build and four Pages validation tests passed.
+
+The reversed traversal `C1=CC=CC=C1OC(=O)c1ccccc1` exposed a second error after the original phenyl fix. The ring selector could prefer the oxygen-bound ring, leaving the suffix with no locant and generating `benceno--carboxilato de fenilo`. The parent selector now uses the unique ring carrying the principal group when competing rings are present. The browser independently identifies the ring bonded to the carbonyl carbon and checks its six atoms and six bonds for both traversals. This does not adjudicate ties between multiple eligible rings.
+
+For butane and pentane, the chain alone supplies the beginner lesson. In ethanoic and propanoic acid, the optional C1 control selects only the carboxyl carbon. Reversing the input traversal changes its atom ID. Opening the evidence by keyboard and closing it by pointer must preserve the name and procedure anchors. Complex branches, stereochemistry and fused numbering retain the decisions needed to interpret their components.
+
 ## A3-P-R3 — Phenyl benzoate investigation
 
 On baseline `6d003e0692884e37c5d12ee0622f2e3fa41fd161`, importing `O=C(Oc1ccccc1)c1ccccc1` into the production Pages build displayed **benzoato de hexilo**. Its parsed graph had 15 atoms, 16 bonds, two aromatic six-carbon rings and one ester; serialization gave `O=C(c1ccccc1)Oc1ccccc1`. Actual hexyl benzoate `CCCCCCOC(=O)c1ccccc1` had 15 atoms, 15 bonds, one aromatic ring and the same displayed name; its serialized form was `CCCCCCOC(c1ccccc1)=O`. The local ester naming fallback counted the oxygen-side ring's six carbons as though they formed a linear alkyl group. The local naming candidate was therefore wrong; an external response was not required to reproduce it. Both captures used empty external service responses in a persistent browser session. The correction checks ring topology before acyclic alkyl naming. The corrected local display is **benzoato de fenilo**, with PARTIAL pedagogical coverage. This investigation does not promote aromatic ester naming to FULL.

@@ -134,7 +134,7 @@ export function functionalNameEvidence(
     const start = language === "en" ? 0 : name.length - alkyl.length;
     if (name.slice(start, start + alkyl.length) !== alkyl) return [];
     result.push({ text: alkyl, start, kind: "function",
-      label: language === "en" ? "O-bound alkyl portion" : "Porción alquilo unida al oxígeno",
+      label: language === "en" ? "Oxygen-bound organic portion" : "Porción orgánica unida al oxígeno",
       contributions: primaryGroups.map((group) => ({ group: group.kind, role: "ester-alkyl",
         atomIds: [group.alkylCarbonId!] })) });
     if (language === "en") bodyStart = alkyl.length + 1;
