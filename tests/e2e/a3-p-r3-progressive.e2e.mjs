@@ -64,8 +64,8 @@ test('ester identity and optional evidence stay scoped across same-page imports'
       }
     }
     await page.getByRole('button',{name:'English',exact:true}).click();
-    await page.waitForFunction(()=>/phenyl/i.test(document.querySelector('.iupac-dock-systematic-name')?.textContent??''));
-    assert.doesNotMatch(await page.locator('.iupac-dock-systematic-name').innerText(),/hexyl/i);
+    await page.waitForFunction(()=>document.querySelector('.iupac-dock-systematic-name')?.textContent?.trim()==='phenyl benzoate');
+    assert.equal((await page.locator('.iupac-dock-systematic-name').innerText()).trim(),'phenyl benzoate');
     await page.getByRole('button',{name:'Español',exact:true}).click();
     await page.waitForFunction(()=>/benzoato de fenilo/i.test(document.querySelector('.iupac-dock-systematic-name')?.textContent??''));
   }finally{await page.close();}

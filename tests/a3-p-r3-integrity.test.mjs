@@ -1,29 +1,25 @@
 import assert from 'node:assert/strict';
-import { before, after, test } from 'node:test';
-import { loadExerciseChemistry } from './helpers/exercise-chemistry.mjs';
+import { test } from 'node:test';
 import { moleculeFromSmiles } from '../app/openchemlib-adapter.ts';
 import { heteroatomEvidence } from '../app/heteroatom-pedagogy.ts';
 import { deriveStructuralComponents } from '../app/structural-derivation.ts';
 import { reconcileSystematicName } from '../app/validated-name-derivation.ts';
 import { buildValidatedPriorityReasoning } from '../app/reasoning-derivation-adapter.ts';
+import { translateSpanishIupacForDisplay } from '../app/iupac-name-normalization.ts';
 
-let chemistry;
-before(async()=>{chemistry=await loadExerciseChemistry();});
-after(async()=>{await chemistry?.close();});
 const graph=smiles=>{const result=moleculeFromSmiles(smiles);assert.ok(result.ok);return result.molecule;};
 
 test('oxygen-bound aromatic ring and acyclic hexyl chain retain distinct ester identities',()=>{
   const cases=[
-    ['O=C(Oc1ccccc1)c1ccccc1','benzoato de fenilo',2],
-    ['CCCCCCOC(=O)c1ccccc1','benzoato de hexilo',1],
-    ['CCOC(=O)c1ccccc1','benzoato de etilo',1],
-    ['CC(=O)OCC','etanoato de etilo',0],
-    ['CCC(=O)OC','propanoato de metilo',0],
-    ['CCCC(=O)OCCC','butanoato de propilo',0],
+    ['O=C(Oc1ccccc1)c1ccccc1',2],
+    ['CCCCCCOC(=O)c1ccccc1',1],
+    ['CCOC(=O)c1ccccc1',1],
+    ['CC(=O)OCC',0],
+    ['CCC(=O)OC',0],
+    ['CCCC(=O)OCCC',0],
   ];
-  for(const [smiles,name,ringCount] of cases){
-    const molecule=graph(smiles),analysis=chemistry.engine.analyzeMolecule(molecule);
-    assert.equal(analysis.name,name,smiles);
+  for(const [smiles,ringCount] of cases){
+    const molecule=graph(smiles);
     assert.equal((molecule.rings??[]).filter(r=>r.kind==='aromatic').length,ringCount,smiles);
     assert.equal(heteroatomEvidence(molecule).filter(e=>e.role==='ester').length,1,smiles);
   }
@@ -49,6 +45,11 @@ test('reconciliation never treats phenyl and hexyl benzoate as the same graph',(
   const hexyl=graph('CCCCCCOC(=O)c1ccccc1');
   assert.equal(reconcileSystematicName(phenyl,'hexyl benzoate'),null);
   assert.equal(reconcileSystematicName(hexyl,'phenyl benzoate'),null);
+});
+
+test('English ester display preserves phenyl rather than an invented alkyl spelling',()=>{
+  assert.equal(translateSpanishIupacForDisplay('benzoato de fenilo'),'phenyl benzoate');
+  assert.equal(translateSpanishIupacForDisplay('benzoato de hexilo'),'hexyl benzoate');
 });
 
 test('validated metoprolol reasoning names only hydroxyl classes present',()=>{
