@@ -379,6 +379,7 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
       });
       const externalBondTypes=[...new Set(attachments.map(edge=>`${edge.ringElement}–${edge.outerElement}`))].sort();
       const etherO = attachments.find(edge => edge.order === 1 && edge.ringElement === "C" && edge.outerElement === "O"
+        && !acylOxygens.has(edge.outerAtom)
         && neighbors(edge.outerAtom).some(next => next.id !== edge.ringAtom && next.order === 1 && (atom(next.id).element ?? "C") === "C"));
       const benzene = aromatic && allCarbon && region.size === 6;
       component.ringAromatic = aromatic;
@@ -508,7 +509,7 @@ export function deriveStructuralComponents(graph: GeneratedMolecule, displayedNa
             && framework.length === 1 && framework[0].order === 1 && (atom(framework[0].id).element ?? "C") === "C";
         });
         const hasNitrogen = [...region].some(id => atom(id).element === "N");
-        const hasArylEther = [...region].some(id => atom(id).element === "O" && neutral(id)
+        const hasArylEther = [...region].some(id => atom(id).element === "O" && neutral(id) && !acylOxygens.has(id)
           && neighbors(id).length === 2 && neighbors(id).every(next => next.order === 1)
           && neighbors(id).some(next => region.has(next.id) && molecule.isAromaticAtom(atomIdToIndex.get(next.id)!)));
         const composition = [...new Set([...region].map(id => atom(id).element ?? "C"))].sort().join("/");

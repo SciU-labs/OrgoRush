@@ -25,15 +25,18 @@ export function useReasoningVisualInteraction(contextKey: string, molecule: Reas
   };
 }
 
-export function ReasoningStepNumber({ number, visibleNumber, title, language, target, active, onActivate }: {
-  number: string; visibleNumber?: number; title: string; language: "es" | "en"; target?: ReasoningVisualTarget;
+export function ReasoningStepNumber({ number, visibleNumber, evidence = false, title, language, target, active, onActivate }: {
+  number: string; visibleNumber?: number; evidence?: boolean; title: string; language: "es" | "en"; target?: ReasoningVisualTarget;
   active: boolean; onActivate: (target: ReasoningVisualTarget) => void;
 }) {
-  const displayNumber = String(visibleNumber ?? Number(number));
+  const displayNumber = evidence ? "•" : String(visibleNumber ?? Number(number));
   return target
     ? <button type="button" className="reasoning-step-number" aria-pressed={active}
-        aria-label={language === "en" ? `Step ${displayNumber}: ${title}. Highlight in the molecule for two seconds`
-          : `Paso ${displayNumber}: ${title}. Resaltar en la molécula durante dos segundos`}
+        aria-label={evidence
+          ? language === "en" ? `Structural evidence: ${title}. Highlight in the molecule for two seconds`
+            : `Evidencia estructural: ${title}. Resaltar en la molécula durante dos segundos`
+          : language === "en" ? `Step ${displayNumber}: ${title}. Highlight in the molecule for two seconds`
+            : `Paso ${displayNumber}: ${title}. Resaltar en la molécula durante dos segundos`}
         onClick={() => onActivate(target)}>{displayNumber}</button>
     : <span>{displayNumber}</span>;
 }

@@ -3845,6 +3845,12 @@ function esterAlkylName(startId: number | undefined, skeleton: Molecule) {
   if (!startId) return "alquilo";
   const component = new Set(carbonComponent(startId, skeleton));
   const bonds = skeleton.bonds.filter(([a, b]) => component.has(a) && component.has(b));
+  // An oxygen-bound aromatic ring is not a six-carbon alkyl chain. Check the
+  // complete ring topology before the carbon-count fallback below.
+  const phenyl = skeleton.rings?.some(ring => ring.kind === "aromatic"
+    && ring.atomIds.length === 6 && component.size === 6
+    && ring.atomIds.every(id => component.has(id)) && component.has(startId));
+  if (phenyl) return "fenilo";
   if (bonds.length === component.size - 1) {
     // The O-linked carbon is the organyl root, even when it is an internal
     // carbon of an otherwise linear component. The carbon-only skeleton has
@@ -11187,8 +11193,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const activeReasoningBondIds = reasoningNameLinkParts
     .find((part) => part.semanticId === selectedUnsaturationSemanticId)?.bondIds ?? [];
   const visibleReasoningNumber = (number: string) => {
-    const index = orderedReasoningSteps.findIndex(step => step.number === number);
-    return index < 0 ? number : String(index + 1);
+    const index = primaryReasoningSteps.findIndex(step => step.number === number);
+    return index < 0 ? language === "en" ? "supporting evidence" : "evidencia complementaria" : String(index + 1);
   };
   const reasoningVisualContextKey = `${reasoningReferenceKey}|${JSON.stringify(reasoningPresentation)}`;
   const reasoningInteractionAvailable = reasoningVisualsEnabled
@@ -18002,7 +18008,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                       data-pedagogical-decisions={JSON.stringify(step.decisionIds ?? [])}
                       data-name-component={step.source === "FULL" && step.componentIds.length === 1 ? step.componentIds[0] : undefined}
                       data-structural-kind={step.componentKind}>
-                      <ReasoningStepNumber number={step.number} visibleNumber={stepIndex+1} title={step.title} language={language}
+                      <ReasoningStepNumber number={step.number} visibleNumber={stepIndex+1}
+                        evidence={step.purpose === "chemical-evidence"} title={step.title} language={language}
                         target={step.target} active={stepActive} onActivate={activateReasoningCanvasReference} />
                       <div>
                         <strong>{step.title}</strong>
@@ -18048,9 +18055,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
                       {primaryReasoningSteps.map(renderStep)}
                     </ol>
                     {chemicalReasoningSteps.length > 0 && <ChemicalJustification language={language}>
-                      <ol start={primaryReasoningSteps.length + 1}>
+                      <ul data-structural-evidence>
                         {chemicalReasoningSteps.map((step, index) => renderStep(step, index + primaryReasoningSteps.length))}
-                      </ol>
+                      </ul>
                     </ChemicalJustification>}
                   </>;
                 })()}

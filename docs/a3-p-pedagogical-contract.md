@@ -1,5 +1,13 @@
 # A3-P pedagogical contract
 
+## A3-P-R3 — Progressive procedure and molecular identity
+
+The numbered beginner procedure contains the decisions needed to read the active name. Supporting structural observations retain their stable anchors and molecular controls inside **Chemical justification**, where they are presented as unnumbered evidence. A name link to that evidence opens the disclosure. Formal criteria remain in the on-demand **Why?** explanation. The same graph and reasoning source serve all three levels.
+
+For an ester, the first steps identify the –C(=O)–O– function, the acid-derived portion, and the organic portion bonded to oxygen. For ethyl acetate the retained component is acetate and the oxygen-bound group is ethyl; the assembly yields acetate of ethyl in Spanish order. The carbonyl oxygen, linking oxygen, carbonyl position and systematic ethanoate alternative remain optional evidence. Previously the optional chain and numbering observations appeared visually as steps 5 and 6; they now appear without procedural numbers. The assembly step remains part of the verified name lesson.
+
+A carbon count cannot turn a cyclic aromatic group into an acyclic alkyl group. The local ester naming route recognizes a complete oxygen-bound aromatic six-membered carbon ring as phenyl before consulting alkyl-chain naming. Other structural routes keep their existing coverage status; recognizing a motif does not establish a fully verified systematic name. Ester oxygens are excluded from ether and phenoxy structural claims, while aryl ethers and free aromatic hydroxyls retain their own graph-backed roles. Functional-group wording refers only to hydroxyl classes actually present.
+
 ## A3-P-R2 — Operations and naming results
 
 A reasoning title describes a reusable operation or chemical decision; a written name fragment is the result of that operation, not its title. For example, an ester lesson identifies the acid-derived portion and the group attached to oxygen, then presents their existing written components as interactive results. Its English and Spanish assembly follows the active name. An oxygen-bound group is called an alkyl group only when the mapped structure supports that classification.
