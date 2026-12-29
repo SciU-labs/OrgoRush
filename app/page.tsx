@@ -4663,11 +4663,21 @@ export function buildLegacyEnglishNameModel(
     if(ether&&hetero!==undefined&&links.length===2&&ringLink.length===1&&parentLink.length===1&&onlyExpectedGroups
       &&halogens.length>0&&halogens.length<=3){
       const anchor=ringLink[0].atomId,order=ring.atomIds;
+      const haloNames:Record<string,string>={F:"fluoro",Cl:"cloro",Br:"bromo",I:"yodo"};
+      const haloName=(id:number)=>haloNames[getAtom(id,molecule)?.element??""];
       const orientations=[1,-1].map(direction=>Array.from({length:6},(_,step)=>order[(order.indexOf(anchor)+direction*step+600)%6]));
       const locantsFor=(path:number[])=>halogens.map(group=>path.indexOf(group.carbonId)+1).sort((a,b)=>a-b);
       const paths=orientations.filter(path=>path[0]===anchor&&path.every((id,index)=>molecule.bonds.some(([a,b])=>a===id&&b===path[(index+1)%6]||b===id&&a===path[(index+1)%6])));
-      paths.sort((a,b)=>{const x=locantsFor(a),y=locantsFor(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;});
-      const locants=paths[0]?locantsFor(paths[0]):[],termName=locants.length?`${locants.join(",")}-${locants.length===1?"":locants.length===2?"di":"tri"}clorofenoxi`:undefined;
+      paths.sort((a,b)=>{const x=locantsFor(a),y=locantsFor(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];
+        for(const g of [...halogens].sort((u,v)=>(haloName(u.heteroAtomId)??"").localeCompare(haloName(v.heteroAtomId)??"","es"))){
+          const difference=a.indexOf(g.carbonId)-b.indexOf(g.carbonId);if(difference)return difference;
+        }return 0;});
+      const selected=paths[0],byName=new Map<string,number[]>();
+      if(selected)for(const g of halogens){const name=haloName(g.heteroAtomId);if(!name)continue;
+        byName.set(name,[...(byName.get(name)??[]),selected.indexOf(g.carbonId)+1]);}
+      const prefix=[...byName].sort(([a],[b])=>a.localeCompare(b,"es")).map(([name,positions])=>
+        `${positions.sort((a,b)=>a-b).join(",")}-${positions.length===1?"":positions.length===2?"di":"tri"}${name}`).join("-");
+      const termName=prefix&&[...byName.values()].flat().length===halogens.length?`${prefix}fenoxi`:undefined;
       const term=termName?legacyPrefixTerm(termName):undefined,anchorLocant=model.parent.atomIds.indexOf(parentLink[0].atomId)+1;
       const accounted=new Set([...model.parent.atomIds,...analysis.functionalGroups.find(group=>group.kind==="carboxylicAcid")!.atomIds,
         ...ring.atomIds,hetero,...halogens.map(group=>group.heteroAtomId)]);
@@ -5540,6 +5550,17 @@ export function analyzeMolecule(
     const outside = group.carbonIds.filter(id => !analysis.mainChain.includes(id));
     if (outside.length !== 1) return false;
     const branch = attachedCarbonTopology(perceived, outside[0]);
+    // The acid/phenoxy composer accounts for the aromatic ring and its
+    // terminal halogens separately. An aryl ether is still an ether even
+    // though its carbon component is neither acyclic nor saturated.
+    if (branch?.phenyl && groups.some(g => g.kind === "carboxylicAcid")
+      && group.carbonIds.some(id => analysis.mainChain.includes(id))) {
+      const halogens = groups.filter(g => g.kind === "halogen" && branch.ids.has(g.carbonId));
+      const boundary = perceived.bonds.filter(([a,b]) => branch.ids.has(a) !== branch.ids.has(b));
+      const allowed = new Set([group.heteroAtomId, ...halogens.map(g => g.heteroAtomId)]);
+      if (halogens.length >= 1 && halogens.length <= 3 && boundary.length === allowed.size
+        && boundary.every(([a,b,order = 1]) => order === 1 && allowed.has(branch.ids.has(a) ? b : a))) return false;
+    }
     return !branch?.acyclic || !branch.saturated || !branch.attachedOnlyTo(group.heteroAtomId);
   });
   if (unsupportedBranch) {
