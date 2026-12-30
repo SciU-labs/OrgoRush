@@ -49,6 +49,8 @@ export type PriorityReasoningStep = {
   advancedExplanation?: string;
   /** Short narration over the same evidence, used by the name-centered view. */
   nameExplanation?: string;
+  explainsOmittedLocant?: boolean;
+  nameRole?: ReasoningNameFragment["kind"];
   decisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];

@@ -2,6 +2,10 @@
 
 ## A3-P-R3 — Progressive procedure and molecular identity
 
+Use the same disclosure projection for local and reconciled lessons. Keep a numbering operation in the main procedure when a written component, a mapped placement, a stereochemical decision or an explicit omission depends on it. Keep structural numbering inspectable when it supplies only supporting evidence. Producer metadata identifies omission decisions, with a compatibility fallback for earlier unannotated steps. The display number may change independently of the anchor and its molecular target. There is no step limit.
+
+The simple ester lesson checks the same rooted carbon topology as local naming. A linear alkyl stem requires an acyclic saturated path with its attachment at an end. The full set of boundary bonds identifies additional attachments. The acid-derived and oxygen-bound portions must agree with the written name before the shortened lesson is available.
+
 The numbered beginner procedure contains the decisions needed to read the active name. Supporting structural observations retain their stable anchors and molecular controls inside **Chemical justification**, where they are presented as unnumbered evidence. A name link to that evidence opens the disclosure. Formal criteria remain in the on-demand **Why?** explanation. The same graph and reasoning source serve all three levels.
 
 For an ester, the first steps identify the –C(=O)–O– function, the acid-derived portion, and the organic portion bonded to oxygen. For ethyl acetate the retained component is acetate and the oxygen-bound group is ethyl; the assembly yields acetate of ethyl in Spanish order. The carbonyl oxygen, linking oxygen, carbonyl position and systematic ethanoate alternative remain optional evidence. Previously the optional chain and numbering observations appeared visually as steps 5 and 6; they now appear without procedural numbers. The assembly step remains part of the verified name lesson.

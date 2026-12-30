@@ -26,8 +26,17 @@ test('ester identity and optional evidence stay scoped across same-page imports'
     for(const [smiles,expected,aromaticRings] of [
       ['O=C(Oc1ccccc1)c1ccccc1','benzoato de fenilo',2],
       ['CCCCCCOC(=O)c1ccccc1','benzoato de hexilo',1],
+      ['O=C(OC1CCCCC1)c1ccccc1','Nombre IUPAC local no disponible',1],
+      ['CC(=O)OC(C)C','etanoato de 1-metiletilo',0],
+      ['CC(=O)OC1CCCCC1','Nombre IUPAC local no disponible',0],
+      ['CC(=O)OC=C','etanoato de etenilo',0],
+      ['O=C(OCc1ccccc1)c1ccccc1','Nombre IUPAC local no disponible',2],
+      ['C1=CC=CC=C1OC(=O)c1ccccc1','benzoato de fenilo',2],
       ['CC(=O)Oc1ccccc1','Nombre IUPAC local no disponible',1],
       ['CC(=O)OCC','etanoato de etilo',0],
+      ['CCN=C','Nombre IUPAC local no disponible',0],
+      ['CC(=O)Cl','Nombre IUPAC local no disponible',0],
+      ['CC(=O)OO','Nombre IUPAC local no disponible',0],
       ['COCCc1ccc(OCC(O)CNC(C)C)cc1','Nombre IUPAC local no disponible',1],
       ['O=C(Oc1ccccc1)c1ccccc1','benzoato de fenilo',2],
       ['CCOC(=O)c1ccccc1','benzoato de etilo',1],
@@ -39,11 +48,17 @@ test('ester identity and optional evidence stay scoped across same-page imports'
       assert.equal((graph.rings??[]).filter(r=>r.kind==='aromatic').length,aromaticRings);
       await page.locator('#smiles-text-input').fill(smiles);
       await page.locator('#smiles-interop-panel button[type="submit"]').click();
-      await page.waitForFunction(name=>document.querySelector('.iupac-dock-systematic-name')?.textContent?.includes(name)
-        &&document.querySelector('#iupac-reasoning-content')?.dataset.reasoningContextReady==='true',expected,{timeout:30000});
+      await page.waitForFunction(()=>{
+        const name=document.querySelector('.iupac-dock-systematic-name')?.textContent?.trim();
+        return name&&!name.startsWith('Calculando')&&document.querySelector('#iupac-reasoning-content')?.dataset.reasoningContextReady==='true';
+      },null,{timeout:30000});
       const panel=page.locator('#iupac-reasoning-content');
       const name=await page.locator('.iupac-dock-systematic-name').innerText();
-      assert.match(name,new RegExp(expected));
+      assert.equal(name.trim(),expected==='Nombre IUPAC local no disponible'
+        ? expected+' para esta estructura':expected,smiles);
+      if(expected==='Nombre IUPAC local no disponible'){
+        assert.notEqual(await panel.getAttribute('data-pedagogical-support'),'FULL',smiles);
+      }
       assert.doesNotMatch(await panel.innerText(),/oxígeno éter.*éster|hidroxilos fenólicos y alcohólicos/i);
       if(smiles==='O=C(Oc1ccccc1)c1ccccc1'){
         assert.doesNotMatch(name,/hexilo/i);
