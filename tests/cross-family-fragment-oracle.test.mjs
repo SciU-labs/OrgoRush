@@ -6,6 +6,7 @@ import {buildValidatedPriorityReasoning} from "../app/reasoning-derivation-adapt
 import {buildReasoningNameLinkParts} from "../app/reasoning-name-links.ts";
 import {createServer} from "./helpers/bundled-test-server.mjs";
 import {projectNameConstruction} from "../app/name-centered-reasoning.ts";
+import {parentStructureSelectionReasoning} from "../app/reasoning-parent-selection.ts";
 
 process.env.ORGORUSH_BUNDLED_TEST_LOADER="1";
 const server=await createServer({});
@@ -139,4 +140,13 @@ test("phenyl benzoate: graph-verified acid, oxygen-bound phenyl and ester linkag
     checkEdges(c,functionStep.target.atomIds,[[carbon,esterO],[esterO,phenyl]],"ester linkage");
   }
   assert.equal(reconcileSystematicName(c.graph,"phenyl benzoate"),null);
+});
+
+test("ester names do not serve as evidence of one selected parent",()=>{
+  for(const smiles of ["O=C(Oc1ccccc1)c1ccccc1","CC(=O)OCC","CCC(=O)OC"]){
+    const c=chemistry(smiles), analysis=page.analyzeMolecule(c.graph);
+    assert.equal(analysis.primaryFunctionalGroup,"ester",smiles);
+    for(const language of ["en","es"])
+      assert.equal(parentStructureSelectionReasoning(c.graph,analysis,language,analysis.name,"blue-book-2013"),undefined,smiles);
+  }
 });

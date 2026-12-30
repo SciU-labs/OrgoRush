@@ -23,6 +23,22 @@ test("a reconciled parent explains its written root in the displayed lesson",()=
   assert.match(parent?.explanation??"",/root.*but-|but-.*root/i);
 });
 
+test("polycarboxylic parent evidence states the chain and root once in each language",()=>{
+  for(const [smiles,en,es] of [
+    ["O=C(O)CC(=O)O","propanedioic acid","ácido propanodioico"],
+    ["O=C(O)CCC(=O)O","butanedioic acid","ácido butanodioico"],
+    ["O=C(O)CCCC(=O)O","pentanedioic acid","ácido pentanodioico"],
+  ]) for(const [language,name] of [["en",en],["es",es]]){
+    const graph=moleculeFromSmiles(smiles).molecule,derivation=reconcileSystematicName(graph,name);
+    assert.equal(derivation?.status,"FULL",name);
+    const model=buildValidatedPriorityReasoning({graph,derivation,language,profile:"blue-book-2013",activeName:name});
+    const parent=model.steps.find(s=>s.semanticRole==="parent");
+    assert.ok(parent,name);
+    assert.equal((parent.explanation.match(/\broot\b|raíz/g)??[]).length,1,name);
+    assert.match(parent.explanation,/both terminal carboxyl|dos carbonos carboxílicos terminales/,name);
+  }
+});
+
 test("primary lessons retain the chemical facts needed to assemble complex names",()=>{
   const cases=[
     ["O=C(O)CCC(=O)O","butanedioic acid",[/4 carbon/,/both terminal carboxyl/,/but-/]],

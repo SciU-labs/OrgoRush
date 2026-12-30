@@ -1947,7 +1947,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     derivationName: derivation.name, activeName: input.activeName, language });
   const parentStep = parent ? resultSteps.find(step => step.componentIds.includes(parent.id)) : undefined;
   if (parentStep && parentEvidence) parentStep.parentSelectionEvidence = parentEvidence;
-  if (parentStep && parent && parentEvidence) {
+  // Polycarboxylic-acid parent evidence already describes the mapped chain
+  // length, root and saturation together with the terminal carboxyl carbons.
+  if (parentStep && parent && parentEvidence && derivation.evidence?.construction !== "polycarboxylic-acid") {
     const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status);
     if(skeleton && !parentStep.explanation.includes(skeleton[language]))
       parentStep.explanation += " "+skeleton[language];
