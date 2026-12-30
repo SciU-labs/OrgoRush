@@ -620,9 +620,10 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
       es:parentDecision.explanation.es+" "+skeleton.es,
     };
   }
-  const stem = parentDecision && parentStemDecision(inventory,parentDecision.id);
-  const parentStep = plan.find(s=>s.decisionIds.includes(parentDecision?.id ?? ""));
-  if (stem && parentStep) {
+  const stemParent=decisions.find(d=>d.kind==="parent-recognition" || d.kind==="ring-system-recognition");
+  const stem = stemParent && parentStemDecision(inventory,stemParent.id);
+  const parentStep = plan.find(s=>s.decisionIds.includes(stemParent?.id ?? ""));
+  if (stem && parentStep && !decisions.some(d=>d.id===stem.id)) {
     decisions.push(stem);
     parentStep.detailDecisionIds.push(stem.id);
   }
