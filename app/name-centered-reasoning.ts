@@ -188,7 +188,7 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
     const parts = step.chemicalFragments ? [step.chemicalFragments, ...step.chemicalFragments.additionalFragments ?? []] : [];
     return parts.some(part => part.semanticId === `coverage:acyl:${role.center}`);
   });
-  if (!owner?.chemicalFragments) return null;
+  if (!owner?.chemicalFragments || owner.source==="structural") return null;
   const parts = [owner.chemicalFragments, ...owner.chemicalFragments.additionalFragments ?? []];
   const acyl = parts.find(part => part.semanticId === `coverage:acyl:${role.center}`);
   const organic = parts.find(part => part.semanticId?.startsWith("coverage:organic:"));
@@ -206,7 +206,7 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const root = joiningBond?.find(id => organicCarbons.includes(id));
   const acidOxygen = acyl.atomIds.filter(id => element(id) === "O");
   const branch = root === undefined ? null : attachedCarbonTopology(graph, root);
-  if (!branch?.linearAlkyl || branch.ids.size !== organicCarbons.length
+  if ((!branch?.linearAlkyl && !branch?.phenyl) || branch.ids.size !== organicCarbons.length
     || !organicCarbons.every(id => branch.ids.has(id)) || !role.atomIds.some(id => branch.attachedOnlyTo(id))
     || organicCarbons.length !== organic.atomIds.length || acidOxygen.length !== 1
     || acidCarbons.length + 1 !== acyl.atomIds.length
@@ -221,7 +221,8 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const organicRoot = rootText(organicCarbons.length);
   const acidRoot = rootText(acidCarbons.length);
   const acetate = !aromatic && acidCarbons.length === 2 && acid === (en ? "acetate" : "acetato");
-  if (!organicRoot || alkyl !== organicRoot + (en ? "yl" : "ilo")
+  const phenyl=Boolean(branch.phenyl);
+  if ((!phenyl && !organicRoot) || alkyl !== (phenyl ? (en?"phenyl":"fenilo") : organicRoot + (en ? "yl" : "ilo"))
     || !(acetate || (aromatic ? acid === (en ? "benzoate" : "benzoato") : acidRoot && acid === acidRoot + (en ? "anoate" : "anoato")))) return null;
   const acidText = acetate ? (en
     ? "The acid-derived portion has two carbons and comes from acetic acid. Its retained ester component is acetate (systematic: ethanoate)."
@@ -232,7 +233,10 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
       : en ? `The acid-derived chain contains ${acidCarbons.length} carbons, including the carbonyl carbon. The stem ${acidRoot}an- combines with -oate to give ${acid}.`
         : `La cadena derivada del ácido contiene ${acidCarbons.length} carbonos, incluido el carbono carbonílico. El tema ${acidRoot}an- se combina con -oato para dar ${acid}.`;
   const n = organicCarbons.length;
-  const organicText = en
+  const organicText = phenyl ? (en
+    ? "The ester oxygen is bonded directly to an aromatic benzene carbon. This oxygen-bound group contributes phenyl to the name."
+    : "El oxígeno del éster está unido directamente a un carbono del anillo aromático. Este grupo aporta fenilo al nombre.")
+    : en
     ? `The oxygen is bonded to a straight-chain group with ${n === 1 ? "one carbon" : `${n} carbons`}. This alkyl group is ${alkyl}.`
     : `El oxígeno está unido a un grupo lineal de ${n === 1 ? "un carbono" : `${n} carbonos`}. Este grupo alquilo se llama ${alkyl}.`;
   const alkylComponent = en ? alkyl : `de ${alkyl}`;

@@ -19,7 +19,7 @@ import { refineAcceptancePresentation } from "./manual-acceptance-presentation.t
 import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyExplanation } from "./hydroxy-pedagogy.ts";
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
-import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
+import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -603,8 +603,15 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
   const name = input.activeName ?? input.derivation.name;
   const inventory = buildPedagogicalNameInventory(name === input.derivation.name ? input.derivation
     : reconcileSystematicName(input.graph,name) ?? input.derivation, input.graph, name);
-  const decisions = [...input.decisions], plan = input.plan.map(step=>({...step,detailDecisionIds:[...step.detailDecisionIds??[]]}));
+  const decisions = input.decisions.map(decision=>({...decision})), plan = input.plan.map(step=>({...step,detailDecisionIds:[...step.detailDecisionIds??[]]}));
   const parentDecision = decisions.find(d=>d.kind==="parent-recognition" || d.kind==="ring-system-recognition");
+  if(parentDecision && input.derivation.status==="FULL") {
+    const skeleton=parentSkeletonExplanation(input.graph,parentDecision.atomIds);
+    if(skeleton) parentDecision.explanation={
+      en:parentDecision.explanation.en+" "+skeleton.en,
+      es:parentDecision.explanation.es+" "+skeleton.es,
+    };
+  }
   const stem = parentDecision && parentStemDecision(inventory,parentDecision.id);
   const parentStep = plan.find(s=>s.decisionIds.includes(parentDecision?.id ?? ""));
   if (stem && parentStep) {

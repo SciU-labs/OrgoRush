@@ -316,14 +316,30 @@ export function orderPedagogicalPlan(decisions: readonly PedagogicalDecision[],
 export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDecision[],
   plan: readonly PedagogicalStepPlan[], language: "en" | "es"): RenderedPedagogicalStep[] {
   const byId = new Map(decisions.map(decision => [decision.id, decision]));
-  return orderPedagogicalPlan(decisions, plan).flatMap(step => {
+  const ordered=orderPedagogicalPlan(decisions, plan);
+  const optional=new Map<string,string[]>();
+  const primary=ordered.filter((step,index)=>{
+    const selected=step.decisionIds.map(id=>byId.get(id));
+    if(index && !step.componentIds.length && selected.length
+      && selected.every(d=>d?.kind==="numbering-orientation" && d.result==="criterion-tie" && !d.nameFragments.length)) {
+      const parent=ordered.slice(0,index).reverse().find(s=>s.decisionIds.some(id=>{
+        const kind=byId.get(id)?.kind;return kind==="parent-selection"||kind==="parent-recognition"||kind==="ring-system-recognition";
+      }));
+      if(parent) {
+        optional.set(parent.id,[...optional.get(parent.id)??[],...selected.map(d=>d!.explanation[language])]);
+        return false;
+      }
+    }
+    return true;
+  });
+  return primary.flatMap(step => {
     const selected = step.decisionIds.map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
     const explanation = selected.map(item => item.explanation[language]).filter(Boolean).join(" ");
     if (!explanation) return [];
     const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
     const promotedDetails = (plan.find(original => original.id === step.id)?.detailDecisionIds ?? [])
       .map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item && selected.includes(item)));
-    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...[...promotedDetails,...details].map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language])].filter(Boolean).join(" ");
+    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...[...promotedDetails,...details].map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language]), ...optional.get(step.id)??[]].filter(Boolean).join(" ");
     const semanticRole = [...selected,...details].some(item=>item.kind==="parent-selection"||item.kind==="parent-recognition"||item.kind==="ring-system-recognition")
       ? "parent" as const
       : [...selected,...details].some(item=>item.kind==="numbering-orientation"||item.kind==="conventional-numbering"||item.kind==="attachment-locants")
