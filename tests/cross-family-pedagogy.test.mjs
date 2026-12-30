@@ -59,6 +59,27 @@ test("primary lessons retain the chemical facts needed to assemble complex names
   }
 });
 
+test("nested substituent stages retain their internal scopes and summarize later attachment",()=>{
+  for(const [smiles,name] of [
+    ["CC(C)Cc1ccc(C(C)C(=O)O)cc1","2-[4-(2-methylpropyl)phenyl]propanoic acid"],
+    ["COCCc1ccc(OCC(O)CNC(C)C)cc1","1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol"],
+  ]){
+    const graph=moleculeFromSmiles(smiles).molecule, derivation=reconcileSystematicName(graph,name);
+    assert.equal(derivation?.status,"FULL");
+    for(const language of ["en","es"]){
+      const model=buildValidatedPriorityReasoning({graph,derivation,language,profile:"blue-book-2013",activeName:name});
+      const root=derivation.components.find(c=>c.role==="substituent"&&c.parentId==="parent"
+        &&derivation.components.some(child=>child.parentId===c.id));
+      const stage=model.steps.find(s=>s.componentIds.includes(root.id)&&s.decisionIds?.includes("substituent-composition:"+root.id));
+      assert.ok(stage,language);
+      assert.match(stage.explanation,language==="en"?/attaches at parent|attaches to the parent/:/se une a|se une al/);
+      assert.ok(stage.advancedExplanation?.length);
+      assert.ok(model.steps.some(s=>s.semanticRole==="numbering"));
+      assert.ok(model.steps.some(s=>s.semanticRole==="stereo"&&/unspecified|sin especificar|no especificad/i.test(s.explanation)));
+    }
+  }
+});
+
 test("local skeleton evidence does not assert parent preference",()=>{
   const graph=moleculeFromSmiles("CC(C)CC").molecule;
   const ids=graph.atoms.filter(a=>a.element==="C").slice(0,2).map(a=>a.id);
@@ -96,6 +117,22 @@ test("criterion evidence with written components remains scoped without hiding a
   assert.ok(result[0].componentIds.includes("tie"));
   assert.ok(result[0].decisionIds.includes("tie"));
   assert.deepEqual(result.slice(1).map(s=>s.explanation),["choice","nested"]);
+});
+
+test("decisive and written numbering evidence cannot be folded into optional ties",()=>{
+  for(const language of ["en","es"]){
+    const decision=(id,result,numberingPresentation,nameFragments=[])=>({
+      id,kind:id==="parent"?"parent-recognition":"numbering-orientation",result,numberingPresentation,
+      numberingScope:"parent",family:"test",rule:"test",evidenceSource:"graph",atomIds:[],bondIds:[],
+      locants:[],nameFragments,dependsOn:[],verification:"verified",explanation:{en:id,es:id}});
+    const ds=[decision("parent","recognized"),decision("tie","criterion-tie","criterion-evidence"),
+      decision("decisive","criterion-decisive","criterion-evidence"),
+      decision("written","criterion-tie","equivalent",["2"])];
+    const plan=ds.map(d=>({id:d.id,title:{en:d.id,es:d.id},decisionIds:[d.id],componentIds:[d.id]}));
+    const steps=renderPedagogicalDecisionPlan(ds,plan,language);
+    assert.deepEqual(steps.map(s=>s.explanation),["parent","decisive","written"]);
+    assert.match(steps[0].advancedExplanation,/tie/);
+  }
 });
 
 test("final lesson targets remain inside the graph across chemical families",t=>{

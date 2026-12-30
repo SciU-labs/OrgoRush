@@ -10941,12 +10941,13 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const parentStep = localSteps.find(step => step.semanticRole === "parent");
     const ring = heterocycleRing(molecule);
     const namedRing = ring && registeredHeterocycleParentForRing(molecule, ring);
-    if (parentStep && ring && namedRing && isRetainedMonocyclicParent(namedRing.id)) {
+    if (parentStep && ring && namedRing) {
       const retainedName = namedRing.name[language].toLocaleLowerCase(language);
       if (displayedIupacName.includes(retainedName)) {
+        const retained=isRetainedMonocyclicParent(namedRing.id);
         parentStep.nameExplanation = language === "en"
-          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the retained parent name ${retainedName}.`
-          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre retenido ${retainedName}.`;
+          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the ${retained?"retained ":""}parent name ${retainedName}.`
+          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre ${retained?"retenido":"de estructura principal"} ${retainedName}.`;
       }
     }
     const size = activeAnalysis.mainChain.length;

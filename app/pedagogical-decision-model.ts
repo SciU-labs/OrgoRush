@@ -340,6 +340,8 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
     // A tied criterion is evidence about a comparison, not a reason to
     // suppress a consequential comparison elsewhere in the same scope.
     const secondary=selected.length>0 && selected.every(d=>d?.kind==="numbering-orientation"
+      && d.result!=="criterion-decisive"
+      && !d.nameFragments.length && !d.componentBindings?.length
       && (d.numberingPresentation==="equivalent" || d.numberingPresentation==="criterion-evidence"
         || !d.numberingPresentation && d.result==="criterion-tie"));
     if(index && secondary) {
