@@ -10,7 +10,7 @@ import {deriveStructuralComponents} from '../app/structural-derivation.ts';
 import {inspectTetrahedralCipPriorities} from '../app/double-bond-stereochemistry.ts';
 import {hydroxylPresentation,substituentAttachmentExplanation} from '../app/hydroxy-pedagogy.ts';
 import {buildReasoningNameLinkParts} from '../app/reasoning-name-links.ts';
-import {createServer} from 'vite';
+import {createServer} from './helpers/bundled-test-server.mjs';
 
 function reference(id){
   const item=cases.find(c=>c.id===id), imported=moleculeFromSmiles(item.smiles);

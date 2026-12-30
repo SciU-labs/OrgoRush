@@ -23,6 +23,8 @@ export type PedagogicalDecision = {
   bondIds: [number, number][];
   locants: (number | string)[];
   numberingScope?: string;
+  /** Presentation role established by the numbering evidence producer. */
+  numberingPresentation?: "consequential" | "equivalent" | "criterion-evidence" | "conventional";
   result: string;
   explanation: { en: string; es: string };
   why?: { en: string; es: string };
@@ -134,6 +136,7 @@ export type RenderedPedagogicalStep = {
   advancedExplanation?: string;
   componentIds: string[];
   decisionIds: string[];
+  primaryDecisionIds?: string[];
   semanticRole?: "parent" | "numbering";
 };
 
@@ -151,6 +154,7 @@ export type PedagogicalCoverageDiagnostic = {
   causes: string[];
   inventory?: PedagogicalNameInventory;
   componentCoverage: {componentId: string; status: "explained" | "unexplained" | "insufficient-evidence"; decisionIds: string[]}[];
+  primaryCompleteness?: { required: string[]; missing: string[] };
   coverage: "complete" | "partial" | "none" | "unverified";
 };
 
@@ -219,6 +223,18 @@ export function auditPedagogicalCoverage(input: {
       state.decisionIds = [];
     }
   }
+  // Primary completeness is scoped to the actual reconciled inventory.
+  // Technical evidence may establish a component without teaching it in
+  // the primary sequence.
+  const hasPrimaryMetadata=input.steps.some(step=>step.primaryDecisionIds!==undefined);
+  const primaryIds=new Set(input.steps.flatMap(step=>step.primaryDecisionIds??[]));
+  const primaryRequired=(inventory?.components??[]).filter(c=>c.evidence==="available" && c.role!=="scope-composition");
+  const primaryMissing=primaryRequired.filter(c=>{
+    const state=componentCoverage.find(item=>item.componentId===c.id);
+    return !state?.decisionIds.some(id=>primaryIds.has(id));
+  }).map(c=>c.id);
+  const primaryCompleteness=hasPrimaryMetadata?{required:primaryRequired.map(c=>c.id),missing:primaryMissing}:undefined;
+  if(hasPrimaryMetadata && primaryMissing.length) causes.push("primary-components-unexplained:"+primaryMissing.join(","));
   const pending = componentCoverage.filter(c => c.status !== "explained");
   for (const component of pending) if (!unjustifiedComponents.some(c=>c.componentId===component.componentId))
     unjustifiedComponents.push({componentId:component.componentId,cause:component.status === "insufficient-evidence"
@@ -235,7 +251,7 @@ export function auditPedagogicalCoverage(input: {
     coveredNameFragments: presented.map(d => ({ decisionId: d.id,
       fragments: inventory?.components.filter(c => componentCoverage.some(status => status.componentId === c.id
         && status.status === "explained" && status.decisionIds.includes(d.id))).map(c=>c.text) ?? [] })),
-    inventory, componentCoverage, unjustifiedComponents, causes, coverage };
+    inventory, componentCoverage, unjustifiedComponents, causes, ...(primaryCompleteness?{primaryCompleteness}:{}), coverage };
 }
 
 /** Order existing presentation groups by the dependencies of their decisions.
@@ -318,15 +334,26 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
   const byId = new Map(decisions.map(decision => [decision.id, decision]));
   const ordered=orderPedagogicalPlan(decisions, plan);
   const optional=new Map<string,string[]>();
+  const merged=new Map<string,{ids:string[];components:string[]}>();
   const primary=ordered.filter((step,index)=>{
     const selected=step.decisionIds.map(id=>byId.get(id));
-    if(index && !step.componentIds.length && selected.length
-      && selected.every(d=>d?.kind==="numbering-orientation" && d.result==="criterion-tie" && !d.nameFragments.length)) {
+    // A tied criterion is evidence about a comparison, not a reason to
+    // suppress a consequential comparison elsewhere in the same scope.
+    const secondary=selected.length>0 && selected.every(d=>d?.kind==="numbering-orientation"
+      && (d.numberingPresentation==="equivalent" || d.numberingPresentation==="criterion-evidence"
+        || !d.numberingPresentation && d.result==="criterion-tie"));
+    if(index && secondary) {
+      const scope=selected[0]?.numberingScope;
       const parent=ordered.slice(0,index).reverse().find(s=>s.decisionIds.some(id=>{
-        const kind=byId.get(id)?.kind;return kind==="parent-selection"||kind==="parent-recognition"||kind==="ring-system-recognition";
+        const d=byId.get(id);
+        return d && (d.kind==="parent-selection"||d.kind==="parent-recognition"||d.kind==="ring-system-recognition")
+          && (!scope || !d.numberingScope || d.numberingScope===scope);
       }));
       if(parent) {
         optional.set(parent.id,[...optional.get(parent.id)??[],...selected.map(d=>d!.explanation[language])]);
+        const prior=merged.get(parent.id)??{ids:[],components:[]};
+        merged.set(parent.id,{ids:[...prior.ids,...step.decisionIds,...step.detailDecisionIds??[]],
+          components:[...prior.components,...step.componentIds]});
         return false;
       }
     }
@@ -334,17 +361,23 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
   });
   return primary.flatMap(step => {
     const selected = step.decisionIds.map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
-    const explanation = selected.map(item => item.explanation[language]).filter(Boolean).join(" ");
+    const essentialKinds = new Set<PedagogicalDecisionKind>(["parent-stem","scope-composition","functional-priority",
+      "subordinate-functional-group","functional-multiplicity","attachment-locants","unsaturation",
+      "parent-hydrogenation","absolute-stereochemistry","relative-stereochemistry","conventional-numbering","name-assembly"]);
+    const essential=(step.detailDecisionIds??[]).map(id=>byId.get(id)).filter((d):d is PedagogicalDecision=>
+      Boolean(d && essentialKinds.has(d.kind) && (d.componentBindings?.length || d.nameFragments.length
+        || d.kind==="parent-stem" || d.kind==="conventional-numbering")));
+    const explanation = [...selected,...essential].map(item => item.explanation[language]).filter(Boolean).join(" ");
     if (!explanation) return [];
-    const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim()));
+    const details = (step.detailDecisionIds ?? []).map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item?.explanation[language]?.trim() && !essential.includes(item)));
     const promotedDetails = (plan.find(original => original.id === step.id)?.detailDecisionIds ?? [])
       .map(id => byId.get(id)).filter((item): item is PedagogicalDecision => Boolean(item && selected.includes(item)));
-    const advancedExplanation = [...selected.map(item => item.why?.[language]), ...[...promotedDetails,...details].map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language]), ...optional.get(step.id)??[]].filter(Boolean).join(" ");
+    const advancedExplanation = [...[...selected,...essential].map(item => item.why?.[language]), ...[...promotedDetails,...details].map(item => item.id === "initial.normative" ? initialDecisionRationale(item,language) : item.explanation[language]), ...optional.get(step.id)??[]].filter(Boolean).join(" ");
     const semanticRole = [...selected,...details].some(item=>item.kind==="parent-selection"||item.kind==="parent-recognition"||item.kind==="ring-system-recognition")
       ? "parent" as const
       : [...selected,...details].some(item=>item.kind==="numbering-orientation"||item.kind==="conventional-numbering"||item.kind==="attachment-locants")
         ? "numbering" as const : undefined;
-    return [{ title: step.title[language], explanation, ...(advancedExplanation ? { advancedExplanation } : {}),
-      componentIds: step.componentIds, decisionIds: [...selected, ...details].map(item => item.id), ...(semanticRole?{semanticRole}:{}) }];
+    return [{ primaryDecisionIds:[...selected,...essential].map(d=>d.id), title: step.title[language], explanation, ...(advancedExplanation ? { advancedExplanation } : {}),
+      componentIds: [...new Set([...step.componentIds,...merged.get(step.id)?.components??[]])], decisionIds: [...new Set([...selected, ...essential, ...details].map(item => item.id).concat(merged.get(step.id)?.ids??[]))], ...(semanticRole?{semanticRole}:{}) }];
   });
 }

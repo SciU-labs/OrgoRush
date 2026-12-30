@@ -105,7 +105,7 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
         || part.semanticId?.startsWith("fused-group:"));
       const group = structural && !supportNumbering ? chemical : primary;
       if (target && !part.explanation && !part.controlPresentation) {
-        const key = `${structural}:${part.semanticId ?? ""}:${targetKey(target)}`;
+        const key = `${structural}:${part.semanticId ?? ""}:${part.numberingScope ?? ""}:${stepDecisions.map(d=>d.id).sort().join(",")}:${targetKey(target)}`;
         const existing = seen.get(key);
         if (existing && !written(part)) {
           controlAliases[id] = existing;
@@ -206,7 +206,9 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const root = joiningBond?.find(id => organicCarbons.includes(id));
   const acidOxygen = acyl.atomIds.filter(id => element(id) === "O");
   const branch = root === undefined ? null : attachedCarbonTopology(graph, root);
-  if ((!branch?.linearAlkyl && !branch?.phenyl) || branch.ids.size !== organicCarbons.length
+  const propanTwo=Boolean(branch?.acyclic && branch.saturated && branch.ids.size===3
+    && graph.bonds.filter(([a,b])=>(a===root && branch.ids.has(b))||(b===root && branch.ids.has(a))).length===2);
+  if (!branch || (!branch.linearAlkyl && !branch.phenyl && !propanTwo) || branch.ids.size !== organicCarbons.length
     || !organicCarbons.every(id => branch.ids.has(id)) || !role.atomIds.some(id => branch.attachedOnlyTo(id))
     || organicCarbons.length !== organic.atomIds.length || acidOxygen.length !== 1
     || acidCarbons.length + 1 !== acyl.atomIds.length
@@ -214,7 +216,8 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const aromatic = acidCarbons.length === 7 && graph.rings?.some(ring => ring.kind === "aromatic"
     && ring.atomIds.length === 6 && ring.atomIds.every(id => acidCarbons.includes(id) && id !== role.center));
   if (!aromatic && !carbonPath(acidCarbons, role.center)) return null;
-  const match = en ? /^(\p{L}+) (\p{L}+)$/u.exec(name) : /^(\p{L}+) de (\p{L}+)$/u.exec(name);
+  const match = en ? /^(\p{L}[\p{L}\d-]*) (\p{L}[\p{L}\d-]*)$/u.exec(name)
+    : /^(\p{L}[\p{L}\d-]*) de (\p{L}[\p{L}\d-]*)$/u.exec(name);
   const acid = match?.[en ? 2 : 1], alkyl = match?.[en ? 1 : 2];
   if (!acid || !alkyl) return null;
   const rootText = (count: number) => en ? englishIupacRoot(IUPAC_ROOTS[count] ?? "") : IUPAC_ROOTS[count];
@@ -222,7 +225,9 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const acidRoot = rootText(acidCarbons.length);
   const acetate = !aromatic && acidCarbons.length === 2 && acid === (en ? "acetate" : "acetato");
   const phenyl=Boolean(branch.phenyl);
-  if ((!phenyl && !organicRoot) || alkyl !== (phenyl ? (en?"phenyl":"fenilo") : organicRoot + (en ? "yl" : "ilo"))
+  const organicName=propanTwo?(en?"propan-2-yl":"propan-2-ilo")
+    :phenyl?(en?"phenyl":"fenilo"):organicRoot+(en?"yl":"ilo");
+  if ((!phenyl && !organicRoot) || alkyl !== organicName
     || !(acetate || (aromatic ? acid === (en ? "benzoate" : "benzoato") : acidRoot && acid === acidRoot + (en ? "anoate" : "anoato")))) return null;
   const acidText = acetate ? (en
     ? "The acid-derived portion has two carbons and comes from acetic acid. Its retained ester component is acetate (systematic: ethanoate)."
@@ -233,7 +238,10 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
       : en ? `The acid-derived chain contains ${acidCarbons.length} carbons, including the carbonyl carbon. The stem ${acidRoot}an- combines with -oate to give ${acid}.`
         : `La cadena derivada del ácido contiene ${acidCarbons.length} carbonos, incluido el carbono carbonílico. El tema ${acidRoot}an- se combina con -oato para dar ${acid}.`;
   const n = organicCarbons.length;
-  const organicText = phenyl ? (en
+  const organicText = propanTwo ? (en
+    ? "The linking oxygen is bonded to the middle carbon of a three-carbon chain. This gives propan-2-yl."
+    : "El oxígeno de enlace se une al carbono central de una cadena de tres carbonos. Esto da propan-2-ilo.")
+    : phenyl ? (en
     ? "The ester oxygen is bonded directly to an aromatic benzene carbon. This oxygen-bound group contributes phenyl to the name."
     : "El oxígeno del éster está unido directamente a un carbono del anillo aromático. Este grupo aporta fenilo al nombre.")
     : en
@@ -252,7 +260,7 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const functionStep: ProjectedReasoningStep = {
     ...owner, title: en ? "Identify the principal group" : "Identificar la función principal",
     purpose: "naming-decision",
-    explanation: en ? "The –C(=O)–O– linkage identifies an ester." : "La unión –C(=O)–O– identifica un éster.",
+    explanation: en ? "The carbonyl carbon is bonded to the linking oxygen in –C(=O)–O–, identifying an ester." : "El carbono carbonílico está unido al oxígeno de enlace en –C(=O)–O–, lo que identifica un éster.",
     advancedExplanation: owner.advancedExplanation || (en
       ? "IUPAC P-65.6.3.3.1. An ester name combines the organyl group with the acid-derived component."
       : "IUPAC P-65.6.3.3.1. El nombre del éster combina el grupo orgánico con el componente derivado del ácido."),

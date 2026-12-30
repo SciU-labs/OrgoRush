@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { createServer } from "vite";
+import { createServer } from "./helpers/bundled-test-server.mjs";
 import { CanonizerUtil, Molecule, SmilesParser } from "openchemlib";
 import { moleculeFromSmiles, moleculeToSmiles } from "../app/openchemlib-adapter.ts";
 import { applyNomenclatureConvention } from "../app/nomenclature-conventions.ts";

@@ -52,6 +52,7 @@ export type PriorityReasoningStep = {
   explainsOmittedLocant?: boolean;
   nameRole?: ReasoningNameFragment["kind"];
   decisionIds?: string[];
+  primaryDecisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];
   doubleBondUnits?: PedagogicalDoubleBond[];
@@ -127,7 +128,9 @@ function verifiedSpanishComponentNames(graph:GeneratedMolecule, derivation:Valid
   const cached=localizedNamesCache.get(derivation);
   if(cached?.name===name)return cached.names;
   const inventory=buildPedagogicalNameInventory(derivation,graph,derivation.name);
-  const names=new Map(translatedInventoryFragments(inventory,name).map(fragment=>[fragment.semanticId!,fragment.text]));
+  const localized=reconcileSystematicName(graph,name);
+  const localizedInventory=localized?buildPedagogicalNameInventory(localized,graph,name):undefined;
+  const names=new Map(translatedInventoryFragments(inventory,name,localizedInventory).map(fragment=>[fragment.semanticId!,fragment.text]));
   localizedNamesCache.set(derivation,{name,names});return names;
 }
 
@@ -592,6 +595,7 @@ function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]
     const step = makeStep({ number: String(index + 1), title: item.title, explanation: item.explanation, components: targets,
       derivation: input.derivation, language: input.language, graph: input.graph, semanticRole:item.semanticRole });
     step.decisionIds = item.decisionIds;
+    step.primaryDecisionIds = item.primaryDecisionIds;
     if (item.advancedExplanation) step.advancedExplanation = item.advancedExplanation;
     return step;
   });
@@ -605,8 +609,9 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
     : reconcileSystematicName(input.graph,name) ?? input.derivation, input.graph, name);
   const decisions = input.decisions.map(decision=>({...decision})), plan = input.plan.map(step=>({...step,detailDecisionIds:[...step.detailDecisionIds??[]]}));
   const parentDecision = decisions.find(d=>d.kind==="parent-recognition" || d.kind==="ring-system-recognition");
-  if(parentDecision && input.derivation.status==="FULL") {
-    const skeleton=parentSkeletonExplanation(input.graph,parentDecision.atomIds);
+  if(parentDecision) {
+    const skeleton=parentSkeletonExplanation(input.graph,parentDecision.atomIds,
+      input.derivation.status==="FULL" && parentDecision.kind==="parent-selection");
     if(skeleton) parentDecision.explanation={
       en:parentDecision.explanation.en+" "+skeleton.en,
       es:parentDecision.explanation.es+" "+skeleton.es,
@@ -682,7 +687,7 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
       : input.derivation.evidence?.steroidPedagogy ? "conventional-steroid" : input.derivation.parentSystem ?? input.derivation.evidence?.construction,
     nameSource: "reconciled-active-name", inventory,
     steps: steps.map(step => ({ title: step.title, explanation: step.explanation, componentIds: step.componentIds,
-      decisionIds: step.decisionIds ?? [] })), componentIds: input.derivation.components.map(component => component.id) });
+      decisionIds: step.decisionIds ?? [], primaryDecisionIds:step.primaryDecisionIds })), componentIds: input.derivation.components.map(component => component.id) });
   return { name, steps, coverage, ...(initialDecision ? {initialDecision} : {}) };
 }
 
@@ -2937,6 +2942,12 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     ]);
     const uniqueGroup = group.filter((component, position) => group.findIndex(other => signature(other) === signature(component)) === position);
     const componentText = (component: StructuralComponent) => {
+      if(component.kind==="candidate carbon skeleton" && input.graph){
+        const fact=parentSkeletonExplanation(input.graph,component.atomIds);
+        if(fact) return (language==="en"
+          ? "This candidate is a structural reference. "
+          : "Este candidato es una referencia estructural. ")+fact[language];
+      }
       const label=labelFor(component);
       if(isStructuralMotif(component))
         return language==="en"?"This region is a structural reference. Its label describes the detected motif and does not establish a prefix in the displayed name."

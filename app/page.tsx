@@ -10890,7 +10890,11 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       return [{text:item.text,start:item.start,kind,label:item.text,semanticId:item.id,atomIds:item.atomIds,bondIds:item.bondIds}];
     });
     if(language==="es" && presentValidatedSystematicName(validatedDerivation,"es").name===displayedIupacName)
-      return translatedInventoryFragments(inventory,displayedIupacName);
+      {
+        const localized=reconcileSystematicName(molecule,displayedIupacName);
+        return translatedInventoryFragments(inventory,displayedIupacName,localized
+          ?buildPedagogicalNameInventory(localized,molecule,displayedIupacName):undefined);
+      }
     return [];
   },[validatedDerivation,molecule,displayedIupacName,language]);
   const structuralPriorityReasoning = useMemo(() => shouldShowStructuralPriorityReasoning({

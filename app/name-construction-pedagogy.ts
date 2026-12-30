@@ -5,30 +5,36 @@ import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
 import { nameComponentBinding } from "./pedagogical-name-inventory.ts";
 import { IUPAC_ROOTS, englishIupacRoot } from "./iupac-prefixes.ts";
 
-/** Explain the selected skeleton using the parent decision's mapped atoms.
- * Retained heterocycles keep their structural identity without an alkane root. */
-export function parentSkeletonExplanation(graph: GeneratedMolecule, ids: readonly number[]): {en:string;es:string} | undefined {
-  const selected=new Set(ids);
-  if(!selected.size || ids.some(id=>!graph.atoms.some(a=>a.id===id))) return;
-  const element=(id:number)=>graph.atoms.find(a=>a.id===id)?.element??"C";
-  const ring=(graph.rings??[]).find(r=>r.atomIds.length===selected.size && r.atomIds.every(id=>selected.has(id)));
-  if(ring) {
-    const carbons=ids.filter(id=>element(id)==="C").length;
+/** Describe only the induced graph. Parent preference requires separate evidence. */
+export function parentSkeletonExplanation(graph: GeneratedMolecule, ids: readonly number[], selectionProven = false): {en:string;es:string} | undefined {
+  const selected=new Set(ids), atoms=new Map(graph.atoms.map(a=>[a.id,a]));
+  if(!selected.size || selected.size!==ids.length || ids.some(id=>!atoms.has(id))) return;
+  const edges=graph.bonds.filter(([a,b])=>selected.has(a)&&selected.has(b));
+  const degree=(id:number)=>edges.filter(([a,b])=>a===id||b===id).length;
+  const reached=new Set([ids[0]!]), queue=[ids[0]!];
+  while(queue.length){const id=queue.pop()!;for(const [a,b] of edges){
+    const next=a===id?b:b===id?a:undefined;
+    if(next!==undefined&&!reached.has(next)){reached.add(next);queue.push(next);}
+  }}
+  if(reached.size!==selected.size)return;
+  const carbons=ids.filter(id=>atoms.get(id)?.element==="C").length;
+  const ring=(graph.rings??[]).find(r=>r.atomIds.length===selected.size && new Set(r.atomIds).size===selected.size && r.atomIds.every(id=>selected.has(id)));
+  if(ring && edges.length===selected.size && ids.every(id=>degree(id)===2)) {
     if(carbons!==selected.size) return {
-      en:`The selected ring contains ${selected.size} atoms, including ${carbons} carbons and ${selected.size-carbons} heteroatoms. Their arrangement establishes the retained ring identity.`,
-      es:`El anillo seleccionado contiene ${selected.size} átomos, incluidos ${carbons} carbonos y ${selected.size-carbons} heteroátomos. Su disposición establece la identidad del anillo retenido.`};
+      en:`The selected ring contains ${selected.size} atoms, including ${carbons} carbons and ${selected.size-carbons} heteroatoms.`,
+      es:`El anillo seleccionado contiene ${selected.size} átomos, incluidos ${carbons} carbonos y ${selected.size-carbons} heteroátomos.`};
     return ring.kind==="aromatic"
-      ? {en:`The parent is the aromatic ring of ${carbons} carbons; its aromatic connectivity supplies the ring name.`,es:`El padre es el anillo aromático de ${carbons} carbonos. Su conectividad aromática determina el nombre del anillo.`}
-      : {en:`The parent is the closed ring of ${carbons} carbons. The cyclo- component identifies the ring.`,es:`El padre es el anillo cerrado de ${carbons} carbonos. El componente ciclo- identifica el anillo.`};
+      ? {en:`The selected aromatic ring contains ${carbons} carbons.`,es:`El anillo aromático seleccionado contiene ${carbons} carbonos.`}
+      : {en:`The selected closed ring contains ${carbons} carbons.`,es:`El anillo cerrado seleccionado contiene ${carbons} carbonos.`};
   }
-  if(ids.some(id=>element(id)!=="C")) return;
-  const bonds=graph.bonds.filter(([a,b])=>selected.has(a)&&selected.has(b));
-  if(bonds.length!==selected.size-1 || ids.some(id=>bonds.filter(([a,b])=>a===id||b===id).length>2)) return;
+  if(carbons!==selected.size || edges.length!==selected.size-1 || ids.some(id=>degree(id)>2))return;
   const root=IUPAC_ROOTS[selected.size], enRoot=root && englishIupacRoot(root);
-  if(!root||!enRoot) return;
-  const saturated=bonds.every(([, ,order=1])=>order===1);
-  return {en:`The parent chain contains ${selected.size} carbons, including any characteristic-group carbon mapped into the chain. The root is ${enRoot}-. ${saturated?"Its carbon bonds are single.":"Multiple bonds determine the unsaturation ending."}`,
-    es:`La cadena principal contiene ${selected.size} carbonos, incluidos los carbonos de grupos característicos que forman parte de ella. La raíz es ${root}-. ${saturated?"Sus enlaces carbono-carbono son simples.":"Los enlaces múltiples determinan la terminación de insaturación."}`};
+  const factEn=`The selected chain contains ${selected.size} carbons.`;
+  const factEs=`La cadena seleccionada contiene ${selected.size} carbonos.`;
+  if(!selectionProven || !root || !enRoot)return {en:factEn,es:factEs};
+  const saturated=edges.every(([, ,order=1])=>order===1);
+  return {en:`${factEn} Its root is ${enRoot}-. ${saturated?"Its carbon bonds are single.":"Multiple bonds determine the unsaturation ending."}`,
+    es:`${factEs} Su raíz es ${root}-. ${saturated?"Sus enlaces carbono-carbono son simples.":"Los enlaces múltiples determinan la terminación de insaturación."}`};
 }
 
 /** Explain a verified parent/prefix relationship without claiming that the

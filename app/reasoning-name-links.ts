@@ -7,7 +7,26 @@ import { translateSpanishIupacToOpsin } from "./iupac-name-normalization.ts";
  * Accept only a single exact translated interval; repeated or uncertain
  * matches are deliberately left unlinked. The caller verifies the complete
  * presentation against the same reconciled derivation first. */
-export function translatedInventoryFragments(inventory:PedagogicalNameInventory, displayedName:string):ReasoningNameFragment[] {
+export function translatedInventoryFragments(inventory:PedagogicalNameInventory, displayedName:string,
+  localizedInventory?:PedagogicalNameInventory):ReasoningNameFragment[] {
+  // Prefer the exact intervals supplied by a reconciled localized parse.
+  // A source identity can only move to a unique component on the same graph.
+  if(localizedInventory?.name===displayedName) return inventory.components.flatMap(source=>{
+    if(source.evidence!=="available" || source.aspect!=="identity"
+      || !["parent","suffix","prefix","substituent","unsaturation"].includes(source.role))return [];
+    const matches=localizedInventory.components.filter(target=>target.evidence==="available"
+      && target.aspect==="identity" && target.role===source.role
+      && target.atomIds.length===source.atomIds.length && target.atomIds.every(id=>source.atomIds.includes(id))
+      && target.bondIds.length===source.bondIds.length && target.bondIds.every(([a,b])=>
+        source.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x))
+      && displayedName.slice(target.start,target.end)===target.text);
+    if(matches.length!==1)return [];
+    const target=matches[0]!;
+    const kind:ReasoningNameFragment["kind"]=source.role==="parent"?"parent":source.role==="suffix"?"function"
+      :source.role==="unsaturation"?"unsaturation":"substituent";
+    return [{text:target.text,start:target.start,kind,label:target.text,semanticId:source.id,
+      atomIds:source.atomIds,bondIds:source.bondIds}];
+  });
   const source=inventory.components.filter(item=>item.evidence==="available" && item.aspect==="identity"
     && ["parent","suffix","prefix","substituent","unsaturation"].includes(item.role)
     && item.text && inventory.sourceName.slice(item.start,item.end)===item.text);
