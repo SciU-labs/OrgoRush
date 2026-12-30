@@ -5,11 +5,43 @@ import {test} from "node:test";
 import {moleculeFromSmiles} from "../app/openchemlib-adapter.ts";
 import {reconcileSystematicName,presentValidatedSystematicName} from "../app/validated-name-derivation.ts";
 import {buildValidatedPriorityReasoning} from "../app/reasoning-derivation-adapter.ts";
+import {buildStructuralPriorityReasoning} from "../app/reasoning-derivation-adapter.ts";
+import {deriveStructuralComponents} from "../app/structural-derivation.ts";
 import {parentSkeletonExplanation} from "../app/name-construction-pedagogy.ts";
 import {cases as hydroxyCases} from "./fixtures/a3-hf1-cases.mjs";
 import {primary,general,reserve,regression} from "./fixtures/a3-hf2-cases.mjs";
 import {buildReasoningNameLinkParts} from "../app/reasoning-name-links.ts";
 import {renderPedagogicalDecisionPlan} from "../app/pedagogical-decision-model.ts";
+
+test("a reconciled parent explains its written root in the displayed lesson",()=>{
+  const graph=moleculeFromSmiles("CC(O)CC(=O)O").molecule;
+  const derivation=reconcileSystematicName(graph,"3-hydroxybutanoic acid");
+  assert.equal(derivation?.status,"FULL");
+  const model=buildValidatedPriorityReasoning({graph,derivation,language:"en",
+    profile:"blue-book-2013",activeName:derivation.name});
+  const parent=model.steps.find(step=>step.semanticRole==="parent");
+  assert.match(parent?.explanation??"",/root.*but-|but-.*root/i);
+});
+
+test("primary lessons retain the chemical facts needed to assemble complex names",()=>{
+  const cases=[
+    ["O=C(O)CCC(=O)O","butanedioic acid",[/4 carbon/,/both terminal carboxyl/,/but-/]],
+    ["CC(C)Cc1ccc(C(C)C(=O)O)cc1","2-[4-(2-methylpropyl)phenyl]propanoic acid",
+      [/three-carbon parent/,/parent C2/,/C2.*independent|independent.*C2/,/position 2/]],
+    ["COCCc1ccc(OCC(O)CNC(C)C)cc1","1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+      [/3 carbons/,/root is prop-/,/C1.*C4/,/C2 of the 2-methoxyethyl/,/amine nitrogen/,/alphabetically/]],
+  ];
+  for(const [smiles,name,facts] of cases){
+    const graph=moleculeFromSmiles(smiles).molecule, derivation=reconcileSystematicName(graph,name);
+    assert.equal(derivation?.status,"FULL",name);
+    const model=buildValidatedPriorityReasoning({graph,derivation,language:"en",profile:"blue-book-2013",activeName:name});
+    const primary=model.steps.map(s=>s.explanation).join(" ");
+    const advanced=model.steps.map(s=>s.advancedExplanation??"").join(" ");
+    for(const fact of facts)assert.match(primary,fact,name);
+    if(name.includes("methylpropyl")||name.includes("methoxyethyl"))
+      assert.match(advanced,/P-29/,name);
+  }
+});
 
 test("local skeleton evidence does not assert parent preference",()=>{
   const graph=moleculeFromSmiles("CC(C)CC").molecule;
@@ -20,6 +52,18 @@ test("local skeleton evidence does not assert parent preference",()=>{
   assert.equal(parentSkeletonExplanation(graph,[...ids,ids[0]]),undefined);
   const disconnected=graph.atoms.filter(a=>!ids.includes(a.id)).at(-1);
   assert.equal(parentSkeletonExplanation(graph,[ids[0],disconnected.id]),undefined);
+});
+
+test("partial aromatic structure retains local evidence without a verified name",()=>{
+  const graph=moleculeFromSmiles("CNCCC(c1ccccc1)Oc1ccc(cc1)C(F)(F)F").molecule;
+  const derivation=deriveStructuralComponents(graph,"unverified");
+  assert.equal(derivation.status,"PARTIAL");
+  for(const language of ["en","es"]){
+    const model=buildStructuralPriorityReasoning({graph,derivation,language});
+    assert.ok(model.steps.length);
+    assert.ok(model.steps.every(step=>step.source!=="FULL"));
+    assert.ok(model.steps.some(step=>step.target?.atomIds.length || Object.keys(step.fragmentTargets).length));
+  }
 });
 
 test("criterion evidence with written components remains scoped without hiding a decisive comparison",()=>{
@@ -59,15 +103,29 @@ test("final lesson targets remain inside the graph across chemical families",t=>
     ["C/C=C\\C","(Z)-but-2-ene","(Z)-but-2-eno"],
     ["C[C@@H](O)CC","(R)-butan-2-ol","(R)-butan-2-ol"],
   ];
-  let verified=0;
+  // Direct name reconciliation is narrower than the app's naming pipeline.
+  // A null entry explicitly records that limitation for each literal spelling.
+  const supported=new Map([
+    ["3-hydroxybutanoic acid",["FULL",null]],
+    ["butanedioic acid",["FULL","FULL"]],
+    ["phenol",["FULL",null]],
+    ["2-[4-(2-methylpropyl)phenyl]propanoic acid",["FULL",null]],
+    ["1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",["FULL","FULL"]],
+  ]);
+  const unsupported=new Set(["3-methylhexane","hex-2-ene","propan-2-ol","phenyl benzoate",
+    "N-ethyl-N-methylpropan-1-amine","morpholine","ethyl acetate","butan-2-one",
+    "2-(2,4-dichlorophenoxy)acetic acid","2-phenoxyethan-1-ol","(E)-but-2-ene",
+    "(Z)-but-2-ene","(R)-butan-2-ol"]);
   for(const [smiles,en,es] of cases){
+    assert.ok(supported.has(en)!==unsupported.has(en),`Declare one outcome for ${en}`);
     const parsed=moleculeFromSmiles(smiles);
     assert.ok(parsed.ok,smiles);
     const graph=parsed.molecule;
-    for(const name of [en,es]){
+    for(const [index,name] of [en,es].entries()){
       const derivation=reconcileSystematicName(graph,name);
-      if(!derivation)continue;
-      verified++;
+      const expected=(supported.get(en)??[null,null])[index];
+      assert.equal(derivation?.status??null,expected,`${smiles} / ${name}: direct reconciliation`);
+      if(expected===null)continue; // Explicitly unsupported by the direct reconciler.
       for(const language of ["en","es"]) for(const profile of ["blue-book-2013","iupac-1979-legacy"]){
         const model=buildValidatedPriorityReasoning({graph,derivation,language,profile,activeName:name});
         assert.ok(model.steps.length,smiles);
@@ -80,16 +138,27 @@ test("final lesson targets remain inside the graph across chemical families",t=>
       }
     }
   }
-  t.diagnostic(`${verified} reconciled localized names; other fixtures require the full naming pipeline`);
-  assert.ok(verified>=2,"The verified diacid must remain covered");
 });
 
 test("reconciled family lessons retain literal links and graph provenance",()=>{
+  const full=new Set(["reference-R","reference-S","reference-unspecified","phenol","mixed-hydroxy",
+    "adrenaline","naphthol","metoprolol","fluoxetine","ibuprofen","testosterone","reserve-1",
+    "N-methylacetamide","1,3,5-trichlorobenzene","paracetamol","caffeine","N,N-dimethylacetamide",
+    "N-ethylacetamide","aspirin","naphthalen-2-ol","R","S","unspecified","4-(2-hydroxyethyl)phenol"]);
+  const unsupported=new Set(["benzene-1,2-diol","benzene-1,3-diol","benzene-1,2,3-triol",
+    "phenylethanol","noradrenaline","butanol-R","reserve-2","reserve-3","reserve-4","methoxyethane",
+    "N-ethyl-N-methylpropan-1-amine","ethyl acetate","acetic acid","1-ethyl-3-methylpiperidine",
+    "pyridine","morpholine","4-nitrophenol","ethyl propyl ether","diethylamine","isopropyl acetate",
+    "tetrahydrofuran","piperazine","N-methylpiperidine","dinitrophenol","2-methoxybutane",
+    "methyl propanoate","3-nitrophenol","TNT"]);
   let lessons=0, linked=0;
   for(const [id,smiles,name] of [...hydroxyCases.map(({id,smiles,name})=>[id,smiles,name]),...primary,...general,...reserve,...regression]){
     const graph=moleculeFromSmiles(smiles).molecule;
     const proof=reconcileSystematicName(graph,name);
-    if(!proof) continue;
+    assert.ok(full.has(id)!==unsupported.has(id),`Declare one outcome for ${id}`);
+    const expected=full.has(id)?"FULL":null;
+    assert.equal(proof?.status??null,expected,`${id}: direct reconciliation capability`);
+    if(expected===null) continue; // Literal name is outside the direct reconciler.
     for(const language of ["en","es"]){
       const display=presentValidatedSystematicName(proof,language).name;
       const localized=reconcileSystematicName(graph,display)??proof;

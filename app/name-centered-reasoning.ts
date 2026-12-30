@@ -184,12 +184,50 @@ function projectSimpleEster(steps: ProjectedReasoningStep[], name: string, graph
   const esterRoles = heteroatomEvidence(graph).filter(role => role.role === "ester");
   if (esterRoles.length !== 1) return null;
   const role = esterRoles[0];
-  const owner = steps.find(step => {
+  let owner = steps.find(step => {
     const parts = step.chemicalFragments ? [step.chemicalFragments, ...step.chemicalFragments.additionalFragments ?? []] : [];
     return parts.some(part => part.semanticId === `coverage:acyl:${role.center}`);
   });
-  if (!owner?.chemicalFragments || owner.source==="structural") return null;
-  const parts = [owner.chemicalFragments, ...owner.chemicalFragments.additionalFragments ?? []];
+  // Some local routes have no written ester components. Build candidate
+  // regions from connectivity and accept them only after the same complete
+  // graph and literal-name checks below.
+  const hasMappedParts=owner?.chemicalFragments && [
+    owner.chemicalFragments,...owner.chemicalFragments.additionalFragments??[]].some(p=>
+      p.semanticId===`coverage:acyl:${role.center}`) && [
+    owner.chemicalFragments,...owner.chemicalFragments.additionalFragments??[]].some(p=>
+      p.semanticId?.startsWith("coverage:organic:"));
+  if (!owner?.chemicalFragments || owner.source==="structural" || !hasMappedParts) {
+    const element=(id:number)=>graph.atoms.find(a=>a.id===id)?.element??"C";
+    const linker=role.atomIds.find(id=>element(id)==="O" &&
+      graph.bonds.filter(([a,b])=>a===id||b===id).length===2);
+    const organicRoot=linker===undefined?undefined:graph.bonds
+      .filter(([a,b])=>a===linker||b===linker).map(([a,b])=>a===linker?b:a)
+      .find(id=>id!==role.center);
+    const acid=attachedCarbonTopology(graph,role.center);
+    const organic=organicRoot===undefined?null:attachedCarbonTopology(graph,organicRoot);
+    const oxo=role.atomIds.find(id=>element(id)==="O"&&id!==linker);
+    if(linker===undefined||oxo===undefined||!acid||!organic)return null;
+    // The additional route covers an aromatic acyl group and an O-bound
+    // phenyl group. Other structural-only lessons retain their limitations.
+    if(!organic.phenyl || !graph.rings?.some(r=>r.kind==="aromatic" && r.atomIds.length===6
+      && r.atomIds.every(id=>acid.ids.has(id))))return null;
+    const boundary=graph.bonds.filter(([a,b])=>acid.ids.has(a)!==acid.ids.has(b));
+    if(boundary.length!==2 || !boundary.every(([a,b])=>
+      (a===role.center||b===role.center) && (a===linker||b===linker||a===oxo||b===oxo)))return null;
+    const makePart=(semanticId:string,atomIds:number[]):ReasoningNameFragment=>({
+      semanticId,text:"",kind:"substituent",label:"",atomIds});
+    const acylIds=[...acid.ids,oxo], organicIds=[...organic.ids];
+    const a=makePart(`coverage:acyl:${role.center}`,acylIds);
+    const o=makePart(`coverage:organic:${organicRoot}`,organicIds);
+    const target=(atomIds:number[]):ReasoningVisualTarget=>({stepNumber:"ester-local",atomIds,
+      bondIds:graph.bonds.filter(([x,y])=>atomIds.includes(x)&&atomIds.includes(y)).map(([x,y])=>[x,y]),locants:[]});
+    owner={number:"ester-local",title:"",explanation:"",purpose:"naming-decision",source:"local",
+      componentIds:[],fragmentTargets:{[reasoningFragmentId("ester-local",a)]:target(acylIds),
+        [reasoningFragmentId("ester-local",o)]:target(organicIds)},
+      chemicalFragments:{...a,additionalFragments:[o]}};
+  }
+  const parts = [owner.chemicalFragments!, ...owner.chemicalFragments!.additionalFragments ?? []]
+    .filter((part):part is ReasoningNameFragment=>Boolean(part));
   const acyl = parts.find(part => part.semanticId === `coverage:acyl:${role.center}`);
   const organic = parts.find(part => part.semanticId?.startsWith("coverage:organic:"));
   if (!acyl?.atomIds || !organic?.atomIds) return null;

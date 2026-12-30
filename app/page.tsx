@@ -11242,7 +11242,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   }
   const reasoningPresentation = projectNameConstruction({ steps: displayedReasoningSteps, links: sourceNameLinkParts,
     name: displayedIupacName, graph: molecule, language, decisions: fullPriorityReasoning?.pedagogicalDecisions,
-    allowEster: activeNomenclatureConvention === "current" && !structuralPriorityReasoning && !reasoningUnsupported });
+    allowEster: activeNomenclatureConvention === "current" && !reasoningUnsupported });
   const reasoningNameLinkParts = reasoningPresentation.links;
   const primaryReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose !== "chemical-evidence");
   const chemicalReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose === "chemical-evidence");

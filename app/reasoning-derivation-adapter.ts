@@ -19,7 +19,7 @@ import { refineAcceptancePresentation } from "./manual-acceptance-presentation.t
 import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyExplanation } from "./hydroxy-pedagogy.ts";
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
-import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation } from "./name-construction-pedagogy.ts";
+import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation, mappedParentSkeletonExplanation } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -608,10 +608,13 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
   const inventory = buildPedagogicalNameInventory(name === input.derivation.name ? input.derivation
     : reconcileSystematicName(input.graph,name) ?? input.derivation, input.graph, name);
   const decisions = input.decisions.map(decision=>({...decision})), plan = input.plan.map(step=>({...step,detailDecisionIds:[...step.detailDecisionIds??[]]}));
-  const parentDecision = decisions.find(d=>d.kind==="parent-recognition" || d.kind==="ring-system-recognition");
+  const mappedParent=input.derivation.components.find(c=>c.id==="parent");
+  const parentDecision = mappedParent && decisions.find(d=>
+    (d.kind==="parent-selection" || d.kind==="parent-recognition" || d.kind==="ring-system-recognition")
+    && d.atomIds.length===mappedParent.atomIds.length && d.atomIds.every(id=>mappedParent.atomIds.includes(id))
+    && plan.some(step=>step.decisionIds.includes(d.id)));
   if(parentDecision) {
-    const skeleton=parentSkeletonExplanation(input.graph,parentDecision.atomIds,
-      input.derivation.status==="FULL" && parentDecision.kind==="parent-selection");
+    const skeleton=mappedParentSkeletonExplanation(input.graph,mappedParent!,input.derivation.status);
     if(skeleton) parentDecision.explanation={
       en:parentDecision.explanation.en+" "+skeleton.en,
       es:parentDecision.explanation.es+" "+skeleton.es,
@@ -1943,6 +1946,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     derivationName: derivation.name, activeName: input.activeName, language });
   const parentStep = parent ? resultSteps.find(step => step.componentIds.includes(parent.id)) : undefined;
   if (parentStep && parentEvidence) parentStep.parentSelectionEvidence = parentEvidence;
+  if (parentStep && parent && parentEvidence) {
+    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status);
+    if(skeleton && !parentStep.explanation.includes(skeleton[language]))
+      parentStep.explanation += " "+skeleton[language];
+  }
   if(parentStep&&(parentStep.explanation.startsWith("The aromatic ring is the parent because")
     ||parentStep.explanation.startsWith("El anillo aromático es la estructura principal porque")))
     for(const fragment of [parentStep.fragments,...parentStep.fragments?.additionalFragments??[]])

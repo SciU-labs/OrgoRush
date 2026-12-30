@@ -1,12 +1,12 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
-import type { ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { auditPedagogicalCoverage, type PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
 import { nameComponentBinding } from "./pedagogical-name-inventory.ts";
 import { IUPAC_ROOTS, englishIupacRoot } from "./iupac-prefixes.ts";
 
 /** Describe only the induced graph. Parent preference requires separate evidence. */
-export function parentSkeletonExplanation(graph: GeneratedMolecule, ids: readonly number[], selectionProven = false): {en:string;es:string} | undefined {
+export function parentSkeletonExplanation(graph: GeneratedMolecule, ids: readonly number[], selectionProven = false, nameMapped = false): {en:string;es:string} | undefined {
   const selected=new Set(ids), atoms=new Map(graph.atoms.map(a=>[a.id,a]));
   if(!selected.size || selected.size!==ids.length || ids.some(id=>!atoms.has(id))) return;
   const edges=graph.bonds.filter(([a,b])=>selected.has(a)&&selected.has(b));
@@ -31,10 +31,22 @@ export function parentSkeletonExplanation(graph: GeneratedMolecule, ids: readonl
   const root=IUPAC_ROOTS[selected.size], enRoot=root && englishIupacRoot(root);
   const factEn=`The selected chain contains ${selected.size} carbons.`;
   const factEs=`La cadena seleccionada contiene ${selected.size} carbonos.`;
-  if(!selectionProven || !root || !enRoot)return {en:factEn,es:factEs};
+  if((!selectionProven && !nameMapped) || !root || !enRoot)return {en:factEn,es:factEs};
   const saturated=edges.every(([, ,order=1])=>order===1);
   return {en:`${factEn} Its root is ${enRoot}-. ${saturated?"Its carbon bonds are single.":"Multiple bonds determine the unsaturation ending."}`,
     es:`${factEs} Su raíz es ${root}-. ${saturated?"Sus enlaces carbono-carbono son simples.":"Los enlaces múltiples determinan la terminación de insaturación."}`};
+}
+
+/** A reconciled written stem establishes identity, without proving a preference
+ * over alternative parents. Only describe the root when it occurs in that parent. */
+export function mappedParentSkeletonExplanation(graph: GeneratedMolecule, component: NameComponent,
+  status: ValidatedNameDerivation["status"]): {en:string;es:string} | undefined {
+  const root=IUPAC_ROOTS[component.atomIds.length];
+  const english=root && englishIupacRoot(root);
+  const written=component.text.toLowerCase().replace(/^ácido\s+/, "");
+  const mapped=status==="FULL" && Boolean(root && english &&
+    (written.startsWith(root) || written.startsWith(english)));
+  return parentSkeletonExplanation(graph,component.atomIds,false,mapped);
 }
 
 /** Explain a verified parent/prefix relationship without claiming that the
