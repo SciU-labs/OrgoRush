@@ -114,6 +114,23 @@ function alcoholCenters(graph) {
     x===a.id&&carbon.has(y)?[y]:y===a.id&&carbon.has(x)?[x]:[])[0]);
 }
 
+test("diacid parent locants survive lesson navigation and locale changes", {timeout:180000}, async()=>{
+  const page=await newPage();
+  try {
+    const panel=await importSmiles(page,"O=C(O)CCC(=O)O");
+    for(const language of ["Español","English"]){
+      await page.getByRole("button",{name:language,exact:true}).click();
+      const labels=()=>page.locator(".molecule-stage .number-label").allTextContents();
+      assert.deepEqual((await labels()).map(s=>s.trim()).sort(),["1","2","3","4"]);
+      const steps=panel.locator(".reasoning-step-number");
+      if(await steps.count()) await steps.first().click();
+      const details=panel.locator("details").first();
+      if(await details.count()) {await details.locator("summary").click();await details.locator("summary").click();}
+      assert.deepEqual((await labels()).map(s=>s.trim()).sort(),["1","2","3","4"]);
+    }
+  } finally {await page.close();}
+});
+
 test("disclosure preserves exact locant and ring targets across reversed traversals",{timeout:180000},async()=>{
  const page=await newPage();
  try {

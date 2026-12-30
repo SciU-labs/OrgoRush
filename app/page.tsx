@@ -10890,7 +10890,11 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       return [{text:item.text,start:item.start,kind,label:item.text,semanticId:item.id,atomIds:item.atomIds,bondIds:item.bondIds}];
     });
     if(language==="es" && presentValidatedSystematicName(validatedDerivation,"es").name===displayedIupacName)
-      return translatedInventoryFragments(inventory,displayedIupacName);
+      {
+        const localized=reconcileSystematicName(molecule,displayedIupacName);
+        return translatedInventoryFragments(inventory,displayedIupacName,localized
+          ?buildPedagogicalNameInventory(localized,molecule,displayedIupacName):undefined);
+      }
     return [];
   },[validatedDerivation,molecule,displayedIupacName,language]);
   const structuralPriorityReasoning = useMemo(() => shouldShowStructuralPriorityReasoning({
@@ -11238,7 +11242,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   }
   const reasoningPresentation = projectNameConstruction({ steps: displayedReasoningSteps, links: sourceNameLinkParts,
     name: displayedIupacName, graph: molecule, language, decisions: fullPriorityReasoning?.pedagogicalDecisions,
-    allowEster: activeNomenclatureConvention === "current" && !structuralPriorityReasoning && !reasoningUnsupported });
+    allowEster: activeNomenclatureConvention === "current" && !reasoningUnsupported });
   const reasoningNameLinkParts = reasoningPresentation.links;
   const primaryReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose !== "chemical-evidence");
   const chemicalReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose === "chemical-evidence");

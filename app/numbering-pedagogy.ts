@@ -139,7 +139,7 @@ export function numberingDecision(input: { evidence: NumberingComparisonEvidence
       ...(e.locantBonds??[]).flatMap(([a,b])=>[a,b]),...(e.attachmentBonds??[]).flatMap(([a,b])=>[a,b])])],
     bondIds:[...(e.locantBonds??[]).map(([a,b])=>[a,b] as [number,number]),
       ...(e.attachmentBonds??[]).map(([a,b])=>[a,b] as [number,number])],
-    locants:selected,numberingScope:e.scope,result:tied?'criterion-tie':'criterion-decisive',
+    locants:selected,numberingScope:e.scope,numberingPresentation:tied?"criterion-evidence":"consequential",result:tied?'criterion-tie':'criterion-decisive',
     explanation:e.citedPrefix&&e.criterion==='prefix-citation'&&!tied
       ? prefixCitationExplanation(e.citedPrefix,selected,alternative)
       :tied?{es:`Los localizadores de ${criterionName.esPhrase} coinciden en ambas orientaciones; este criterio queda empatado.`,

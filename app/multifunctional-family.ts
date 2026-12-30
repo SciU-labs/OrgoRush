@@ -124,15 +124,22 @@ export function parseMultifunctionalFamily(name:string, language:Language): Comp
     if(!acid)return [c,oh];
     const oxo=atom("O");bond(c,oxo,2); return [c,oh,oxo];
   });
-  const why=diacid?["The path between both carboxyl carbons includes them as its two ends.","La cadena incluye ambos carbonos carboxílicos en sus extremos."]:
+  const why=diacid?[`The parent chain contains ${size} carbon atoms, including both terminal carboxyl carbons. The ${size}-carbon root is ${ending[1]}-, and the saturated parent component is ${ending[1]}an-.`,
+    `La cadena principal contiene ${size} átomos de carbono, incluidos los dos carbonos carboxílicos terminales. La raíz de ${size} carbonos es ${ending[1]}- y el componente saturado es ${ending[1]}an-.`]:
     triacid?["A chain can include at most two carboxyl carbons. The backbone bears all three as external carboxyl groups, so all three enter the suffix.","Una cadena puede incluir como máximo dos carbonos carboxílicos. El esqueleto lleva los tres carboxilos externos y permite citar los tres mediante el sufijo."]:
     aromatic?[suffixSites.length===2?"The ring bears two hydroxyls, more than the side chain.":"The ring and the competing chains each bear one hydroxyl. The cycle takes precedence under the current profile.",
       suffixSites.length===2?"El anillo lleva dos hidroxilos y supera a la cadena lateral.":"El anillo y las cadenas candidatas llevan un hidroxilo cada uno. El perfil actual da prioridad al ciclo."]:
     ["The hydroxyl determines the suffix ahead of the amine and ether. The selected carbon skeleton carries that hydroxyl.","El hidroxilo tiene prioridad sobre la amina y el éter para el sufijo. El esqueleto elegido lleva ese hidroxilo."];
-  const parentNode=part("parent","parent",parentStart,name.length,parent,why[0],why[1],{numbering:parent.map((id,i)=>[id,i+1]),writtenLocants:[]});
+  const parentNode=part("parent","parent",parentStart,diacid?suffixStart-1:name.length,parent,why[0],why[1],{numbering:parent.map((id,i)=>[id,i+1]),writtenLocants:[]});
   const suffix=part("suffix","suffix",suffixStart,name.length,groups.flat(),acid?`All ${groups.length} carboxyl groups contribute to the acid suffix.`:"Alcohol has priority over amine and ether. Hydroxyls on the parent supply the suffix.",
     acid?`Los ${groups.length} carboxilos aportan el sufijo de ácido.`:"El alcohol tiene prioridad sobre la amina y el éter. Los hidroxilos del padre aportan el sufijo.");
   suffix.bondIds=groups.flatMap(ids=>ids.slice(1).map(id=>[ids[0],id] as [number,number]));
+  if(acid) {
+    const markerStart=en?name.length-4:0;
+    part("acid-marker","suffix",markerStart,markerStart+(en?4:5),groups.flat(),
+      "The acid marker identifies the principal carboxylic acid function.",
+      "La palabra ácido identifica la función carboxílica principal.",{parentId:"suffix"});
+  }
   if(triacid || phenol?.[1].endsWith("diol") || alkanol) {
     const digits=parentStart+ending[0].indexOf("-")+1;
     suffixSites.forEach((p,i)=>parentNode.writtenLocants!.push({start:digits+i*2,end:digits+i*2+1,atomId:parent[p-1],locant:p}));

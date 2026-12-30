@@ -1,8 +1,53 @@
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
-import type { ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { auditPedagogicalCoverage, type PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory } from "./pedagogical-name-inventory.ts";
 import { nameComponentBinding } from "./pedagogical-name-inventory.ts";
+import { IUPAC_ROOTS, englishIupacRoot } from "./iupac-prefixes.ts";
+
+/** Describe only the induced graph. Parent preference requires separate evidence. */
+export function parentSkeletonExplanation(graph: GeneratedMolecule, ids: readonly number[], selectionProven = false, nameMapped = false): {en:string;es:string} | undefined {
+  const selected=new Set(ids), atoms=new Map(graph.atoms.map(a=>[a.id,a]));
+  if(!selected.size || selected.size!==ids.length || ids.some(id=>!atoms.has(id))) return;
+  const edges=graph.bonds.filter(([a,b])=>selected.has(a)&&selected.has(b));
+  const degree=(id:number)=>edges.filter(([a,b])=>a===id||b===id).length;
+  const reached=new Set([ids[0]!]), queue=[ids[0]!];
+  while(queue.length){const id=queue.pop()!;for(const [a,b] of edges){
+    const next=a===id?b:b===id?a:undefined;
+    if(next!==undefined&&!reached.has(next)){reached.add(next);queue.push(next);}
+  }}
+  if(reached.size!==selected.size)return;
+  const carbons=ids.filter(id=>atoms.get(id)?.element==="C").length;
+  const ring=(graph.rings??[]).find(r=>r.atomIds.length===selected.size && new Set(r.atomIds).size===selected.size && r.atomIds.every(id=>selected.has(id)));
+  if(ring && edges.length===selected.size && ids.every(id=>degree(id)===2)) {
+    if(carbons!==selected.size) return {
+      en:`The selected ring contains ${selected.size} atoms, including ${carbons} carbons and ${selected.size-carbons} heteroatoms.`,
+      es:`El anillo seleccionado contiene ${selected.size} átomos, incluidos ${carbons} carbonos y ${selected.size-carbons} heteroátomos.`};
+    return ring.kind==="aromatic"
+      ? {en:`The selected aromatic ring contains ${carbons} carbons.`,es:`El anillo aromático seleccionado contiene ${carbons} carbonos.`}
+      : {en:`The selected closed ring contains ${carbons} carbons.`,es:`El anillo cerrado seleccionado contiene ${carbons} carbonos.`};
+  }
+  if(carbons!==selected.size || edges.length!==selected.size-1 || ids.some(id=>degree(id)>2))return;
+  const root=IUPAC_ROOTS[selected.size], enRoot=root && englishIupacRoot(root);
+  const factEn=`The selected chain contains ${selected.size} carbons.`;
+  const factEs=`La cadena seleccionada contiene ${selected.size} carbonos.`;
+  if((!selectionProven && !nameMapped) || !root || !enRoot)return {en:factEn,es:factEs};
+  const saturated=edges.every(([, ,order=1])=>order===1);
+  return {en:`${factEn} Its root is ${enRoot}-. ${saturated?"Its carbon bonds are single.":"Multiple bonds determine the unsaturation ending."}`,
+    es:`${factEs} Su raíz es ${root}-. ${saturated?"Sus enlaces carbono-carbono son simples.":"Los enlaces múltiples determinan la terminación de insaturación."}`};
+}
+
+/** A reconciled written stem establishes identity, without proving a preference
+ * over alternative parents. Only describe the root when it occurs in that parent. */
+export function mappedParentSkeletonExplanation(graph: GeneratedMolecule, component: NameComponent,
+  status: ValidatedNameDerivation["status"]): {en:string;es:string} | undefined {
+  const root=IUPAC_ROOTS[component.atomIds.length];
+  const english=root && englishIupacRoot(root);
+  const written=component.text.toLowerCase().replace(/^ácido\s+/, "");
+  const mapped=status==="FULL" && Boolean(root && english &&
+    (written.startsWith(root) || written.startsWith(english)));
+  return parentSkeletonExplanation(graph,component.atomIds,false,mapped);
+}
 
 /** Explain a verified parent/prefix relationship without claiming that the
  * complete name inventory is covered. One exact parent attachment is needed. */

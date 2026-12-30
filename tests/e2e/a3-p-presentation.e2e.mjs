@@ -82,6 +82,45 @@ function selectedRegion(page) {
   }));
 }
 
+test("aromatic ester links select the corresponding rings across language changes",{timeout:120000},async()=>{
+  const smiles="O=C(Oc1ccccc1)c1ccccc1";
+  const {molecule}=moleculeFromSmiles(smiles);
+  const carbonyl=molecule.bonds.find(([, ,order])=>order===2);
+  const oxygen=molecule.atoms.find(a=>a.element==="O"&&!carbonyl.slice(0,2).includes(a.id)).id;
+  const carbon=carbonyl.slice(0,2).find(id=>id!==oxygen && molecule.atoms.find(a=>a.id===id).element!=="O");
+  const neighbors=id=>molecule.bonds.flatMap(([a,b])=>a===id?[b]:b===id?[a]:[]);
+  const oxygenRing=neighbors(oxygen).find(id=>id!==carbon);
+  const acidRing=neighbors(carbon).find(id=>id!==oxygen&&!carbonyl.includes(id));
+  const ringAt=id=>molecule.rings.find(r=>r.kind==="aromatic"&&r.atomIds.includes(id)).atomIds;
+  const region=ids=>({atoms:[...ids].sort(),
+    bonds:molecule.bonds.filter(([a,b])=>ids.includes(a)&&ids.includes(b)).map(([a,b])=>[a,b].sort().join(":")).sort()});
+  for(const mobile of [false,true]){
+    const page=await browser.newPage(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
+      :{viewport:{width:1440,height:1000}});
+    try{
+      const panel=await load(page,smiles,undefined,"es");
+      await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      await page.waitForFunction(()=>document.querySelector(".iupac-dock-systematic-name")?.textContent?.trim()==="benzoato de fenilo");
+      const dock=page.locator(".iupac-dock-systematic-name");
+      await dock.getByRole("link",{name:/^benzoato:/}).click();
+      await page.locator('.molecule-stage [data-reasoning-step="ester-acid"]').waitFor();
+      assert.deepEqual(await selectedRegion(page),region([carbon,...ringAt(acidRing),
+        ...carbonyl.slice(0,2).filter(id=>id!==carbon)]));
+      await dock.getByRole("link",{name:/^de fenilo:/}).click();
+      assert.deepEqual(await selectedRegion(page),region(ringAt(oxygenRing)));
+      await page.getByRole("button",{name:"English",exact:true}).click();
+      await page.waitForFunction(()=>document.querySelector(".iupac-dock-systematic-name")?.textContent?.trim()==="phenyl benzoate");
+      await dock.getByRole("link",{name:/^phenyl:/}).click();
+      assert.deepEqual(await selectedRegion(page),region(ringAt(oxygenRing)));
+      await panel.locator("[data-chemical-justification] summary").first().click();
+      if(evidence){
+        await page.locator(".molecule-stage").screenshot({path:join(evidence,`aromatic-ester-canvas-${mobile?"mobile":"desktop"}.png`)});
+        await page.screenshot({path:join(evidence,`aromatic-ester-${mobile?"mobile":"desktop"}.png`)});
+      }
+    }finally{await page.close();}
+  }
+});
+
 if (!baseline) test("ester name parts and chemical controls select exact atoms and bonds", { timeout: 90_000 }, async () => {
   const smiles = "CC(=O)OCC";
   const { molecule } = moleculeFromSmiles(smiles);

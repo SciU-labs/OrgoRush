@@ -19,7 +19,7 @@ import { refineAcceptancePresentation } from "./manual-acceptance-presentation.t
 import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyExplanation } from "./hydroxy-pedagogy.ts";
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
-import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision } from "./name-construction-pedagogy.ts";
+import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation, mappedParentSkeletonExplanation } from "./name-construction-pedagogy.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -52,6 +52,7 @@ export type PriorityReasoningStep = {
   explainsOmittedLocant?: boolean;
   nameRole?: ReasoningNameFragment["kind"];
   decisionIds?: string[];
+  primaryDecisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
   tetrahedralDecisions?: PedagogicalDecision[];
   doubleBondUnits?: PedagogicalDoubleBond[];
@@ -127,7 +128,9 @@ function verifiedSpanishComponentNames(graph:GeneratedMolecule, derivation:Valid
   const cached=localizedNamesCache.get(derivation);
   if(cached?.name===name)return cached.names;
   const inventory=buildPedagogicalNameInventory(derivation,graph,derivation.name);
-  const names=new Map(translatedInventoryFragments(inventory,name).map(fragment=>[fragment.semanticId!,fragment.text]));
+  const localized=reconcileSystematicName(graph,name);
+  const localizedInventory=localized?buildPedagogicalNameInventory(localized,graph,name):undefined;
+  const names=new Map(translatedInventoryFragments(inventory,name,localizedInventory).map(fragment=>[fragment.semanticId!,fragment.text]));
   localizedNamesCache.set(derivation,{name,names});return names;
 }
 
@@ -592,6 +595,7 @@ function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]
     const step = makeStep({ number: String(index + 1), title: item.title, explanation: item.explanation, components: targets,
       derivation: input.derivation, language: input.language, graph: input.graph, semanticRole:item.semanticRole });
     step.decisionIds = item.decisionIds;
+    step.primaryDecisionIds = item.primaryDecisionIds;
     if (item.advancedExplanation) step.advancedExplanation = item.advancedExplanation;
     return step;
   });
@@ -603,11 +607,23 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
   const name = input.activeName ?? input.derivation.name;
   const inventory = buildPedagogicalNameInventory(name === input.derivation.name ? input.derivation
     : reconcileSystematicName(input.graph,name) ?? input.derivation, input.graph, name);
-  const decisions = [...input.decisions], plan = input.plan.map(step=>({...step,detailDecisionIds:[...step.detailDecisionIds??[]]}));
-  const parentDecision = decisions.find(d=>d.kind==="parent-recognition" || d.kind==="ring-system-recognition");
-  const stem = parentDecision && parentStemDecision(inventory,parentDecision.id);
-  const parentStep = plan.find(s=>s.decisionIds.includes(parentDecision?.id ?? ""));
-  if (stem && parentStep) {
+  const decisions = input.decisions.map(decision=>({...decision})), plan = input.plan.map(step=>({...step,detailDecisionIds:[...step.detailDecisionIds??[]]}));
+  const mappedParent=input.derivation.components.find(c=>c.id==="parent");
+  const parentDecision = mappedParent && decisions.find(d=>
+    (d.kind==="parent-selection" || d.kind==="parent-recognition" || d.kind==="ring-system-recognition")
+    && d.atomIds.length===mappedParent.atomIds.length && d.atomIds.every(id=>mappedParent.atomIds.includes(id))
+    && plan.some(step=>step.decisionIds.includes(d.id)));
+  if(parentDecision) {
+    const skeleton=mappedParentSkeletonExplanation(input.graph,mappedParent!,input.derivation.status);
+    if(skeleton) parentDecision.explanation={
+      en:parentDecision.explanation.en+" "+skeleton.en,
+      es:parentDecision.explanation.es+" "+skeleton.es,
+    };
+  }
+  const stemParent=decisions.find(d=>d.kind==="parent-recognition" || d.kind==="ring-system-recognition");
+  const stem = stemParent && parentStemDecision(inventory,stemParent.id);
+  const parentStep = plan.find(s=>s.decisionIds.includes(stemParent?.id ?? ""));
+  if (stem && parentStep && !decisions.some(d=>d.id===stem.id)) {
     decisions.push(stem);
     parentStep.detailDecisionIds.push(stem.id);
   }
@@ -675,7 +691,7 @@ function renderCommonPedagogyModel(input: { decisions: readonly PedagogicalDecis
       : input.derivation.evidence?.steroidPedagogy ? "conventional-steroid" : input.derivation.parentSystem ?? input.derivation.evidence?.construction,
     nameSource: "reconciled-active-name", inventory,
     steps: steps.map(step => ({ title: step.title, explanation: step.explanation, componentIds: step.componentIds,
-      decisionIds: step.decisionIds ?? [] })), componentIds: input.derivation.components.map(component => component.id) });
+      decisionIds: step.decisionIds ?? [], primaryDecisionIds:step.primaryDecisionIds })), componentIds: input.derivation.components.map(component => component.id) });
   return { name, steps, coverage, ...(initialDecision ? {initialDecision} : {}) };
 }
 
@@ -1931,6 +1947,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     derivationName: derivation.name, activeName: input.activeName, language });
   const parentStep = parent ? resultSteps.find(step => step.componentIds.includes(parent.id)) : undefined;
   if (parentStep && parentEvidence) parentStep.parentSelectionEvidence = parentEvidence;
+  if (parentStep && parent && parentEvidence) {
+    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status);
+    if(skeleton && !parentStep.explanation.includes(skeleton[language]))
+      parentStep.explanation += " "+skeleton[language];
+  }
   if(parentStep&&(parentStep.explanation.startsWith("The aromatic ring is the parent because")
     ||parentStep.explanation.startsWith("El anillo aromático es la estructura principal porque")))
     for(const fragment of [parentStep.fragments,...parentStep.fragments?.additionalFragments??[]])
@@ -2930,6 +2951,12 @@ export function buildStructuralPriorityReasoning(input: { derivation: Structural
     ]);
     const uniqueGroup = group.filter((component, position) => group.findIndex(other => signature(other) === signature(component)) === position);
     const componentText = (component: StructuralComponent) => {
+      if(component.kind==="candidate carbon skeleton" && input.graph){
+        const fact=parentSkeletonExplanation(input.graph,component.atomIds);
+        if(fact) return (language==="en"
+          ? "This candidate is a structural reference. "
+          : "Este candidato es una referencia estructural. ")+fact[language];
+      }
       const label=labelFor(component);
       if(isStructuralMotif(component))
         return language==="en"?"This region is a structural reference. Its label describes the detected motif and does not establish a prefix in the displayed name."

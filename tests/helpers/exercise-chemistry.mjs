@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { createServer } from "vite";
+import { createServer } from "./bundled-test-server.mjs";
 import { fileURLToPath } from "node:url";
 import { createExerciseChemistryOracles } from "../../app/exercise-chemistry-oracles.ts";
 
