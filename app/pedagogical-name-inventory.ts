@@ -1,3 +1,4 @@
+import { verifiedScopedAlkanylLocant } from "./named-alkanyl-evidence.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { parsePurineSyntax } from "./purine-derivation.ts";
@@ -282,7 +283,8 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
       }
       for (const [index, locant] of written.entries()) {
         const numbering=[...component.numbering,...component.internalNumbering??[],...component.scopedInternalNumbering??[]];
-        const mapped=numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant)
+        const requiresAlkanylProof=/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text);
+        const mapped=requiresAlkanylProof ? verifiedScopedAlkanylLocant(graph,component,locant,name) : numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant)
           ||derivation.components.some(sibling=>(sibling.parentId===component.parentId||sibling.parentId===component.id)
             &&sibling.numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant))
           ||component.role==="parent"&&component.writtenLocants?.some(w=>w===locant)

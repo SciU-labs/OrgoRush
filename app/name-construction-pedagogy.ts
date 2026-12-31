@@ -71,8 +71,11 @@ export function mappedSinglePrefixSummary(input:{derivation:ValidatedNameDerivat
   if(!parentText||!prefixText||!activeName.includes(parentText)||!activeName.includes(prefixText))return;
   const includesParentLocant=root.numbering.some(([atom,locant])=>atom===site&&locant===root.locant);
   const prefix=includesParentLocant?prefixText.replace(/^(?:\d+(?:,\d+)*-)/,""):prefixText;
-  const parentName=language==="es"&&derivation.principalGroup==="carboxylicAcid"&&/^ácido\s/i.test(activeName)
-    ? `ácido ${parentText}`:parentText;
+  const acidEnding=language==="es" && derivation.principalGroup==="carboxylicAcid" && /^ácido\s/i.test(activeName)
+    ? /([a-záéíóúñ]+ico)$/i.exec(activeName)?.[1] : undefined;
+  if(language==="es" && derivation.principalGroup==="carboxylicAcid" && /^ácido\s/i.test(activeName)
+    && (!acidEnding || !acidEnding.startsWith(parentText)))return;
+  const parentName=acidEnding ? `ácido ${acidEnding}` : parentText;
   return language==="en"
     ? `The parent contributes “${parentName}”; the complete substituent “${prefix}” is cited at parent position ${root.locant}.`
     : `La estructura principal aporta «${parentName}»; el sustituyente completo «${prefix}» se cita en la posición ${root.locant} de esa estructura.`;

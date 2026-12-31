@@ -237,6 +237,7 @@ import { integrateLocalCoverage } from "./local-coverage-pedagogy";
 import { aromaticFunctionalChainReasoning } from "./reasoning-aromatic-substituents";
 import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, parentSelectionPedagogy, meaningfulParentAlternatives, type ParentSelectionEvidence } from "./reasoning-parent-selection";
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
+import { verifiedScopedAlkanylLocant } from "./named-alkanyl-evidence";
 import { buildReasoningNameLinkParts, translatedInventoryFragments } from "./reasoning-name-links";
 import { buildPedagogicalNameInventory } from "./pedagogical-name-inventory";
 import { isRetainedMonocyclicParent, projectNameConstruction } from "./name-centered-reasoning";
@@ -10810,7 +10811,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     language,
     currentSourceName: verifiedSystematicModel?.name,
   }),[molecule,activeChemicalName,activeNomenclatureConvention,language,verifiedSystematicModel?.name]);
-  const reconciledDerivation = derivationConsistency.derivation;
+  const reconciledDerivation = derivationConsistency.canonicalDerivation ?? derivationConsistency.derivation;
   const [symmetryChoice, setSymmetryChoice] = useState<{model: typeof reconciledDerivation; index:number}|null>(null);
   const symmetryChoiceIndex=symmetryChoice?.model===reconciledDerivation?symmetryChoice.index:0;
   const validatedDerivation=useMemo(() => reconciledDerivation
@@ -10878,10 +10879,19 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const reasoningVisualReferences = buildReasoningVisualReferences({ molecule, analysis: activeAnalysis,
     steps: localizedReasoningSteps, fragments: reasoningNameFragments, displayedName: displayedIupacName, enabled: reasoningVisualsEnabled });
   const reasoningVisualTargets = reasoningVisualReferences.steps;
-  const fullPriorityReasoning = useMemo(() => validatedDerivation ? buildValidatedPriorityReasoning({
-    derivation: validatedDerivation, graph: molecule, language, activeName: activeChemicalName, structuralEvidence, profile: structuralProfile,
-    alphabeticalOrder: localizedReasoningSteps.find(step => step.alphabeticalOrder)?.alphabeticalOrder,
-  }) : null, [validatedDerivation, molecule, language, localizedReasoningSteps, activeChemicalName, structuralEvidence, structuralProfile]);
+  const fullPriorityReasoning = useMemo(() => {
+    if(!validatedDerivation)return null;
+    // The canonical proof remains the structure/color identity. A separately
+    // reconciled active spelling supplies its own component IDs and offsets.
+    const presentation=displayedIupacName===validatedDerivation.name ? validatedDerivation
+      : presentValidatedSystematicName(validatedDerivation,language).name===displayedIupacName
+        ? reconcileSystematicName(molecule,displayedIupacName) : null;
+    return buildValidatedPriorityReasoning({
+      derivation:presentation??validatedDerivation, graph:molecule, language,
+      activeName:presentation?.name??activeChemicalName, structuralEvidence, profile:structuralProfile,
+      alphabeticalOrder:localizedReasoningSteps.find(step=>step.alphabeticalOrder)?.alphabeticalOrder,
+    });
+  }, [validatedDerivation,molecule,language,localizedReasoningSteps,activeChemicalName,displayedIupacName,structuralEvidence,structuralProfile]);
   const inventoryNameFragments=useMemo(()=>{
     if(!validatedDerivation)return [];
     const inventory=buildPedagogicalNameInventory(validatedDerivation,molecule,validatedDerivation.name);
@@ -11254,6 +11264,28 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
           }
         }
         offset+=token.length+1;
+      }
+    }
+  }
+  // Internal alkanyl locants have their own graph-backed scope. Bind only
+  // decisions that survived the coverage audit in the active spelling.
+  if(fullPriorityReasoning && validatedDerivation) {
+    const active=displayedIupacName===validatedDerivation.name ? validatedDerivation
+      : reconcileSystematicName(molecule,displayedIupacName);
+    if(active) for(const component of active.components) {
+      for(const written of component.scopedWrittenLocants??[]) {
+        if(!/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text)
+          || !verifiedScopedAlkanylLocant(molecule,component,written,displayedIupacName))continue;
+        const index=(component.writtenLocants?.length??0)+(component.scopedWrittenLocants??[]).indexOf(written);
+        const id="numbering.written:"+component.id+".written."+index;
+        if(!fullPriorityReasoning.coverageDecisions?.some(d=>d.id===id && d.verification==="verified"))continue;
+        const owner=displayedReasoningSteps.find(step=>step.decisionIds?.includes(id));
+        if(!owner)continue;
+        const fragment:ReasoningNameFragment={text:displayedIupacName.slice(written.start,written.end),
+          start:written.start,kind:"numbering",label:"C"+written.locant,
+          semanticId:"scoped-locant:"+component.id+":"+written.locant,atomIds:[written.atomId],bondIds:[]};
+        const prior=verifiedNameFragments[owner.number];
+        if(prior)(prior.additionalFragments??=[]).push(fragment);else verifiedNameFragments[owner.number]=fragment;
       }
     }
   }

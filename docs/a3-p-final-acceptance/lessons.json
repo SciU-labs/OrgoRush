@@ -2331,7 +2331,7 @@
           "initial.normative"
         ],
         "primary": "La función principal es ácido carboxílico y se expresa mediante su sufijo característico.",
-        "advanced": "IUPAC P-15; P-59.1.1–P-59.1.2; P-41; P-43. El grupo ácido carboxílico identificado es la función principal y se expresa mediante su sufijo característico.",
+        "advanced": "IUPAC P-15; P-59.1.1–P-59.1.2; P-41; P-43. El grupo ácido carboxílico identificado es la función principal y se expresa mediante el sufijo «ácido».",
         "target": {
           "stepNumber": "01",
           "atomIds": [
@@ -4891,7 +4891,7 @@
           "numbering.mapped.parent",
           "component.parent-numbering"
         ],
-        "primary": "Both directions give suffix locants 2 and prefix locants 1, 3. In citation order, the selected locants are 1; 3, compared with 3; 1 in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)). The parent chain is numbered C1–C3.",
+        "primary": "Both directions give suffix locants 2 and prefix locants 1, 3. In citation order, the selected locants are 1; 3, compared with 3; 1 in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)). “[4-(2-methoxyethyl)phenoxy]” is attached at parent C1. “(propan-2-ylamino)” is attached at parent C3.",
         "advanced": "IUPAC P-14.3.1 and P-14.3.2: Arabic numerals are locants and are placed before the name part they refer to; the structural map links each written locant to its atom.",
         "target": {
           "stepNumber": "03",
@@ -7815,7 +7815,7 @@
           "numbering.mapped.parent",
           "component.parent-numbering"
         ],
-        "primary": "Ambos sentidos dan los localizadores 2 al sufijo y 1, 3 a los prefijos. En orden de cita, los localizadores seleccionados son 1; 3, frente a 3; 1 en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)). La cadena principal se numera de C1 a C3.",
+        "primary": "Ambos sentidos dan los localizadores 2 al sufijo y 1, 3 a los prefijos. En orden de cita, los localizadores seleccionados son 1; 3, frente a 3; 1 en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)). «[4-(2-metoxietil)fenoxi]» se une en C1 de la estructura principal. «(propan-2-ilamino)» se une en C3 de la estructura principal.",
         "advanced": "IUPAC P-14.3.1 y P-14.3.2: los números arábigos son localizadores y se colocan antes de la parte del nombre a la que se refieren; el mapa estructural vincula cada localizador escrito con su átomo.",
         "target": {
           "stepNumber": "03",

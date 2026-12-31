@@ -102,3 +102,39 @@ export function namedSubstitutedAlkanyl(graph:GeneratedMolecule, component:NameC
   }
   return false;
 }
+
+/** Reconstruct the proof from the graph; supplied numbering arrays are claims. */
+export function verifiedScopedAlkanylLocant(graph:GeneratedMolecule, component:NameComponent,
+  written:NonNullable<NameComponent["scopedWrittenLocants"]>[number], name:string):boolean {
+  const proof=namedAlkanylEvidence(graph,component);
+  if(!proof?.token || name.slice(component.start,component.end)!==component.text
+    || written.start!==proof.token.start || written.end!==proof.token.end
+    || name.slice(written.start,written.end)!==String(proof.position)
+    || written.locant!==proof.position || written.atomId!==proof.root) return false;
+  const matches=(numbering:readonly (readonly [number,number|string])[],path:readonly number[])=>
+    numbering.length===path.length && path.every((id,i)=>numbering.filter(([a,n])=>a===id&&n===i+1).length===1);
+  const equivalents=component.equivalentInternalNumberings;
+  return !!component.internalNumbering && proof.paths.some(path=>matches(component.internalNumbering!,path))
+    && !!equivalents?.length && equivalents.length===proof.paths.length
+    && proof.paths.every(path=>equivalents.filter(map=>matches(map,path)).length===1);
+}
+
+/** Retained simple names must agree with the rooted molecular graph. */
+export function retainedSimpleAlkanyl(graph:GeneratedMolecule, component:NameComponent):"P-29.6.1"|"P-29.6.2.2"|undefined {
+  const aliases:Record<string,string>={"tert-butyl":"tert","terc-butil":"tert",isopropyl:"iso",isopropil:"iso"};
+  const kind=aliases[component.text];if(!kind)return;
+  if(kind==="iso"){
+    const proof=namedAlkanylEvidence(graph,{...component,text:"propan-2-yl"});
+    return proof?.position===2?"P-29.6.2.2":undefined;
+  }
+  const ids=new Set(component.atomIds);
+  const inner=graph.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b));
+  const boundary=graph.bonds.filter(([a,b])=>ids.has(a)!==ids.has(b));
+  const edge=(a:number,b:number,x:number,y:number)=>a===x&&b===y||a===y&&b===x;
+  if(ids.size!==4||component.atomIds.length!==4||[...ids].some(id=>graph.atoms.find(a=>a.id===id)?.element!=="C")
+    ||inner.length!==3||boundary.length!==1||[...inner,...boundary].some(([, ,o])=>(o??1)!==1)
+    ||!component.bondIds.some(([a,b])=>edge(a,b,boundary[0]![0],boundary[0]![1]))
+    ||component.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>edge(a,b,x,y))))return;
+  const root=ids.has(boundary[0]![0])?boundary[0]![0]:boundary[0]![1];
+  return inner.filter(([a,b])=>a===root||b===root).length===3?"P-29.6.1":undefined;
+}

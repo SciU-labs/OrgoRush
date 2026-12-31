@@ -292,7 +292,8 @@ test("active-name verification preserves FULL evidence only for its compatible C
     const spanishName = presentValidatedSystematicName(result.derivation, "es").name;
     const localized = resolveDerivationConsistency({ molecule, activeName: spanishName, activeProfile: "current", language: "es", currentSourceName: f.name });
     assert.equal(localized.status, "verified");
-    assert.equal(localized.derivation?.name, f.name, "localized display reuses the original structurally verified name");
+    assert.equal(localized.canonicalDerivation?.name, f.name, "canonical structural identity remains available");
+    assert.ok([f.name,spanishName].includes(localized.derivation?.name), "active proof or verified source presentation");
     assert.ok(classifyValidatedStructureColors(molecule, localized.derivation), "phase 2 colors remain active for a compatible FULL proof");
   }
 

@@ -507,3 +507,34 @@ for (const [index, [id, smiles, fixtureName, cid]] of acceptanceCases.entries())
     if (evidence) await writeFile(join(evidence, `${index}.json`), JSON.stringify(observations, null, 2));
   });
 }
+
+
+test("nested alkanyl and parent locants select independent graph scopes in both layouts", {timeout:240000}, async()=>{
+  const smiles="COCCc1ccc(OCC(O)CNC(C)C)cc1";
+  const name="1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol";
+  for(const mobile of [false,true]){
+    const page=await browser.newPage(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
+      :{viewport:{width:1440,height:1000}});
+    try{
+      await load(page,smiles,name,"es");
+      await page.locator('[aria-controls="iupac-name-builder"]').click();
+      const dock=page.locator(".iupac-dock-systematic-name");
+      for(const language of ["es","en","es"]){
+        if(language==="en")await page.getByRole("button",{name:"English",exact:true}).click();
+        else if(await page.getByRole("button",{name:"Español",exact:true}).count())
+          await page.getByRole("button",{name:"Español",exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('[data-reasoning-semantic-id^="scoped-locant:"]'));
+        const internal=dock.locator('a[data-reasoning-semantic-id^="scoped-locant:"]');
+        assert.equal(await internal.innerText(),"2");
+        await internal.click();
+        assert.deepEqual(await selectedRegion(page),{atoms:[15],bonds:[]},language+" internal C2");
+        const parent=dock.locator("a.iupac-name-reference").filter({hasText:/^2$/}).last();
+        await parent.click();
+        assert.deepEqual(await selectedRegion(page),{atoms:[11],bonds:[]},language+" parent C2");
+        const group=dock.locator("a.iupac-name-reference").filter({hasText:/ylamino|ilamino/});
+        await group.click();
+        assert.deepEqual(await selectedRegion(page),{atoms:[14,15,16,17],bonds:["13:14","14:15","15:16","15:17"]},language+" amino group");
+      }
+    }finally{await page.close();}
+  }
+});

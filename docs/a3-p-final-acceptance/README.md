@@ -87,3 +87,7 @@ The JSON inventories give exact atom and bond IDs, scope mappings, decision depe
 | Metoprolol | 08 | Attach the complete substituents to the parent through O and N. |
 | Metoprolol | 09 | Compare complete substituent names in citation order. |
 | Metoprolol | 10–11 | Preserve stereochemical uncertainty and assemble the written name. |
+
+## Second independent review
+
+See [the second review remediation](second-review-remediation.md) and its [generated scoped evidence](scoped-alkanyl-remediation.json) for the latest corrections and verification.

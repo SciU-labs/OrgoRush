@@ -42,12 +42,12 @@ export function proveArylAmine(parsed: ParsedArylAmine): CompositionalFamilyGrap
     const nAlkylSpanish=nAlkylBase.replace(/^metil$/,"metilo").replace(/^etil$/,"etilo").replace(/^propil$/,"propilo");
     const descriptions: Partial<Record<AmineNameNode["kind"],[string,string]>> = {
       "n-alkyl":node.multiplicity
-        ?[`The N locant places both ${nAlkylBase} groups directly on the amine nitrogen.`,`El localizador N sitúa ambos grupos ${nAlkylSpanish} directamente en el nitrógeno de la amina.`]
-        :[`The N locant places “${nAlkyl}” directly on the amine nitrogen.`,
-          `El localizador N indica que «${nAlkyl}» se une directamente al nitrógeno de la amina.`],
+        ?[`The N locant places both ${nAlkylBase} groups directly on the parent nitrogen of the amine.`,`El localizador N sitúa ambos grupos ${nAlkylSpanish} directamente en el nitrógeno de la estructura principal (amina).`]
+        :[`The N locant places “${nAlkyl}” directly on the parent nitrogen of the amine.`,
+          `El localizador N indica que «${nAlkyl}» se une directamente al nitrógeno de la estructura principal (amina).`],
       phenyl:node.multiplicity ? ["Two equivalent phenyl rings attach to the same methine carbon. Di- counts both rings.","Dos fenilos equivalentes se unen al mismo carbono metínico. Di- cuenta ambos anillos."]
         : [`The phenyl ring bonds directly to parent C${position}.`,`El anillo fenilo se une directamente a C${position} del padre.`],
-      phenoxy:[`Oxygen joins the aromatic ring to C${position}. The oxygen-bearing ring carbon is internal C1.`,`El oxígeno une el anillo aromático a C${position}. El carbono del anillo unido al oxígeno es el C1 interno.`],
+      phenoxy:[`Oxygen joins the aromatic ring to C${position}.`,`El oxígeno une el anillo aromático a C${position}.`],
       diphenylmethoxy:[`An oxygen at C${position} links the parent to CH bearing two phenyl rings. Parentheses enclose this entire substituent.`,
         `Un oxígeno en C${position} une el padre a un CH que lleva dos fenilos. Los paréntesis delimitan el sustituyente completo.`],
       "aryl-core":["This selection follows the aromatic core up to its bond to the parent.","La selección abarca el núcleo aromático hasta su enlace con el padre."],

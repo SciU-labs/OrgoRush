@@ -20,7 +20,7 @@ import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyE
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation, mappedParentSkeletonExplanation } from "./name-construction-pedagogy.ts";
-import { namedAlkanylEvidence } from "./named-alkanyl-evidence.ts";
+import { verifiedScopedAlkanylLocant, namedAlkanylEvidence } from "./named-alkanyl-evidence.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -917,12 +917,8 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
       for (const component of auditDerivation.components) {
         if (component.role === "parent") continue;
         for (const [index, written] of [...component.writtenLocants ?? [], ...component.scopedWrittenLocants ?? []].entries()) {
-          if(component.equivalentInternalNumberings){
-            const proof=namedAlkanylEvidence(input.graph,component);
-            if(!proof?.token||proof.token.start!==written.start||proof.token.end!==written.end
-              ||proof.position!==written.locant||proof.root!==written.atomId
-              ||!component.internalNumbering?.some(([id,n])=>id===proof.root&&n===proof.position))continue;
-          }
+          if ((/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text))
+            && !verifiedScopedAlkanylLocant(input.graph,component,written,auditDerivation.name)) continue;
           const unit = inventory.components.find(item => item.id === component.id + ".written." + index);
           const numbering = [...component.numbering, ...component.internalNumbering ?? [], ...component.scopedInternalNumbering ?? []];
           if (!unit || unit.evidence !== "available" || unit.numberingScope !== component.id
@@ -1652,7 +1648,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   // The citation comparison already states the tied criteria and decisive
   // difference. Parent attachment belongs to the substituent stage.
   const finalNumberExplanation=citationComparison
-    ? [comparisonDetail,parentCarbonLocants.length>1?concreteNumbering[0]:"",...nestedNumberDetails].filter(Boolean).join(" ")
+    ? [comparisonDetail,...concreteNumbering.slice(1),...nestedNumberDetails].filter(Boolean).join(" ")
     : [detailedNumberExplanation,comparisonDetail,...nestedNumberDetails].filter(Boolean).join(" ");
   if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",semanticRole:"numbering",
     explanation:finalNumberExplanation, components: numberComponents });
