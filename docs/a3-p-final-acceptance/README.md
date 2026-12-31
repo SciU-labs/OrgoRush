@@ -4,6 +4,8 @@ The baseline is `0a37c3e7a8c058abd686bacaf473ef3fa2206b83`. The lesson inventori
 
 ## Review files
 
+- [Pre-merge remediation](premerge-remediation.md) records the four review findings, bilingual before/after lessons, scoped locants and verification results.
+
 - [Coverage review](coverage-review.md) and [generated evidence](coverage-evidence.json) record the scoped-locant corrections, final-stage audit and verified Spanish acid reconciliation.
 - [Coverage audit script](../../scripts/audit-cross-family-coverage.mjs) regenerates the evidence. Set `ORGORUSH_COVERAGE_SUMMARY` to the output file path and run it with Node's `--experimental-strip-types` flag.
 

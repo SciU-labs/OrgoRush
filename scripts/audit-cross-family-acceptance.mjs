@@ -25,9 +25,12 @@ for (const [id, smiles, name] of cases) {
     const derivation = reconcileSystematicName(graph, activeName) ?? proof;
     const model = buildValidatedPriorityReasoning({ graph, derivation, activeName, language, profile: "blue-book-2013" });
     lessons.push({ id, language, activeName, coverage: model.coverage?.coverage ?? "unverified",
-      components: derivation.components.map(({ id, role, parentId, text, locant, atomIds, bondIds, numbering }) =>
-        ({ id, role, parentId, text, locant, atomIds, bondIds, numbering })),
-      decisions: (model.pedagogicalDecisions ?? []).map(({id, kind, rule, numberingScope, dependsOn, atomIds, bondIds}) =>
+      writtenLocantAudit:model.coverage?.writtenLocantAudit??[],
+      components: derivation.components.map(({ id, role, parentId, text, locant, atomIds, bondIds, numbering,
+        internalNumbering,equivalentInternalNumberings,scopedWrittenLocants }) =>
+        ({ id, role, parentId, text, locant, atomIds, bondIds, numbering,internalNumbering,
+          equivalentInternalNumberings,scopedWrittenLocants })),
+      decisions: (model.coverageDecisions ?? model.pedagogicalDecisions ?? []).map(({id, kind, rule, numberingScope, dependsOn, atomIds, bondIds}) =>
         ({id, kind, rule, numberingScope, dependsOn, atomIds, bondIds})),
       stages: model.steps.map(s => ({ number: s.number, title: s.title, role: s.semanticRole,
         components: s.componentIds, decisions: s.decisionIds, primary: s.explanation,

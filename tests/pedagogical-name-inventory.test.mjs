@@ -20,6 +20,13 @@ function example() {
     rule:"mapped-alkyl-identity",evidenceSource:"reconciled-component",atomIds:component.atomIds,bondIds:[],
     locants:component.locants,result:"methyl",explanation:{en:"One methyl group.",es:"Un grupo metilo."},
     nameFragments:["methyl"],dependsOn:[],verification:"verified",componentBindings:[nameComponentBinding(component)]}));
+  // Each written locant has its own scoped evidence, independent of identity.
+  for(let i=0;i<2;i++){
+    const locant={id:"locant-"+i,role:"locant",aspect:"locants",text:String(i+1),start:i*9,end:i*9+1,
+      numberingScope:"parent",locants:[i+1],dependsOn:[],atomIds:[11+i],bondIds:[],evidence:"available"};
+    components.push(locant);
+    decisions[i].componentBindings.push(nameComponentBinding(locant));
+  }
   const steps = decisions.map(d=>({title:"group",explanation:d.explanation.en,componentIds:[],decisionIds:[d.id]}));
   return {name,chemicalStatus:"FULL",decisions,plan:[],steps,componentIds:[],inventory};
 }
@@ -28,7 +35,7 @@ const audit = change => {const input=example();change?.(input);return auditPedag
 test("independent expected components are explained only by their exact presented bindings",()=>{
   const result=audit();
   assert.equal(result.coverage,"complete");
-  assert.deepEqual(result.componentCoverage.map(c=>c.status),["explained","explained"]);
+  assert.deepEqual(result.componentCoverage.map(c=>c.status),["explained","explained","explained","explained"]);
 });
 test("omitting a component decision cannot hide an expected component",()=>{
   const result=audit(i=>{i.decisions.pop();i.steps.pop();});
@@ -129,7 +136,8 @@ test("amide N attachment binds its parent-scope token without absorbing aryl loc
   const derivation=reconcileSystematicName(graph,"N-(4-hydroxyphenyl)acetamide");
   const inventory=buildPedagogicalNameInventory(derivation,graph);
   const expected=inventory.components.find(c=>c.id==="aryl.attachment-locant");
-  const arylLocants=inventory.components.find(c=>c.id==="aryl.locants");
+  const arylLocants=inventory.components.find(c=>c.numberingScope==="aryl"&&c.aspect==="locants"&&c.text==="4");
+  assert.ok(arylLocants);
   assert.equal(expected.numberingScope,"parent");
   assert.deepEqual(expected.locants,["N"]);
   assert.equal(arylLocants.numberingScope,"aryl");

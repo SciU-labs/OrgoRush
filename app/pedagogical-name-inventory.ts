@@ -281,9 +281,16 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
           atomIds:nitrogen ? [nitrogen.id] : [],bondIds:[],evidence:"available"});
       }
       for (const [index, locant] of written.entries()) {
+        const numbering=[...component.numbering,...component.internalNumbering??[],...component.scopedInternalNumbering??[]];
+        const mapped=numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant)
+          ||derivation.components.some(sibling=>(sibling.parentId===component.parentId||sibling.parentId===component.id)
+            &&sibling.numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant))
+          ||component.role==="parent"&&component.writtenLocants?.some(w=>w===locant)
+            &&component.atomIds.includes(locant.atomId)
+          ||component.scopedWrittenLocants?.some(w=>w===locant)&&component.scopedInternalNumbering?.some(([id,n])=>id===locant.atomId&&n===locant.locant);
         add({id:component.id+".written."+index,role:"locant",aspect:"locants",text:name.slice(locant.start,locant.end),
           start:locant.start,end:locant.end,numberingScope:component.role === "parent" ? scope : component.id,locants:[locant.locant],dependsOn:[component.id],
-          atomIds:[locant.atomId],bondIds:[],evidence:"available"});
+          atomIds:[locant.atomId],bondIds:[],evidence:mapped?"available":"insufficient"});
       }
       // A grouped prefix can start with a locant in its own scope while
       // its attachment locant is written outside the group's interval.

@@ -4,6 +4,7 @@ import type { NameComponent, ValidatedNameDerivation } from "./validated-name-de
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory, NameComponentBinding } from "./pedagogical-name-inventory.ts";
 import type { StructuralDerivation } from "./structural-derivation.ts";
+import { namedAlkanylEvidence, namedSubstitutedAlkanyl } from "./named-alkanyl-evidence.ts";
 
 type Profile = "blue-book-2013" | "iupac-1979-legacy";
 const edgeKey = (a:number,b:number) => `${Math.min(a,b)}:${Math.max(a,b)}`;
@@ -44,7 +45,7 @@ export function retainedSimpleAlkoxy(graph:GeneratedMolecule,atomIds:readonly nu
 /** Classify rooted graph regions by the groups attached to their parent unit.
  * Ambiguous or unsupported cyclic cores are deliberately left unclassified. */
 export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[],
-  retainedUnits:readonly (readonly number[])[]=[]):CompositionClass | undefined {
+  retainedUnits:readonly (readonly number[])[]=[], constructions:readonly {atomIds:readonly number[];type:CompositionClass}[]=[]):CompositionClass | undefined {
   const region=new Set(atomIds);
   const adjacent=(id:number,allowed:Set<number>)=>graph.bonds.flatMap(([a,b])=>a===id&&allowed.has(b)?[b]:b===id&&allowed.has(a)?[a]:[]);
   const roots=new Set(attachmentBonds.flatMap(([a,b])=>region.has(a)&&!region.has(b)?[a]:region.has(b)&&!region.has(a)?[b]:[]));
@@ -58,6 +59,8 @@ export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[
   }
   if(seen.size!==region.size)return;
   const classify=(atoms:Set<number>,root:number):CompositionClass|undefined=>{
+    const named=constructions.find(unit=>unit.atomIds.length===atoms.size&&unit.atomIds.every(id=>atoms.has(id)));
+    if(named)return named.type;
     if(retainedUnits.some(unit=>unit.length===atoms.size&&unit.every(id=>atoms.has(id))))return "simple";
     const rings=(graph.rings??[]).filter(ring=>ring.atomIds.every(id=>atoms.has(id)));
     let core:Set<number>;
@@ -75,15 +78,22 @@ export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[
       const element=graph.atoms.find(atom=>atom.id===root)?.element;
       if(element!=="C")core=new Set([root]);
       else {
+        // The free valence can be internal to a parent hydride. Enumerate
+        // chains containing the attachment atom in either direction.
         const paths:number[][]=[];
-        const walk=(id:number,path:number[])=>{const next=adjacent(id,atoms).filter(n=>!path.includes(n)
-          &&graph.atoms.find(atom=>atom.id===n)?.element==="C");
-          if(!next.length)paths.push(path);else for(const n of next)walk(n,[...path,n]);};
-        walk(root,[root]);
-        const carbonPaths=paths.filter(path=>path.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
-        if(!carbonPaths.length)return;
-        const longest=Math.max(...carbonPaths.map(path=>path.length));
-        core=new Set(carbonPaths.find(path=>path.length===longest));
+        const walk=(id:number,path:number[])=>{paths.push(path);
+          for(const n of adjacent(id,atoms).filter(n=>!path.includes(n)
+            &&graph.atoms.find(atom=>atom.id===n)?.element==="C"))walk(n,[...path,n]);};
+        for(const id of atoms)if(graph.atoms.find(atom=>atom.id===id)?.element==="C")walk(id,[id]);
+        const candidates=paths.filter(path=>path.includes(root));
+        if(!candidates.length)return;
+        const longest=Math.max(...candidates.map(path=>path.length));
+        const best=candidates.filter(path=>path.length===longest);
+        // Different longest cores can imply different constructions. Avoid
+        // choosing a chemical preference from atom order.
+        const signatures=best.map(path=>[...atoms].filter(id=>!path.includes(id)).length);
+        if(new Set(signatures).size!==1)return;
+        core=new Set(best[0]!);
       }
     }
     const pending=new Set([...atoms].filter(id=>!core.has(id))),children:CompositionClass[]=[];
@@ -184,6 +194,11 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
     const owner=component.parentId?byId.get(component.parentId):undefined;
     return owner&&retainedSimpleAlkoxy(graph,component.atomIds,attachmentEvidence(component,owner,graph,edges),component.text)?[component.atomIds]:[];
   });
+  const constructions=derivation.components.flatMap<{atomIds:number[];type:CompositionClass}>(component=>{
+    if(namedAlkanylEvidence(graph,component))return [{atomIds:component.atomIds,type:"simple" as const}];
+    if(namedSubstitutedAlkanyl(graph,component))return [{atomIds:component.atomIds,type:"compound" as const}];
+    return [];
+  });
   const exactNameIds=new Set(inventory.components.filter(item=>item.role==="substituent"||item.role==="prefix")
     .filter(item=>item.aspect==="identity"&&item.evidence==="available"&&item.start>=0&&item.end<=inventory.name.length
       &&inventory.name.slice(item.start,item.end)===item.text).map(item=>item.id));
@@ -238,9 +253,11 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
         :`${lang==="en"?`“${childName}”`:`«${childName}»`}${nestedText}`;
     });
     const retained=retainedSimpleAlkoxy(graph,component.atomIds,attachments,component.text);
-    const type=retained?"simple":classifyRegion(graph,component.atomIds,attachments,retainedUnits);
+    const alkanyl=namedAlkanylEvidence(graph,component);
+    const substituted=namedSubstitutedAlkanyl(graph,component);
+    const type=retained||alkanyl?"simple":substituted?"compound":classifyRegion(graph,component.atomIds,attachments,retainedUnits,constructions);
     if(!type)return;
-    const rule=retained?"P-63.2.2.2":type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const rule=retained?"P-63.2.2.2":alkanyl?("P-29.1.1; "+(alkanyl.token?"P-29.3.2.2":"P-29.3.2.1")):type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
     const explain=(lang:"en"|"es", includeChildren=true)=>{
       const text=displayedComponentName(component.text,lang);
       const attachmentEvidence=owner.id==="parent" ? substituentAttachmentExplanation(component,owner,derivation.components,graph,lang) : undefined;

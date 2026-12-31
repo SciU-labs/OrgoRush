@@ -157,6 +157,7 @@ export type PedagogicalCoverageDiagnostic = {
   inventory?: PedagogicalNameInventory;
   componentCoverage: {componentId: string; status: "explained" | "unexplained" | "insufficient-evidence"; decisionIds: string[]}[];
   primaryCompleteness?: { required: string[]; missing: string[] };
+  writtenLocantAudit?: {start:number;end:number;text:string;scopes:string[];verified:boolean}[];
   coverage: "complete" | "partial" | "none" | "unverified";
 };
 
@@ -217,6 +218,26 @@ export function auditPedagogicalCoverage(input: {
     return {componentId:component.id, status:component.evidence !== "available" ? "insufficient-evidence" as const
       : decisionIds.length ? "explained" as const : "unexplained" as const, decisionIds};
   });
+  // Scan the active spelling independently of the inventory. An omitted
+  // component must remain observable even when every produced unit is covered.
+  // Descriptor numbers and isotope mass numbers have their own grammar.
+  const atomNotation=[...input.name.matchAll(/\[\d*[A-Z][a-z]?(?:H\d*)?(?:[+-]\d*)?\]/g)]
+    .map(m=>[m.index!,m.index!+m[0].length] as const);
+  const writtenLocantAudit=[...input.name.matchAll(/\d+/g)].flatMap(match=>{
+    const start=match.index!,end=start+match[0].length;
+    const before=input.name.slice(0,start),after=input.name.slice(end);
+    const stereo=/\((?:\d+[RSEZ],)*$/.test(before)&&/^[RSEZ](?:,|\))/.test(after);
+    const isotope=atomNotation.some(([a,b])=>a<=start&&end<=b);
+    const charge=/\($/.test(before)&&/^[+-]\)/.test(after);
+    if(stereo||isotope||charge)return [];
+    const units=(inventory?.components??[]).filter(c=>c.aspect==="locants"&&c.start<=start&&c.end>=end
+      &&c.text.slice(start-c.start,end-c.start)===match[0]
+      &&c.locants.some(n=>String(n)===match[0]));
+    const verified=units.some(c=>componentCoverage.some(s=>s.componentId===c.id&&s.status==="explained"));
+    return [{start,end,text:match[0],scopes:units.map(c=>c.numberingScope),verified}];
+  });
+  const missingWritten=writtenLocantAudit.filter(token=>!token.verified);
+  if(missingWritten.length)causes.push("unverified-written-locants:"+missingWritten.map(t=>t.start).join(","));
   // An assembly assertion cannot cover unexplained constituents.
   for (const component of inventory?.components.filter(c=>c.aspect==="assembly") ?? []) {
     const state = componentCoverage.find(c=>c.componentId===component.id)!;
@@ -253,7 +274,7 @@ export function auditPedagogicalCoverage(input: {
     coveredNameFragments: presented.map(d => ({ decisionId: d.id,
       fragments: inventory?.components.filter(c => componentCoverage.some(status => status.componentId === c.id
         && status.status === "explained" && status.decisionIds.includes(d.id))).map(c=>c.text) ?? [] })),
-    inventory, componentCoverage, unjustifiedComponents, causes, ...(primaryCompleteness?{primaryCompleteness}:{}), coverage };
+    inventory, componentCoverage, unjustifiedComponents, causes, writtenLocantAudit, ...(primaryCompleteness?{primaryCompleteness}:{}), coverage };
 }
 
 /** Order existing presentation groups by the dependencies of their decisions.

@@ -1,0 +1,104 @@
+import type { GeneratedMolecule } from "./name-to-molecule.ts";
+import type { NameComponent } from "./compositional-name-model.ts";
+import { IUPAC_ROOTS, englishIupacRoot } from "./iupac-prefixes.ts";
+
+const stems=new Map<string,number>();
+for(let n=1;n<IUPAC_ROOTS.length;n++){
+  const root=IUPAC_ROOTS[n]!;
+  stems.set(root,n);stems.set(englishIupacRoot(root),n);
+}
+
+/** Interpret a written acyclic, unbranched alkanyl prefix. The free-valence
+ * position belongs to this chain, independently of its enclosing attachment. */
+export function namedAlkanylEvidence(graph: GeneratedMolecule, component: NameComponent) {
+  const text=component.text;
+  let size=0, position=1, token:{start:number;end:number}|undefined;
+  const explicit=/^([a-z]+)an-(\d+)-(?:yl|il)$/.exec(text);
+  const implicit=/^([a-z]+?)(?:yl|il)$/.exec(text);
+  if(explicit){
+    const stem=explicit[1]!;
+    size=stems.get(stem)??0;position=Number(explicit[2]);
+    const start=component.start+stem.length+3;
+    token={start,end:start+explicit[2]!.length};
+  } else if(implicit)size=stems.get(implicit[1]!)??0;
+  if(!size||position<1||position>size||component.atomIds.length!==size)return;
+  const ids=new Set(component.atomIds);
+  if(ids.size!==size||[...ids].some(id=>graph.atoms.find(a=>a.id===id)?.element!=="C"))return;
+  const internal=graph.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b));
+  const boundary=graph.bonds.filter(([a,b])=>ids.has(a)!==ids.has(b));
+  const sameEdge=(a:number,b:number,x:number,y:number)=>a===x&&b===y||a===y&&b===x;
+  if(internal.length!==size-1||boundary.length!==1||[...internal,...boundary].some(([, ,o])=>(o??1)!==1)
+    || !component.bondIds.some(([a,b])=>sameEdge(a,b,boundary[0]![0],boundary[0]![1]))
+    || component.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>sameEdge(a,b,x,y))))return;
+  const root=ids.has(boundary[0]![0])?boundary[0]![0]:boundary[0]![1];
+  const paths:number[][]=[];
+  const walk=(path:number[])=>{
+    if(path.length===size){if(path[position-1]===root)paths.push(path);return;}
+    const last=path.at(-1)!;
+    for(const [a,b] of internal){const next=a===last?b:b===last?a:undefined;
+      if(next!==undefined&&!path.includes(next))walk([...path,next]);}
+  };
+  for(const id of ids)walk([id]);
+  if(!paths.length)return;
+  return {paths,root,position,token,attachment:boundary[0]!,
+    numbering:paths[0]!.map((id,i):[number,number]=>[id,i+1])};
+}
+
+export function withNamedAlkanylEvidence(graph:GeneratedMolecule, components:NameComponent[]):NameComponent[]{
+  return components.map(component=>{
+    const proof=namedAlkanylEvidence(graph,component);
+    if(!proof)return component;
+    return {...component,internalNumbering:proof.numbering,
+      equivalentInternalNumberings:proof.paths.map(path=>path.map((id,i):[number,number]=>[id,i+1])),
+      ...(proof.token?{scopedWrittenLocants:[{...proof.token,atomId:proof.root,locant:proof.position}]}:{})};
+  });
+}
+
+/** Verify a substitutive construction such as 2-methylpropyl. The written
+ * parent and side chain, rather than branching alone, establish its class. */
+export function namedSubstitutedAlkanyl(graph:GeneratedMolecule, component:NameComponent):boolean {
+  const match=/^(\d+)-[a-z]+$|^(\d+)-[a-z]+-\d+-(?:yl|il)$/.exec(component.text);
+  if(!match)return false;
+  const position=Number(match[1]??match[2]);
+  // Try every stem split and accept only a graph-verified simple side chain
+  // and an independently numbered parent chain.
+  const tail=component.text.slice(String(position).length+1);
+  const ids=new Set(component.atomIds);
+  const boundary=graph.bonds.filter(([a,b])=>ids.has(a)!==ids.has(b));
+  const internal=graph.bonds.filter(([a,b])=>ids.has(a)&&ids.has(b));
+  const hasEdge=(a:number,b:number,x:number,y:number)=>a===x&&b===y||a===y&&b===x;
+  if(ids.size!==component.atomIds.length||[...ids].some(id=>graph.atoms.find(a=>a.id===id)?.element!=="C")
+    ||internal.length!==ids.size-1||boundary.length!==1
+    ||[...internal,...boundary].some(([, ,order])=>(order??1)!==1)
+    ||component.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>hasEdge(a,b,x,y)))
+    ||!component.bondIds.some(([a,b])=>hasEdge(a,b,boundary[0]![0],boundary[0]![1])))return false;
+  const root=ids.has(boundary[0]![0])?boundary[0]![0]:boundary[0]![1];
+  for(let split=1;split<tail.length;split++){
+    const sideText=tail.slice(0,split),baseText=tail.slice(split);
+    const sideStem=/^([a-z]+?)(?:yl|il)$/.exec(sideText)?.[1];
+    const base=/^([a-z]+?)(?:an-(\d+)-)?(?:yl|il)$/.exec(baseText);
+    const sideSize=sideStem&&stems.get(sideStem),baseSize=base?stems.get(base[1]!):undefined;
+    if(!sideSize||!baseSize||sideSize+baseSize!==ids.size||position<1||position>baseSize)continue;
+    const free=base?.[2]?Number(base[2]):1;
+    if(free<1||free>baseSize)continue;
+    const paths:number[][]=[];
+    const walk=(path:number[])=>{
+      if(path.length===baseSize){if(path[free-1]===root)paths.push(path);return;}
+      const last=path.at(-1)!;
+      for(const [a,b,o] of graph.bonds){const next=a===last?b:b===last?a:undefined;
+        if((o??1)===1&&next!==undefined&&ids.has(next)&&!path.includes(next))walk([...path,next]);}
+    };
+    for(const id of ids)walk([id]);
+    for(const path of paths){
+      const sideIds=component.atomIds.filter(id=>!path.includes(id));
+      const sideBoundary=graph.bonds.filter(([a,b])=>sideIds.includes(a)!==sideIds.includes(b));
+      if(sideBoundary.length!==1||!sideBoundary[0]!.includes(path[position-1]!))continue;
+      const sideRoot=sideIds.find(id=>id===sideBoundary[0]![0]||id===sideBoundary[0]![1]);
+      const sideComponent={...component,text:sideText,start:0,atomIds:sideIds,bondIds:graph.bonds.filter(([a,b])=>sideIds.includes(a)||sideIds.includes(b)).map(([a,b]):[number,number]=>[a,b])};
+      const proof=namedAlkanylEvidence(graph,sideComponent);
+      if(proof&&proof.root===sideRoot&&proof.position===1
+        &&path.every(id=>graph.atoms.find(a=>a.id===id)?.element==="C"))return true;
+    }
+  }
+  return false;
+}

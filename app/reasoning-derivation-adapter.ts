@@ -20,6 +20,7 @@ import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyE
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation, mappedParentSkeletonExplanation } from "./name-construction-pedagogy.ts";
+import { namedAlkanylEvidence } from "./named-alkanyl-evidence.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -57,6 +58,8 @@ export type PriorityReasoningStep = {
   decisionIds?: string[];
   primaryDecisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
+  /** Facts already owned by the primary parent lesson producer. */
+  parentFacts?: {chainCount?:true; root?:true; saturation?:true};
   tetrahedralDecisions?: PedagogicalDecision[];
   doubleBondUnits?: PedagogicalDoubleBond[];
   numberingDecisions?: PedagogicalDecision[];
@@ -361,6 +364,7 @@ function makeStep(input: {
   number: string; title: string; explanation: string; components: readonly NameComponent[];
   derivation: ValidatedNameDerivation; language: AppLanguage; graph: GeneratedMolecule;
   semanticRole?: PriorityReasoningStep["semanticRole"];
+  parentFacts?: PriorityReasoningStep["parentFacts"];
   alphabeticalOrder?: AlphabeticalOrderPresentation;
 }): PriorityReasoningStep {
   const { number, title, explanation, derivation, language, graph, alphabeticalOrder, semanticRole } = input;
@@ -567,7 +571,8 @@ function makeStep(input: {
   return { number, title, explanation, target: unionTarget(number, stepTargets),
     fragments: alphabeticalOrder ? undefined : fragmentView,
     fragmentTargets: alphabeticalOrder ? {} : fragmentTargets,
-    componentIds: components.map(component => component.id), source: "FULL", alphabeticalOrder, semanticRole };
+    componentIds: components.map(component => component.id), source: "FULL", alphabeticalOrder, semanticRole,
+    parentFacts:input.parentFacts };
 }
 
 function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]; plan: readonly PedagogicalStepPlan[];
@@ -912,6 +917,12 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
       for (const component of auditDerivation.components) {
         if (component.role === "parent") continue;
         for (const [index, written] of [...component.writtenLocants ?? [], ...component.scopedWrittenLocants ?? []].entries()) {
+          if(component.equivalentInternalNumberings){
+            const proof=namedAlkanylEvidence(input.graph,component);
+            if(!proof?.token||proof.token.start!==written.start||proof.token.end!==written.end
+              ||proof.position!==written.locant||proof.root!==written.atomId
+              ||!component.internalNumbering?.some(([id,n])=>id===proof.root&&n===proof.position))continue;
+          }
           const unit = inventory.components.find(item => item.id === component.id + ".written." + index);
           const numbering = [...component.numbering, ...component.internalNumbering ?? [], ...component.scopedInternalNumbering ?? []];
           if (!unit || unit.evidence !== "available" || unit.numberingScope !== component.id
@@ -922,6 +933,8 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
           const step = source && model.steps.find(item => item.decisionIds?.includes(source.id));
           if (!source || !step) continue;
           const id = "numbering.written:" + unit.id;
+          const alkanyl=namedAlkanylEvidence(input.graph,component);
+          const chainSize=alkanyl?.numbering.length;
           const decision: PedagogicalDecision = {
             id, kind:"conventional-numbering", family:"scoped-written-locant",
             rule:"P-14.3", evidenceSource:"Reconciled written locant and scoped atom numbering",
@@ -929,13 +942,19 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
             nameFragments:[], componentBindings:[nameComponentBinding(unit)], dependsOn:[source.id],
             verification:"verified",
             explanation:{
-              en:`Locant ${written.locant} belongs to the numbering of “${component.text}”.`,
-              es:`El localizador ${written.locant} pertenece a la numeración de «${component.text}».`,
+              en:alkanyl?.token&&alkanyl.token.start===written.start
+                ?`The ${chainSize}-carbon substituent is numbered independently. Its bond to the containing group is at C${written.locant}.`
+                :`Locant ${written.locant} belongs to the numbering of “${component.text}”.`,
+              es:alkanyl?.token&&alkanyl.token.start===written.start
+                ?`El sustituyente de ${chainSize} carbonos se numera independientemente. Su enlace al grupo que lo contiene está en C${written.locant}.`
+                :`El localizador ${written.locant} pertenece a la numeración de «${component.text}».`,
             },
           };
           decisions.push(decision);
           (step.decisionIds ??= []).push(id);
-          step.advancedExplanation = [step.advancedExplanation, decision.explanation[input.language]].filter(Boolean).join(" ");
+          if(alkanyl?.token&&alkanyl.token.start===written.start)
+            step.explanation=[step.explanation,decision.explanation[input.language]].filter(Boolean).join(" ");
+          else step.advancedExplanation = [step.advancedExplanation, decision.explanation[input.language]].filter(Boolean).join(" ");
         }
       }
     }
@@ -1438,7 +1457,6 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         : "El grupo funcional nitro se cita como prefijo; este nombre no tiene un grupo característico principal expresado mediante sufijo.",
       components:nitro});
   }
-  let genericParentWithCount:string|undefined;
   if (parent) {
     const ring = (graph.rings ?? []).find(candidate => candidate.atomIds.length >= 3 && candidate.atomIds.every(id => parent.atomIds.includes(id)));
     const carbonCount = parent.atomIds.filter(id => graph.atoms.find(atom => atom.id === id)?.element === "C").length;
@@ -1508,10 +1526,12 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const fusedRingControls=derivation.evidence?.construction==="fused-tricyclic-arene"
       ?derivation.components.filter(component=>component.id.startsWith("fused-ring:")||component.id==="fusion-bonds"||component.id==="fusion-atoms")
       :[];
-    if(!ring && !derivation.evidence && derivation.principalGroup!=="none"
-      && !(derivation.principalGroup==="amide" && roots.some(root=>root.locant==="N")))
-      genericParentWithCount=explanation+ringDetail;
+    const genericCount=!ring && !derivation.evidence && derivation.principalGroup!=="none"
+      && !(derivation.principalGroup==="amide" && roots.some(root=>root.locant==="N"));
+    const mappedCount=Boolean(derivation.evidence && !fusedTricyclicParent && !parentReason
+      && parent.explanationFacts?.parentChainCarbonCount);
     addStage({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,semanticRole:"parent",
+      parentFacts:genericCount||mappedCount?{chainCount:true}:undefined,
       components: [parent, ...fusedRingControls, ...(carbohydrate && byId.get("sugar-ring") ? [byId.get("sugar-ring")!] : [])] });
   }
   const heteroatomSubstituents=roots.filter(component=>component.locant==="N"||component.attachmentScope==="amide-nitrogen");
@@ -2030,11 +2050,8 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   // Polycarboxylic-acid parent evidence already describes the mapped chain
   // length, root and saturation together with the terminal carboxyl carbons.
   if (parentStep && parent && parentEvidence && derivation.evidence?.construction !== "polycarboxylic-acid") {
-    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status,
-      genericParentWithCount!==undefined && parentStep.explanation===genericParentWithCount
-      || Boolean(parent.explanationFacts?.parentChainCarbonCount
-        && parentStep.explanation===localizedComponentExplanation(parent,language)));
-    if(skeleton && !parentStep.explanation.includes(skeleton[language]))
+    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status,Boolean(parentStep.parentFacts?.chainCount));
+    if(skeleton)
       parentStep.explanation += " "+skeleton[language];
   }
   if(parentStep&&(parentStep.explanation.startsWith("The aromatic ring is the parent because")
@@ -2646,8 +2663,9 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   if (acid.atomIds.length!==5 || acid.atomIds.some(id=>!atomById.has(id)) || acid.bondIds.length!==4) return steps;
   parentStep.explanation=language==="en" ? "Propane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix."
     : "Propan- identifica la cadena principal de tres carbonos; el grupo carboxilo aporta el sufijo del ácido.";
-  const parentFacts=parentSkeletonExplanation(graph,parent.atomIds,false,true,true);
-  if(parentFacts)parentStep.explanation+=` ${parentFacts[language]}`;
+  // The shared parent-skeleton producer owns root and saturation. This
+  // specialized lesson already establishes the chain count.
+  parentStep.parentFacts={chainCount:true};
   parentStep.fragments=undefined; parentStep.fragmentTargets={};
   add(parentStep,"name:parent-acid",language === "en" ? "propanoic acid" : "ácido propanoico","parent",acid);
   add(parentStep,"parent",language === "en" ? "propanoic acid chain" : "cadena del ácido propanoico","parent",parent);

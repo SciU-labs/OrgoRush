@@ -36,6 +36,8 @@ export type NameComponent = {
   numberingScope?: string;
   /** Never merged with parent numbering: C1 of a branch is a different scope. */
   internalNumbering?: [number, number][];
+  /** Equivalent numbered paths for a named substituent, when symmetry permits. */
+  equivalentInternalNumberings?: [number,number][][];
   writtenLocants?: {start:number;end:number;atomId:number;locant:number}[];
   /** Additional scoped locants for coverage evidence, independent of visual links. */
   scopedWrittenLocants?: {start:number;end:number;atomId:number;locant:number}[];

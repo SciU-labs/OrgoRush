@@ -8,6 +8,7 @@ import { localizeAromaticNitrogenAcidName } from "./aromatic-nitrogen-acid-gramm
 import { localizeBenzeneRingAssemblyName } from "./benzene-ring-assembly.ts";
 import { reconcileCarbohydrateName } from "./carbohydrate-derivation.ts";
 import { englishIupacRoot, iupacRootForCarbonCount } from "./iupac-prefixes.ts";
+import { withNamedAlkanylEvidence } from "./named-alkanyl-evidence.ts";
 import type { NameComponent, PrincipalGroup, NameRuleEvidence, ValidatedCompositionalEvidence } from "./compositional-name-model.ts";
 import { getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { getMainChainStereoDescriptors } from "./double-bond-stereochemistry.ts";
@@ -319,8 +320,11 @@ export function reconcileSystematicName(actual: GeneratedMolecule, name: string)
   }
   const {entries}=cached;
   if (entries.has(name)) return entries.get(name)!;
-  const result = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name)
+  const raw = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name)
     ?? reconcileLocalizedAcid(actual,name);
+  const result=raw?{...raw,components:withNamedAlkanylEvidence(actual,raw.components),
+    ...(raw.symmetry?{symmetry:{...raw.symmetry,assignments:raw.symmetry.assignments.map(a=>({...a,
+      components:withNamedAlkanylEvidence(actual,a.components)}))}}:{})}:null;
   if (entries.size >= 16) entries.clear();
   entries.set(name, result);
   return result;
