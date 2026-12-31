@@ -948,8 +948,16 @@ function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,
         && candidate.explanation.includes(explanation)));
     });
     const alreadyExplained=Boolean(rootExplanation && step.explanation.includes(rootExplanation) && childrenExplained);
-    if(isRoot && !alreadyExplained && !step.explanation.includes(decision.explanation[language]))
-      step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
+    const separateChildren=decision.dependsOn.length>0 && decision.dependsOn.every(id=>{
+      const child=componentByDecision.get(id);
+      return child && model.steps.some(candidate=>candidate!==step && candidate.source==="FULL"
+        && candidate.semanticRole==="substituent-composition" && candidate.componentIds.includes(child.id)
+        && Boolean(candidate.explanation.trim()));
+    });
+    const presented=separateChildren ? decision.localExplanation?.[language]??decision.explanation[language]
+      : decision.explanation[language];
+    if(isRoot && !alreadyExplained && !step.explanation.includes(presented))
+      step.explanation=[step.explanation,presented].filter(Boolean).join(" ");
     {
       const references=[...new Set(decision.rule.split(/\s*;\s*/).filter(Boolean))];
       const why=decision.why?.[language]??"";
@@ -1562,7 +1570,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   const comparisonDetail=citationComparison && selected && reflected ? (language==="en"
     ? `Both directions give suffix locants ${selected[0].join(", ")} and prefix locants ${selected[1].join(", ")}. In citation order, the selected locants are ${selected.slice(2).map(v=>v.join(", ")).join("; ")}, compared with ${reflected.slice(2).map(v=>v.join(", ")).join("; ")} in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)).`
     : `Ambos sentidos dan los localizadores ${selected[0].join(", ")} al sufijo y ${selected[1].join(", ")} a los prefijos. En orden de cita, los localizadores seleccionados son ${selected.slice(2).map(v=>v.join(", ")).join("; ")}, frente a ${reflected.slice(2).map(v=>v.join(", ")).join("; ")} en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)).`) : "";
-  const finalNumberExplanation=[detailedNumberExplanation,comparisonDetail,...nestedNumberDetails].filter(Boolean).join(" ");
+  // The citation comparison already states the tied criteria and decisive
+  // difference. Parent attachment belongs to the substituent stage.
+  const finalNumberExplanation=citationComparison
+    ? [comparisonDetail,parentCarbonLocants.length>1?concreteNumbering[0]:"",...nestedNumberDetails].filter(Boolean).join(" ")
+    : [detailedNumberExplanation,comparisonDetail,...nestedNumberDetails].filter(Boolean).join(" ");
   if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",semanticRole:"numbering",
     explanation:finalNumberExplanation, components: numberComponents });
   const unsaturations=derivation.components.filter(component=>component.role==="unsaturation");
@@ -1899,7 +1911,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     if (owner && owner.target && numberedParentAtoms.length>0
       && numberedParentAtoms.every(id=>owner.target!.atomIds.includes(id))) {
       owner.decisionIds = [...owner.decisionIds ?? [],mappedParent.id];
-      if (!owner.explanation.includes(mappedParent.explanation[language]))
+      // A verified citation comparison already names the written positions
+      // and their parent scope.
+      if (!citationComparison && !owner.explanation.includes(mappedParent.explanation[language]))
         owner.explanation = [owner.explanation,mappedParent.explanation[language]].filter(Boolean).join(' ');
       if(mappedParent.why?.[language]&&!owner.advancedExplanation?.includes(mappedParent.why[language]))
         owner.advancedExplanation=[owner.advancedExplanation,mappedParent.why[language]].filter(Boolean).join(' ');
@@ -1975,7 +1989,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const summary=mappedSinglePrefixSummary({derivation,graph,language,activeName,localizedNames});
     const root=derivation.components.find(component=>component.role==="substituent" && component.parentId==="parent");
     const summaryStep=root && resultSteps.find(step=>step.semanticRole==="substituent-composition" && step.componentIds.includes(root.id));
-    if(summary && summaryStep && !summaryStep.explanation.includes(summary))summaryStep.explanation+=` ${summary}`;
+    // The root's composition decision already establishes its parent attachment.
+    // The summary is useful only when that decision was not presented.
+    const rootAttachmentPresented=root && summaryStep?.decisionIds?.includes(`substituent-composition:${root.id}`);
+    if(summary && summaryStep && !rootAttachmentPresented && !summaryStep.explanation.includes(summary))
+      summaryStep.explanation+=` ${summary}`;
     const semanticDerivation=input.activeName && input.activeName !== derivation.name
       ? reconcileSystematicName(graph,input.activeName) ?? derivation : derivation;
     const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation,
@@ -2567,8 +2585,10 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   };
   const acid = merge(parent,suffix);
   if (acid.atomIds.length!==5 || acid.atomIds.some(id=>!atomById.has(id)) || acid.bondIds.length!==4) return steps;
-  parentStep.explanation = language === "en" ? "Propane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix."
+  parentStep.explanation=language==="en" ? "Propane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix."
     : "Propan- identifica la cadena principal de tres carbonos; el grupo carboxilo aporta el sufijo del ácido.";
+  const parentFacts=parentSkeletonExplanation(graph,parent.atomIds,false,true,true);
+  if(parentFacts)parentStep.explanation+=` ${parentFacts[language]}`;
   parentStep.fragments=undefined; parentStep.fragmentTargets={};
   add(parentStep,"name:parent-acid",language === "en" ? "propanoic acid" : "ácido propanoico","parent",acid);
   add(parentStep,"parent",language === "en" ? "propanoic acid chain" : "cadena del ácido propanoico","parent",parent);

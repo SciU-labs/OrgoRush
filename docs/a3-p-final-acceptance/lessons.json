@@ -1,0 +1,6294 @@
+[
+  {
+    "id": "ibuprofen",
+    "language": "en",
+    "activeName": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+    "coverage": "unverified",
+    "components": [
+      {
+        "id": "parent",
+        "role": "parent",
+        "text": "propanoic acid",
+        "atomIds": [
+          11,
+          9,
+          10
+        ],
+        "bondIds": [
+          [
+            11,
+            9
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        "numbering": [
+          [
+            11,
+            1
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "suffix",
+        "role": "suffix",
+        "text": "oic acid",
+        "atomIds": [
+          11,
+          12,
+          13
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "aryl",
+        "role": "substituent",
+        "parentId": "parent",
+        "text": "4-(2-methylpropyl)phenyl",
+        "locant": 2,
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "numbering": [
+          [
+            8,
+            1
+          ],
+          [
+            5,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "aryl-prefix",
+        "role": "prefix",
+        "parentId": "aryl",
+        "text": "2-methylpropyl",
+        "locant": 4,
+        "atomIds": [
+          4,
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "numbering": []
+      }
+    ],
+    "decisions": [
+      {
+        "id": "substituent-composition:aryl-prefix",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.2; P-29.4.1",
+        "numberingScope": "aryl",
+        "dependsOn": [],
+        "atomIds": [
+          4,
+          2,
+          1,
+          3,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:aryl",
+        "kind": "substituent-recognition",
+        "rule": "P-29.1.3; P-29.5.1",
+        "numberingScope": "parent",
+        "dependsOn": [
+          "substituent-composition:aryl-prefix"
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3,
+          9
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "number": "01",
+        "title": "Principal functional group",
+        "components": [
+          "suffix"
+        ],
+        "decisions": [
+          "component.suffix",
+          "initial.normative"
+        ],
+        "primary": "The principal functional group is carboxylic acid and it is expressed by its characteristic suffix.",
+        "advanced": "IUPAC P-15; P-59.1.1–P-59.1.2; P-41; P-43. The mapped carboxylic acid group is the principal function and is expressed by the suffix “oic acid”.",
+        "target": {
+          "stepNumber": "01",
+          "atomIds": [
+            11,
+            12,
+            13
+          ],
+          "bondIds": [
+            [
+              11,
+              12
+            ],
+            [
+              11,
+              13
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"01\",\"function\",null,\"carboxylic acid\",\"suffix\"]",
+            "atomIds": [
+              11,
+              12,
+              13
+            ],
+            "bondIds": [
+              [
+                11,
+                12
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "02",
+        "title": "Parent structure",
+        "role": "parent",
+        "components": [
+          "parent"
+        ],
+        "decisions": [
+          "component.parent"
+        ],
+        "primary": "Propane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix. Its root is prop-. Its carbon bonds are single. The selected chain contains 3 carbons. Its root is prop-. Its carbon bonds are single.",
+        "advanced": "",
+        "target": {
+          "stepNumber": "02",
+          "atomIds": [
+            11,
+            9,
+            10
+          ],
+          "bondIds": [
+            [
+              11,
+              9
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "locants": [
+            [
+              11,
+              1
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              10,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"02\",\"parent\",null,\"propanoic acid\",\"name:parent-acid\"]",
+            "atomIds": [
+              11,
+              9,
+              10,
+              12,
+              13
+            ],
+            "bondIds": [
+              [
+                11,
+                9
+              ],
+              [
+                9,
+                10
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"02\",\"parent\",null,\"propanoic acid chain\",\"parent\"]",
+            "atomIds": [
+              11,
+              9,
+              10
+            ],
+            "bondIds": [
+              [
+                11,
+                9
+              ],
+              [
+                9,
+                10
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "03",
+        "title": "Numbering",
+        "role": "numbering",
+        "components": [
+          "parent",
+          "aryl"
+        ],
+        "primary": "Parent C2, phenyl C1/C4, and substituent C2 belong to independent numbering systems.",
+        "advanced": "",
+        "target": null,
+        "fragments": [
+          {
+            "id": "[\"03\",\"numbering\",null,\"1\",\"name:parent-locant-1\"]",
+            "atomIds": [
+              11
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"2\",\"name:parent-locant-2\"]",
+            "atomIds": [
+              9,
+              8
+            ],
+            "bondIds": [
+              [
+                9,
+                8
+              ]
+            ],
+            "locants": [
+              [
+                9,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"3\",\"name:parent-locant-3\"]",
+            "atomIds": [
+              10
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                10,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"1\",\"name:phenyl-locant-1\"]",
+            "atomIds": [
+              8
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                8,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"4\",\"name:phenyl-locant-4\"]",
+            "atomIds": [
+              5
+            ],
+            "bondIds": [
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": [
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"1\",\"name:alkyl-locant-1\"]",
+            "atomIds": [
+              4
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                4,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"2\",\"name:alkyl-locant-2\"]",
+            "atomIds": [
+              2
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"3\",\"name:alkyl-locant-3\"]",
+            "atomIds": [
+              1
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                1,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "04",
+        "title": "Build the substituent chain",
+        "role": "substituent-composition",
+        "components": [
+          "aryl-prefix"
+        ],
+        "decisions": [
+          "component.aryl-prefix",
+          "numbering.mapped.branch.aryl.aryl-prefix.attachment",
+          "branch.aryl.aryl-prefix.attachment",
+          "substituent-composition:aryl-prefix"
+        ],
+        "primary": "Numbering within 2-methylpropyl starts at its attachment atom (C1): its longest chain has 3 carbons, with a 1-carbon branch at C2. These locants belong to the substituent and are independent of phenyl ring position 4. The aromatic ring is attached to C2 of the parent; the ring atom at that attachment is position 1. Locant 4 in “4-(2-methylpropyl)phenyl” places “2-methylpropyl” on that ring.",
+        "advanced": "The structural map supports the C2–C1 connection between the parent and ring position 1. P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        "target": {
+          "stepNumber": "04",
+          "atomIds": [
+            4,
+            2,
+            1,
+            3
+          ],
+          "bondIds": [
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"04\",\"substituent\",null,\"2-methylpropyl at 4\",\"aryl-prefix\"]",
+            "atomIds": [
+              4,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "05",
+        "title": "Substituents and locants",
+        "role": "substituent-composition",
+        "components": [
+          "aryl"
+        ],
+        "decisions": [
+          "component.aryl",
+          "substituent-composition:aryl"
+        ],
+        "primary": "“4-(2-methylpropyl)phenyl” attaches at parent C2 (position 2).",
+        "advanced": "P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution. The rooted substituent is –CH₂–CH(CH₃)₂; its internal C2 numbering starts at the ring attachment and is independent of parent C2. The parent contributes “propanoic acid”; the complete substituent “4-(2-methylpropyl)phenyl” is cited at parent position 2. The substituent “4-(2-methylpropyl)phenyl” is an aromatic ring unit attached at parent C2.",
+        "target": {
+          "stepNumber": "05",
+          "atomIds": [
+            8,
+            7,
+            6,
+            5,
+            15,
+            14,
+            4,
+            2,
+            1,
+            3
+          ],
+          "bondIds": [
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              15,
+              14
+            ],
+            [
+              14,
+              8
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              9,
+              8
+            ]
+          ],
+          "locants": [
+            [
+              8,
+              1
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"05\",\"substituent\",null,\"4-(2-methylpropyl)phenyl\",\"aryl\"]",
+            "atomIds": [
+              8,
+              7,
+              6,
+              5,
+              15,
+              14,
+              4,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                8,
+                7
+              ],
+              [
+                7,
+                6
+              ],
+              [
+                6,
+                5
+              ],
+              [
+                5,
+                15
+              ],
+              [
+                15,
+                14
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                9,
+                8
+              ]
+            ],
+            "locants": [
+              [
+                8,
+                1
+              ],
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "[\"05\",\"substituent\",null,\"fenilo\",\"name:phenyl\"]",
+            "atomIds": [
+              8,
+              7,
+              6,
+              5,
+              15,
+              14
+            ],
+            "bondIds": [
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                5,
+                15
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"05\",\"substituent\",null,\"2-methylpropyl\",\"name:2-methylpropyl\"]",
+            "atomIds": [
+              4,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": [
+              [
+                2,
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "06",
+        "title": "Stereochemistry",
+        "role": "stereo",
+        "components": [],
+        "decisions": [
+          "tetrahedral.9"
+        ],
+        "primary": "C2 is stereogenic because its four ligands differ. CIP order: 1 carboxyl group (–C(=O)OH) > 2 aromatic ring > 3 –CH₃ > 4 hydrogen. The configuration is unspecified, so no R/S descriptor is assigned.",
+        "advanced": "C2. Multiple bonds are represented by duplicate atoms in the comparison. 1 ahead of 2: the first atoms match, so compare [O, O, O] with [C, C, C] at the next bonds. At the first difference, oxygen outranks carbon (8 > 6). 2 ahead of 3: the first atoms match, so compare [C, C, C] with [H, H, H] at the next bonds. At the first difference, carbon outranks hydrogen (6 > 1). 3 ahead of 4: the directly attached atoms differ. At the first difference, carbon outranks hydrogen (6 > 1). The priority order alone gives no spatial arrangement. In a preferred name, Ξ can indicate an unknown configuration. IUPAC P-92.2.1; P-92.1.4.2; P-91.2.1.2.1.",
+        "target": {
+          "stepNumber": "06",
+          "atomIds": [
+            9,
+            11,
+            12,
+            13,
+            8,
+            7,
+            14,
+            15,
+            5,
+            4,
+            6,
+            2,
+            1,
+            3,
+            10
+          ],
+          "bondIds": [
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ],
+            [
+              8,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "locants": [
+            [
+              9,
+              2
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"06\",\"stereo\",null,\"C2\",\"stereo-center:9\"]",
+            "atomIds": [
+              9
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                9,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"06\",\"stereo\",null,\"Priority 1 · carboxyl group (–C(=O)OH)\",\"stereo-ligand:9:1\"]",
+            "atomIds": [
+              11,
+              12,
+              13
+            ],
+            "bondIds": [
+              [
+                9,
+                11
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"06\",\"stereo\",null,\"Priority 2 · aromatic ring\",\"stereo-ligand:9:2\"]",
+            "atomIds": [
+              8,
+              7,
+              14,
+              15,
+              5,
+              4,
+              6,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                8,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                5,
+                15
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"06\",\"stereo\",null,\"Priority 3 · –CH₃\",\"stereo-ligand:9:3\"]",
+            "atomIds": [
+              10
+            ],
+            "bondIds": [
+              [
+                9,
+                10
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ibuprofen",
+    "language": "es",
+    "activeName": "ácido 2-[4-(2-metilpropil)fenil]propanoico",
+    "coverage": "unverified",
+    "components": [
+      {
+        "id": "parent",
+        "role": "parent",
+        "text": "propanoic acid",
+        "atomIds": [
+          11,
+          9,
+          10
+        ],
+        "bondIds": [
+          [
+            11,
+            9
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        "numbering": [
+          [
+            11,
+            1
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "suffix",
+        "role": "suffix",
+        "text": "oic acid",
+        "atomIds": [
+          11,
+          12,
+          13
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "aryl",
+        "role": "substituent",
+        "parentId": "parent",
+        "text": "4-(2-methylpropyl)phenyl",
+        "locant": 2,
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "numbering": [
+          [
+            8,
+            1
+          ],
+          [
+            5,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "aryl-prefix",
+        "role": "prefix",
+        "parentId": "aryl",
+        "text": "2-methylpropyl",
+        "locant": 4,
+        "atomIds": [
+          4,
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "numbering": []
+      }
+    ],
+    "decisions": [
+      {
+        "id": "substituent-composition:aryl-prefix",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.2; P-29.4.1",
+        "numberingScope": "aryl",
+        "dependsOn": [],
+        "atomIds": [
+          4,
+          2,
+          1,
+          3,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:aryl",
+        "kind": "substituent-recognition",
+        "rule": "P-29.1.3; P-29.5.1",
+        "numberingScope": "parent",
+        "dependsOn": [
+          "substituent-composition:aryl-prefix"
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3,
+          9
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "number": "01",
+        "title": "Grupo funcional principal",
+        "components": [
+          "suffix"
+        ],
+        "decisions": [
+          "component.suffix",
+          "initial.normative"
+        ],
+        "primary": "La función principal es ácido carboxílico y se expresa mediante su sufijo característico.",
+        "advanced": "IUPAC P-15; P-59.1.1–P-59.1.2; P-41; P-43. El grupo ácido carboxílico identificado es la función principal y se expresa mediante el sufijo «oico».",
+        "target": {
+          "stepNumber": "01",
+          "atomIds": [
+            11,
+            12,
+            13
+          ],
+          "bondIds": [
+            [
+              11,
+              12
+            ],
+            [
+              11,
+              13
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"01\",\"function\",null,\"ácido carboxílico\",\"suffix\"]",
+            "atomIds": [
+              11,
+              12,
+              13
+            ],
+            "bondIds": [
+              [
+                11,
+                12
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "02",
+        "title": "Estructura principal",
+        "role": "parent",
+        "components": [
+          "parent"
+        ],
+        "decisions": [
+          "component.parent"
+        ],
+        "primary": "Propan- identifica la cadena principal de tres carbonos; el grupo carboxilo aporta el sufijo del ácido. Su raíz es prop-. Sus enlaces carbono-carbono son simples.",
+        "advanced": "",
+        "target": {
+          "stepNumber": "02",
+          "atomIds": [
+            11,
+            9,
+            10
+          ],
+          "bondIds": [
+            [
+              11,
+              9
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "locants": [
+            [
+              11,
+              1
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              10,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"02\",\"parent\",null,\"ácido propanoico\",\"name:parent-acid\"]",
+            "atomIds": [
+              11,
+              9,
+              10,
+              12,
+              13
+            ],
+            "bondIds": [
+              [
+                11,
+                9
+              ],
+              [
+                9,
+                10
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"02\",\"parent\",null,\"cadena del ácido propanoico\",\"parent\"]",
+            "atomIds": [
+              11,
+              9,
+              10
+            ],
+            "bondIds": [
+              [
+                11,
+                9
+              ],
+              [
+                9,
+                10
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "03",
+        "title": "Numeración",
+        "role": "numbering",
+        "components": [
+          "parent",
+          "aryl"
+        ],
+        "primary": "El C2 de la estructura principal, los C1/C4 del fenilo y el C2 del sustituyente pertenecen a sistemas de numeración independientes.",
+        "advanced": "",
+        "target": null,
+        "fragments": [
+          {
+            "id": "[\"03\",\"numbering\",null,\"1\",\"name:parent-locant-1\"]",
+            "atomIds": [
+              11
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"2\",\"name:parent-locant-2\"]",
+            "atomIds": [
+              9,
+              8
+            ],
+            "bondIds": [
+              [
+                9,
+                8
+              ]
+            ],
+            "locants": [
+              [
+                9,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"3\",\"name:parent-locant-3\"]",
+            "atomIds": [
+              10
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                10,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"1\",\"name:phenyl-locant-1\"]",
+            "atomIds": [
+              8
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                8,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"4\",\"name:phenyl-locant-4\"]",
+            "atomIds": [
+              5
+            ],
+            "bondIds": [
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": [
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"1\",\"name:alkyl-locant-1\"]",
+            "atomIds": [
+              4
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                4,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"2\",\"name:alkyl-locant-2\"]",
+            "atomIds": [
+              2
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",null,\"3\",\"name:alkyl-locant-3\"]",
+            "atomIds": [
+              1
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                1,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "04",
+        "title": "Construcción de la cadena del sustituyente",
+        "role": "substituent-composition",
+        "components": [
+          "aryl-prefix"
+        ],
+        "decisions": [
+          "component.aryl-prefix",
+          "numbering.mapped.branch.aryl.aryl-prefix.attachment",
+          "branch.aryl.aryl-prefix.attachment",
+          "substituent-composition:aryl-prefix"
+        ],
+        "primary": "La numeración interna de «2-metilpropilo» comienza en el átomo unido al anillo (C1): la cadena más larga tiene 3 carbonos y presenta un ramal de 1 carbono en C2. Esos localizadores pertenecen al sustituyente y son independientes del C4 del fenilo. El anillo aromático se une a C2 de la estructura principal; el carbono del anillo que establece esa unión es su posición 1. El localizador 4 sitúa «2-metilpropil» en C4 del anillo de «4-(2-metilpropil)fenil».",
+        "advanced": "El mapa estructural respalda la conexión C2–C1 entre la estructura principal y la posición 1 del anillo. P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución. P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución.",
+        "target": {
+          "stepNumber": "04",
+          "atomIds": [
+            4,
+            2,
+            1,
+            3
+          ],
+          "bondIds": [
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"04\",\"substituent\",null,\"2-metilpropilo en 4\",\"aryl-prefix\"]",
+            "atomIds": [
+              4,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "05",
+        "title": "Sustituyentes y localizadores",
+        "role": "substituent-composition",
+        "components": [
+          "aryl"
+        ],
+        "decisions": [
+          "component.aryl",
+          "substituent-composition:aryl"
+        ],
+        "primary": "«4-(2-metilpropil)fenil» se une a C2 de la estructura principal (posición 2).",
+        "advanced": "P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución. El sustituyente tiene estructura –CH₂–CH(CH₃)₂; su numeración interna comienza en el punto de unión al anillo y es independiente del C2 de la estructura principal. La estructura principal aporta «ácido propanoico»; el sustituyente completo «4-(2-metilpropil)fenil» se cita en la posición 2 de esa estructura. El sustituyente «4-(2-metilpropil)fenil» es una unidad de anillo aromático unido en C2 de la estructura principal.",
+        "target": {
+          "stepNumber": "05",
+          "atomIds": [
+            8,
+            7,
+            6,
+            5,
+            15,
+            14,
+            4,
+            2,
+            1,
+            3
+          ],
+          "bondIds": [
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              15,
+              14
+            ],
+            [
+              14,
+              8
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              9,
+              8
+            ]
+          ],
+          "locants": [
+            [
+              8,
+              1
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"05\",\"substituent\",null,\"4-(2-metilpropil)fenilo\",\"aryl\"]",
+            "atomIds": [
+              8,
+              7,
+              6,
+              5,
+              15,
+              14,
+              4,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                8,
+                7
+              ],
+              [
+                7,
+                6
+              ],
+              [
+                6,
+                5
+              ],
+              [
+                5,
+                15
+              ],
+              [
+                15,
+                14
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                9,
+                8
+              ]
+            ],
+            "locants": [
+              [
+                8,
+                1
+              ],
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "[\"05\",\"substituent\",null,\"fenilo\",\"name:phenyl\"]",
+            "atomIds": [
+              8,
+              7,
+              6,
+              5,
+              15,
+              14
+            ],
+            "bondIds": [
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                5,
+                15
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"05\",\"substituent\",null,\"2-metilpropilo\",\"name:2-methylpropyl\"]",
+            "atomIds": [
+              4,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": [
+              [
+                2,
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "06",
+        "title": "Estereoquímica",
+        "role": "stereo",
+        "components": [],
+        "decisions": [
+          "tetrahedral.9"
+        ],
+        "primary": "C2 es estereogénico porque sus cuatro ligandos son distintos. Orden CIP: 1 grupo carboxilo (–C(=O)OH) > 2 anillo aromático > 3 –CH₃ > 4 hidrógeno. La configuración está sin especificar, por lo que no se asigna un descriptor R/S.",
+        "advanced": "C2. Los enlaces múltiples se representan mediante átomos duplicados en la comparación. 1 antes de 2: los primeros átomos coinciden y se comparan [O, O, O] y [C, C, C] en los enlaces siguientes. En la primera diferencia, oxígeno tiene prioridad sobre carbono (8 > 6). 2 antes de 3: los primeros átomos coinciden y se comparan [C, C, C] y [H, H, H] en los enlaces siguientes. En la primera diferencia, carbono tiene prioridad sobre hidrógeno (6 > 1). 3 antes de 4: difieren los átomos unidos directamente. En la primera diferencia, carbono tiene prioridad sobre hidrógeno (6 > 1). El orden de prioridad por sí solo no establece la disposición espacial. En un nombre preferido, Ξ puede indicar una configuración desconocida. IUPAC P-92.2.1; P-92.1.4.2; P-91.2.1.2.1.",
+        "target": {
+          "stepNumber": "06",
+          "atomIds": [
+            9,
+            11,
+            12,
+            13,
+            8,
+            7,
+            14,
+            15,
+            5,
+            4,
+            6,
+            2,
+            1,
+            3,
+            10
+          ],
+          "bondIds": [
+            [
+              9,
+              11
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ],
+            [
+              8,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "locants": [
+            [
+              9,
+              2
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"06\",\"stereo\",null,\"C2\",\"stereo-center:9\"]",
+            "atomIds": [
+              9
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                9,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"06\",\"stereo\",null,\"Prioridad 1 · grupo carboxilo (–C(=O)OH)\",\"stereo-ligand:9:1\"]",
+            "atomIds": [
+              11,
+              12,
+              13
+            ],
+            "bondIds": [
+              [
+                9,
+                11
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"06\",\"stereo\",null,\"Prioridad 2 · anillo aromático\",\"stereo-ligand:9:2\"]",
+            "atomIds": [
+              8,
+              7,
+              14,
+              15,
+              5,
+              4,
+              6,
+              2,
+              1,
+              3
+            ],
+            "bondIds": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                8,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                5,
+                15
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"06\",\"stereo\",null,\"Prioridad 3 · –CH₃\",\"stereo-ligand:9:3\"]",
+            "atomIds": [
+              10
+            ],
+            "bondIds": [
+              [
+                9,
+                10
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "metoprolol",
+    "language": "en",
+    "activeName": "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+    "coverage": "partial",
+    "components": [
+      {
+        "id": "parent",
+        "role": "parent",
+        "text": "propan-2-ol",
+        "atomIds": [
+          10,
+          11,
+          13
+        ],
+        "bondIds": [
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "numbering": [
+          [
+            10,
+            1
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            13,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "suffix",
+        "role": "suffix",
+        "text": "ol",
+        "atomIds": [
+          11,
+          12
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-6-link",
+        "role": "prefix",
+        "parentId": "group-6",
+        "text": "oxy",
+        "atomIds": [
+          2
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-6-alkyl",
+        "role": "prefix",
+        "parentId": "group-6",
+        "text": "meth",
+        "atomIds": [
+          1
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-6",
+        "role": "prefix",
+        "parentId": "group-3",
+        "text": "2-methoxy",
+        "locant": 2,
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": [
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "group-3-core",
+        "role": "prefix",
+        "parentId": "group-3",
+        "text": "ethyl",
+        "atomIds": [
+          4,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "numbering": [
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "group-3",
+        "role": "prefix",
+        "parentId": "group-0",
+        "text": "4-(2-methoxyethyl)",
+        "locant": 4,
+        "atomIds": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": [
+          [
+            5,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "group-0-core",
+        "role": "prefix",
+        "parentId": "group-0",
+        "text": "phenoxy",
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          19,
+          18
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "numbering": [
+          [
+            8,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "group-0-link",
+        "role": "prefix",
+        "parentId": "group-0",
+        "text": "oxy",
+        "atomIds": [
+          9
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-0",
+        "role": "substituent",
+        "parentId": "parent",
+        "text": "1-[4-(2-methoxyethyl)phenoxy]",
+        "locant": 1,
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": [
+          [
+            10,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "group-30-link",
+        "role": "prefix",
+        "parentId": "group-30",
+        "text": "amino",
+        "atomIds": [
+          14
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-30-alkyl",
+        "role": "prefix",
+        "parentId": "group-30",
+        "text": "propan-2-yl",
+        "atomIds": [
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-30",
+        "role": "substituent",
+        "parentId": "parent",
+        "text": "3-(propan-2-ylamino)",
+        "locant": 3,
+        "atomIds": [
+          14,
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "numbering": [
+          [
+            13,
+            3
+          ]
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "substituent-composition:group-6-link",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-6",
+        "dependsOn": [],
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-6-alkyl",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-6",
+        "dependsOn": [],
+        "atomIds": [
+          1,
+          2
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-6",
+        "kind": "side-chain-recognition",
+        "rule": "P-63.2.2.2",
+        "numberingScope": "group-3",
+        "dependsOn": [
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6-alkyl"
+        ],
+        "atomIds": [
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-3-core",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-3",
+        "dependsOn": [],
+        "atomIds": [
+          4,
+          3,
+          2
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-3",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.2; P-29.4.1",
+        "numberingScope": "group-0",
+        "dependsOn": [
+          "substituent-composition:group-6",
+          "substituent-composition:group-3-core"
+        ],
+        "atomIds": [
+          4,
+          3,
+          2,
+          1,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-0-link",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-0",
+        "dependsOn": [],
+        "atomIds": [
+          9,
+          8
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            9
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-0",
+        "kind": "substituent-recognition",
+        "rule": "P-29.1.3; P-29.5.1",
+        "numberingScope": "parent",
+        "dependsOn": [
+          "substituent-composition:group-3",
+          "substituent-composition:group-0-link"
+        ],
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1,
+          10
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-30-link",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-30",
+        "dependsOn": [],
+        "atomIds": [
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-30-alkyl",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.2; P-29.4.1",
+        "numberingScope": "group-30",
+        "dependsOn": [],
+        "atomIds": [
+          15,
+          16,
+          17,
+          14
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-30",
+        "kind": "substituent-recognition",
+        "rule": "P-29.1.3; P-29.5.1",
+        "numberingScope": "parent",
+        "dependsOn": [
+          "substituent-composition:group-30-link",
+          "substituent-composition:group-30-alkyl"
+        ],
+        "atomIds": [
+          14,
+          15,
+          16,
+          17,
+          13
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "number": "01",
+        "title": "Principal functional group",
+        "components": [
+          "suffix"
+        ],
+        "decisions": [
+          "component.suffix",
+          "initial.normative"
+        ],
+        "primary": "The suffix ol identifies 1 hydroxyl group (1 aliphatic).",
+        "advanced": "IUPAC P-15; P-59.1.1–P-59.1.2; P-41; P-43. The mapped alcohol group is the principal function and is expressed by the suffix “ol”.",
+        "target": {
+          "stepNumber": "01",
+          "atomIds": [
+            11,
+            12
+          ],
+          "bondIds": [
+            [
+              11,
+              12
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"01\",\"function\",59,\"ol\",\"suffix\"]",
+            "atomIds": [
+              11,
+              12
+            ],
+            "bondIds": [
+              [
+                11,
+                12
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "02",
+        "title": "Parent structure",
+        "role": "parent",
+        "components": [
+          "parent"
+        ],
+        "decisions": [
+          "component.parent"
+        ],
+        "primary": "The uninterrupted chain of 3 carbons carries the hydroxyl. Extending it through N or O would interrupt the carbon chain. Its root is prop-. Its carbon bonds are single.",
+        "advanced": "",
+        "target": {
+          "stepNumber": "02",
+          "atomIds": [
+            10,
+            11,
+            13
+          ],
+          "bondIds": [
+            [
+              10,
+              11
+            ],
+            [
+              11,
+              13
+            ]
+          ],
+          "locants": [
+            [
+              10,
+              1
+            ],
+            [
+              11,
+              2
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"02\",\"parent\",50,\"propan-2-ol\",\"parent\"]",
+            "atomIds": [
+              10,
+              11,
+              13
+            ],
+            "bondIds": [
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": [
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                13,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "03",
+        "title": "Numbering",
+        "role": "numbering",
+        "components": [
+          "parent"
+        ],
+        "decisions": [
+          "numbering.mapped.parent",
+          "component.parent-numbering"
+        ],
+        "primary": "Both directions give suffix locants 2 and prefix locants 1, 3. In citation order, the selected locants are 1; 3, compared with 3; 1 in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)). The parent chain is numbered C1–C3. The locants 1, 2, 3 identify positions on the parent structure.",
+        "advanced": "IUPAC P-14.3.1 and P-14.3.2: Arabic numerals are locants and are placed before the name part they refer to; the structural map links each written locant to its atom.",
+        "target": {
+          "stepNumber": "03",
+          "atomIds": [
+            11,
+            10,
+            13
+          ],
+          "bondIds": [],
+          "locants": [
+            [
+              11,
+              2
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"03\",\"parent\",50,\"propan-2-ol\",\"parent\"]",
+            "atomIds": [
+              10,
+              11,
+              13
+            ],
+            "bondIds": [
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": [
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                13,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",57,\"2\",\"locant:parent:11:2\"]",
+            "atomIds": [
+              11
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                11,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",0,\"1\",\"locant:parent:10:1\"]",
+            "atomIds": [
+              10
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                10,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",30,\"3\",\"locant:parent:13:3\"]",
+            "atomIds": [
+              13
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                13,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "04",
+        "title": "Build the alkoxy substituent",
+        "role": "substituent-composition",
+        "components": [
+          "group-6-link",
+          "group-6-alkyl",
+          "group-6"
+        ],
+        "decisions": [
+          "component.group-6-link",
+          "component.group-6-alkyl",
+          "component.group-6",
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6-alkyl",
+          "substituent-composition:group-6"
+        ],
+        "primary": "The substituent attaches through the ether oxygen. One methyl group is bonded to the ether oxygen. The methoxy group attaches at C2 of the 2-methoxyethyl group.",
+        "advanced": "P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group. P-63.2.2.2 treats this retained alkoxy prefix as simple.",
+        "target": {
+          "stepNumber": "04",
+          "atomIds": [
+            2,
+            1
+          ],
+          "bondIds": [
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "locants": [
+            [
+              3,
+              2
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"04\",\"substituent\",12,\"oxy\",\"group-6-link\"]",
+            "atomIds": [
+              2
+            ],
+            "bondIds": [
+              [
+                3,
+                2
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"04\",\"substituent\",8,\"meth\",\"group-6-alkyl\"]",
+            "atomIds": [
+              1
+            ],
+            "bondIds": [
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"04\",\"substituent\",6,\"2-methoxy\",\"group-6\"]",
+            "atomIds": [
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": [
+              [
+                3,
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "05",
+        "title": "Build the substituent chain",
+        "role": "substituent-composition",
+        "components": [
+          "group-3-core",
+          "group-3"
+        ],
+        "decisions": [
+          "component.group-3-core",
+          "component.group-3",
+          "substituent-composition:group-3-core",
+          "substituent-composition:group-3"
+        ],
+        "primary": "The 2-methoxyethyl carbon chain starts at C1, the carbon attached to the preceding group. The 2-methoxyethyl group attaches at C4 of the phenoxy ring.",
+        "advanced": "P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group. P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        "target": {
+          "stepNumber": "05",
+          "atomIds": [
+            4,
+            3,
+            2,
+            1
+          ],
+          "bondIds": [
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "locants": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"05\",\"substituent\",15,\"ethyl\",\"group-3-core\"]",
+            "atomIds": [
+              4,
+              3
+            ],
+            "bondIds": [
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": [
+              [
+                4,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"05\",\"substituent\",3,\"4-(2-methoxyethyl)\",\"group-3\"]",
+            "atomIds": [
+              4,
+              3,
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": [
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "[\"05\",\"numbering\",6,\"2\",\"locant:group-3-core:3:2\"]",
+            "atomIds": [
+              3
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                3,
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "06",
+        "title": "Build the aromatic substituent",
+        "role": "substituent-composition",
+        "components": [
+          "group-0-core",
+          "group-0-link"
+        ],
+        "decisions": [
+          "component.group-0-core",
+          "component.group-0-link",
+          "substituent-composition:group-0-link"
+        ],
+        "primary": "In this phenoxy ring, C1 is the atom bonded to oxygen. Oxygen joins the two carbon regions.",
+        "advanced": "P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        "target": {
+          "stepNumber": "06",
+          "atomIds": [
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            9
+          ],
+          "bondIds": [
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              10,
+              9
+            ]
+          ],
+          "locants": [
+            [
+              8,
+              1
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"06\",\"substituent\",21,\"phenoxy\",\"group-0-core\"]",
+            "atomIds": [
+              8,
+              7,
+              6,
+              5,
+              19,
+              18
+            ],
+            "bondIds": [
+              [
+                8,
+                7
+              ],
+              [
+                7,
+                6
+              ],
+              [
+                6,
+                5
+              ],
+              [
+                5,
+                19
+              ],
+              [
+                19,
+                18
+              ],
+              [
+                18,
+                8
+              ],
+              [
+                9,
+                8
+              ]
+            ],
+            "locants": [
+              [
+                8,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"06\",\"substituent\",25,\"oxy\",\"group-0-link\"]",
+            "atomIds": [
+              9
+            ],
+            "bondIds": [
+              [
+                10,
+                9
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"06\",\"numbering\",3,\"4\",\"locant:group-0-core:5:4\"]",
+            "atomIds": [
+              5
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                5,
+                4
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "07",
+        "title": "Build the amino substituent",
+        "role": "substituent-composition",
+        "components": [
+          "group-30-link",
+          "group-30-alkyl"
+        ],
+        "decisions": [
+          "component.group-30-link",
+          "component.group-30-alkyl",
+          "substituent-composition:group-30-link",
+          "substituent-composition:group-30-alkyl"
+        ],
+        "primary": "The substituent attaches through the amine nitrogen. One propan-2-yl group is bonded to the amine nitrogen.",
+        "advanced": "P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group. P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        "target": {
+          "stepNumber": "07",
+          "atomIds": [
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"07\",\"substituent\",44,\"amino\",\"group-30-link\"]",
+            "atomIds": [
+              14
+            ],
+            "bondIds": [
+              [
+                13,
+                14
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"07\",\"substituent\",33,\"propan-2-yl\",\"group-30-alkyl\"]",
+            "atomIds": [
+              15,
+              16,
+              17
+            ],
+            "bondIds": [
+              [
+                14,
+                15
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "08",
+        "title": "Substituents and locants",
+        "role": "substituent-composition",
+        "components": [
+          "group-0",
+          "group-30"
+        ],
+        "decisions": [
+          "component.group-0",
+          "component.group-30",
+          "substituent-composition:group-0",
+          "substituent-composition:group-30"
+        ],
+        "primary": "“1-[4-(2-methoxyethyl)phenoxy]” attaches at parent C1 (position 1) through O. “3-(propan-2-ylamino)” attaches at parent C3 (position 3) through N.",
+        "advanced": "P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution. The 4-(2-methoxyethyl)phenoxy group attaches at C1 of the parent structure. The propan-2-ylamino group attaches at C3 of the parent structure.",
+        "target": {
+          "stepNumber": "08",
+          "atomIds": [
+            9,
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            4,
+            3,
+            2,
+            1,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              10,
+              9
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": [
+            [
+              10,
+              1
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"08\",\"substituent\",0,\"1-[4-(2-methoxyethyl)phenoxy]\",\"group-0\"]",
+            "atomIds": [
+              9,
+              8,
+              7,
+              6,
+              5,
+              19,
+              18,
+              4,
+              3,
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                10,
+                9
+              ],
+              [
+                8,
+                7
+              ],
+              [
+                7,
+                6
+              ],
+              [
+                6,
+                5
+              ],
+              [
+                5,
+                19
+              ],
+              [
+                19,
+                18
+              ],
+              [
+                18,
+                8
+              ],
+              [
+                9,
+                8
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": [
+              [
+                10,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"08\",\"substituent\",30,\"3-(propan-2-ylamino)\",\"group-30\"]",
+            "atomIds": [
+              14,
+              15,
+              16,
+              17
+            ],
+            "bondIds": [
+              [
+                13,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "locants": [
+              [
+                13,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "09",
+        "title": "Alphabetical order",
+        "components": [
+          "group-0",
+          "group-30"
+        ],
+        "decisions": [
+          "citation-order.parent"
+        ],
+        "primary": "Substituents are ordered alphabetically by their complete names, retaining internal prefixes in complex groups while ignoring outside multipliers and locants. In this molecule, “[4-(2-methoxyethyl)phenoxy]” (m) precedes “(propan-2-ylamino)” (p).",
+        "advanced": "“4-(2-methoxyethyl)phenoxy” uses the complete substituent name. “propan-2-ylamino” uses the complete substituent name. In “methoxyethylphenoxy” and “propanylamino”, m precedes p at the first difference. IUPAC P-14.5.2.",
+        "target": {
+          "stepNumber": "09",
+          "atomIds": [
+            9,
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            4,
+            3,
+            2,
+            1,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              10,
+              9
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": [
+            [
+              10,
+              1
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": []
+      },
+      {
+        "number": "10",
+        "title": "Stereochemistry",
+        "role": "stereo",
+        "components": [],
+        "decisions": [
+          "tetrahedral.11"
+        ],
+        "primary": "C2 is stereogenic because its four ligands differ. CIP order: 1 hydroxyl group (–OH) > 2 –CH₂–O– branch attached to an aromatic ring > 3 –CH₂–NH–CH(CH₃)–CH₃ > 4 hydrogen. The configuration is unspecified, so no R/S descriptor is assigned.",
+        "advanced": "C2. 1 ahead of 2: the directly attached atoms differ. At the first difference, oxygen outranks carbon (8 > 6). 2 ahead of 3: the first atoms match, so compare [O, H, H] with [N, H, H] at the next bonds. At the first difference, oxygen outranks nitrogen (8 > 7). 3 ahead of 4: the directly attached atoms differ. At the first difference, carbon outranks hydrogen (6 > 1). The priority order alone gives no spatial arrangement. In a preferred name, Ξ can indicate an unknown configuration. IUPAC P-92.2.1; P-91.2.1.2.1.",
+        "target": {
+          "stepNumber": "10",
+          "atomIds": [
+            11,
+            12,
+            10,
+            9,
+            8,
+            7,
+            18,
+            19,
+            5,
+            4,
+            6,
+            3,
+            2,
+            1,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              11,
+              12
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              8,
+              18
+            ],
+            [
+              18,
+              19
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": [
+            [
+              11,
+              2
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"10\",\"stereo\",null,\"C2\",\"stereo-center:11\"]",
+            "atomIds": [
+              11
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                11,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"10\",\"stereo\",null,\"Priority 1 · hydroxyl group (–OH)\",\"stereo-ligand:11:1\"]",
+            "atomIds": [
+              12
+            ],
+            "bondIds": [
+              [
+                11,
+                12
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"10\",\"stereo\",null,\"Priority 2 · –CH₂–O– branch attached to an aromatic ring\",\"stereo-ligand:11:2\"]",
+            "atomIds": [
+              10,
+              9,
+              8,
+              7,
+              18,
+              19,
+              5,
+              4,
+              6,
+              3,
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                9,
+                10
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                8,
+                18
+              ],
+              [
+                18,
+                19
+              ],
+              [
+                5,
+                19
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"10\",\"stereo\",null,\"Priority 3 · –CH₂–NH–CH(CH₃)–CH₃\",\"stereo-ligand:11:3\"]",
+            "atomIds": [
+              13,
+              14,
+              15,
+              16,
+              17
+            ],
+            "bondIds": [
+              [
+                11,
+                13
+              ],
+              [
+                13,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Constructing the name",
+        "components": [],
+        "decisions": [
+          "name.scoped-assembly"
+        ],
+        "primary": "Combine the locants and prefixes with the parent and its characteristic suffix to obtain 1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol.",
+        "advanced": "The suffix-bearing parent is “propan-2-ol”. Each enclosing branch is cited as one prefix at the parent level. Inside “1-[4-(2-methoxyethyl)phenoxy]”, locant 4 places “4-(2-methoxyethyl)” within that branch. The outer written units assemble in the order 1-[4-(2-methoxyethyl)phenoxy] + 3-(propan-2-ylamino) + propan-2-ol.",
+        "target": {
+          "stepNumber": "11",
+          "atomIds": [
+            10,
+            11,
+            13,
+            12,
+            2,
+            1,
+            4,
+            3,
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            9,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              10,
+              11
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              10,
+              9
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": []
+      }
+    ]
+  },
+  {
+    "id": "metoprolol",
+    "language": "es",
+    "activeName": "1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol",
+    "coverage": "partial",
+    "components": [
+      {
+        "id": "parent",
+        "role": "parent",
+        "text": "propan-2-ol",
+        "atomIds": [
+          10,
+          11,
+          13
+        ],
+        "bondIds": [
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "numbering": [
+          [
+            10,
+            1
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            13,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "suffix",
+        "role": "suffix",
+        "text": "ol",
+        "atomIds": [
+          11,
+          12
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-6-link",
+        "role": "prefix",
+        "parentId": "group-6",
+        "text": "oxi",
+        "atomIds": [
+          2
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-6-alkyl",
+        "role": "prefix",
+        "parentId": "group-6",
+        "text": "met",
+        "atomIds": [
+          1
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-6",
+        "role": "prefix",
+        "parentId": "group-3",
+        "text": "2-metoxi",
+        "locant": 2,
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": [
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "group-3-core",
+        "role": "prefix",
+        "parentId": "group-3",
+        "text": "etil",
+        "atomIds": [
+          4,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "numbering": [
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "group-3",
+        "role": "prefix",
+        "parentId": "group-0",
+        "text": "4-(2-metoxietil)",
+        "locant": 4,
+        "atomIds": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": [
+          [
+            5,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "group-0-core",
+        "role": "prefix",
+        "parentId": "group-0",
+        "text": "fenoxi",
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          19,
+          18
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "numbering": [
+          [
+            8,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "group-0-link",
+        "role": "prefix",
+        "parentId": "group-0",
+        "text": "oxi",
+        "atomIds": [
+          9
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-0",
+        "role": "substituent",
+        "parentId": "parent",
+        "text": "1-[4-(2-metoxietil)fenoxi]",
+        "locant": 1,
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "numbering": [
+          [
+            10,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "group-27-link",
+        "role": "prefix",
+        "parentId": "group-27",
+        "text": "amino",
+        "atomIds": [
+          14
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-27-alkyl",
+        "role": "prefix",
+        "parentId": "group-27",
+        "text": "propan-2-il",
+        "atomIds": [
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "numbering": []
+      },
+      {
+        "id": "group-27",
+        "role": "substituent",
+        "parentId": "parent",
+        "text": "3-(propan-2-ilamino)",
+        "locant": 3,
+        "atomIds": [
+          14,
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "numbering": [
+          [
+            13,
+            3
+          ]
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "substituent-composition:group-6-link",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-6",
+        "dependsOn": [],
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-6-alkyl",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-6",
+        "dependsOn": [],
+        "atomIds": [
+          1,
+          2
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-6",
+        "kind": "side-chain-recognition",
+        "rule": "P-63.2.2.2",
+        "numberingScope": "group-3",
+        "dependsOn": [
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6-alkyl"
+        ],
+        "atomIds": [
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-3-core",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-3",
+        "dependsOn": [],
+        "atomIds": [
+          4,
+          3,
+          2
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-3",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.2; P-29.4.1",
+        "numberingScope": "group-0",
+        "dependsOn": [
+          "substituent-composition:group-6",
+          "substituent-composition:group-3-core"
+        ],
+        "atomIds": [
+          4,
+          3,
+          2,
+          1,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-0-link",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-0",
+        "dependsOn": [],
+        "atomIds": [
+          9,
+          8
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            9
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-0",
+        "kind": "substituent-recognition",
+        "rule": "P-29.1.3; P-29.5.1",
+        "numberingScope": "parent",
+        "dependsOn": [
+          "substituent-composition:group-3",
+          "substituent-composition:group-0-link"
+        ],
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1,
+          10
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-27-link",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.1; P-29.2",
+        "numberingScope": "group-27",
+        "dependsOn": [],
+        "atomIds": [
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-27-alkyl",
+        "kind": "side-chain-recognition",
+        "rule": "P-29.1.2; P-29.4.1",
+        "numberingScope": "group-27",
+        "dependsOn": [],
+        "atomIds": [
+          15,
+          16,
+          17,
+          14
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ]
+      },
+      {
+        "id": "substituent-composition:group-27",
+        "kind": "substituent-recognition",
+        "rule": "P-29.1.3; P-29.5.1",
+        "numberingScope": "parent",
+        "dependsOn": [
+          "substituent-composition:group-27-link",
+          "substituent-composition:group-27-alkyl"
+        ],
+        "atomIds": [
+          14,
+          15,
+          16,
+          17,
+          13
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "number": "01",
+        "title": "Grupo funcional principal",
+        "components": [
+          "suffix"
+        ],
+        "decisions": [
+          "component.suffix",
+          "initial.normative"
+        ],
+        "primary": "El sufijo ol identifica 1 grupo hidroxilo (1 alifático).",
+        "advanced": "IUPAC P-15; P-59.1.1–P-59.1.2; P-41; P-43. El grupo alcohol identificado es la función principal y se expresa mediante el sufijo «ol».",
+        "target": {
+          "stepNumber": "01",
+          "atomIds": [
+            11,
+            12
+          ],
+          "bondIds": [
+            [
+              11,
+              12
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"01\",\"function\",56,\"ol\",\"suffix\"]",
+            "atomIds": [
+              11,
+              12
+            ],
+            "bondIds": [
+              [
+                11,
+                12
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "02",
+        "title": "Estructura principal",
+        "role": "parent",
+        "components": [
+          "parent"
+        ],
+        "decisions": [
+          "component.parent"
+        ],
+        "primary": "La cadena continua de 3 carbonos lleva el hidroxilo. Pasar por N u O interrumpiría la cadena carbonada. Su raíz es prop-. Sus enlaces carbono-carbono son simples.",
+        "advanced": "",
+        "target": {
+          "stepNumber": "02",
+          "atomIds": [
+            10,
+            11,
+            13
+          ],
+          "bondIds": [
+            [
+              10,
+              11
+            ],
+            [
+              11,
+              13
+            ]
+          ],
+          "locants": [
+            [
+              10,
+              1
+            ],
+            [
+              11,
+              2
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"02\",\"parent\",47,\"propan-2-ol\",\"parent\"]",
+            "atomIds": [
+              10,
+              11,
+              13
+            ],
+            "bondIds": [
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": [
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                13,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "03",
+        "title": "Numeración",
+        "role": "numbering",
+        "components": [
+          "parent"
+        ],
+        "decisions": [
+          "numbering.mapped.parent",
+          "component.parent-numbering"
+        ],
+        "primary": "Ambos sentidos dan los localizadores 2 al sufijo y 1, 3 a los prefijos. En orden de cita, los localizadores seleccionados son 1; 3, frente a 3; 1 en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)). La cadena principal se numera de C1 a C3. Los localizadores 1, 2, 3 identifican posiciones de la estructura principal.",
+        "advanced": "IUPAC P-14.3.1 y P-14.3.2: los números arábigos son localizadores y se colocan antes de la parte del nombre a la que se refieren; el mapa estructural vincula cada localizador escrito con su átomo.",
+        "target": {
+          "stepNumber": "03",
+          "atomIds": [
+            11,
+            10,
+            13
+          ],
+          "bondIds": [],
+          "locants": [
+            [
+              11,
+              2
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"03\",\"parent\",47,\"propan-2-ol\",\"parent\"]",
+            "atomIds": [
+              10,
+              11,
+              13
+            ],
+            "bondIds": [
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                13
+              ]
+            ],
+            "locants": [
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                2
+              ],
+              [
+                13,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",54,\"2\",\"locant:parent:11:2\"]",
+            "atomIds": [
+              11
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                11,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",0,\"1\",\"locant:parent:10:1\"]",
+            "atomIds": [
+              10
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                10,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"03\",\"numbering\",27,\"3\",\"locant:parent:13:3\"]",
+            "atomIds": [
+              13
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                13,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "04",
+        "title": "Construcción del sustituyente alcoxi",
+        "role": "substituent-composition",
+        "components": [
+          "group-6-link",
+          "group-6-alkyl",
+          "group-6"
+        ],
+        "decisions": [
+          "component.group-6-link",
+          "component.group-6-alkyl",
+          "component.group-6",
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6-alkyl",
+          "substituent-composition:group-6"
+        ],
+        "primary": "El sustituyente se une a través del oxígeno del éter. Un grupo de metilo está unido al oxígeno del éter. El grupo metoxi se une en C2 de la cadena 2-metoxietil.",
+        "advanced": "P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo. P-63.2.2.2 considera simple este prefijo alcoxi retenido.",
+        "target": {
+          "stepNumber": "04",
+          "atomIds": [
+            2,
+            1
+          ],
+          "bondIds": [
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "locants": [
+            [
+              3,
+              2
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"04\",\"substituent\",11,\"oxi\",\"group-6-link\"]",
+            "atomIds": [
+              2
+            ],
+            "bondIds": [
+              [
+                3,
+                2
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"04\",\"substituent\",8,\"met\",\"group-6-alkyl\"]",
+            "atomIds": [
+              1
+            ],
+            "bondIds": [
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"04\",\"substituent\",6,\"2-metoxi\",\"group-6\"]",
+            "atomIds": [
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": [
+              [
+                3,
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "05",
+        "title": "Construcción de la cadena del sustituyente",
+        "role": "substituent-composition",
+        "components": [
+          "group-3-core",
+          "group-3"
+        ],
+        "decisions": [
+          "component.group-3-core",
+          "component.group-3",
+          "substituent-composition:group-3-core",
+          "substituent-composition:group-3"
+        ],
+        "primary": "La cadena carbonada 2-metoxietil empieza en C1, el carbono unido al grupo anterior. El grupo 2-metoxietil se une en C4 del anillo fenoxi.",
+        "advanced": "P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo. P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución. P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución.",
+        "target": {
+          "stepNumber": "05",
+          "atomIds": [
+            4,
+            3,
+            2,
+            1
+          ],
+          "bondIds": [
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "locants": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"05\",\"substituent\",14,\"etil\",\"group-3-core\"]",
+            "atomIds": [
+              4,
+              3
+            ],
+            "bondIds": [
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                4
+              ]
+            ],
+            "locants": [
+              [
+                4,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"05\",\"substituent\",3,\"4-(2-metoxietil)\",\"group-3\"]",
+            "atomIds": [
+              4,
+              3,
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": [
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "[\"05\",\"numbering\",6,\"2\",\"locant:group-3-core:3:2\"]",
+            "atomIds": [
+              3
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                3,
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "06",
+        "title": "Construcción del sustituyente aromático",
+        "role": "substituent-composition",
+        "components": [
+          "group-0-core",
+          "group-0-link"
+        ],
+        "decisions": [
+          "component.group-0-core",
+          "component.group-0-link",
+          "substituent-composition:group-0-link"
+        ],
+        "primary": "En este anillo fenoxi, C1 es el átomo unido a oxígeno. El oxígeno une las dos regiones carbonadas.",
+        "advanced": "P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo. P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución.",
+        "target": {
+          "stepNumber": "06",
+          "atomIds": [
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            9
+          ],
+          "bondIds": [
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              10,
+              9
+            ]
+          ],
+          "locants": [
+            [
+              8,
+              1
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"06\",\"substituent\",19,\"fenoxi\",\"group-0-core\"]",
+            "atomIds": [
+              8,
+              7,
+              6,
+              5,
+              19,
+              18
+            ],
+            "bondIds": [
+              [
+                8,
+                7
+              ],
+              [
+                7,
+                6
+              ],
+              [
+                6,
+                5
+              ],
+              [
+                5,
+                19
+              ],
+              [
+                19,
+                18
+              ],
+              [
+                18,
+                8
+              ],
+              [
+                9,
+                8
+              ]
+            ],
+            "locants": [
+              [
+                8,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"06\",\"substituent\",22,\"oxi\",\"group-0-link\"]",
+            "atomIds": [
+              9
+            ],
+            "bondIds": [
+              [
+                10,
+                9
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"06\",\"numbering\",3,\"4\",\"locant:group-0-core:5:4\"]",
+            "atomIds": [
+              5
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                5,
+                4
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "07",
+        "title": "Construcción del sustituyente amino",
+        "role": "substituent-composition",
+        "components": [
+          "group-27-link",
+          "group-27-alkyl"
+        ],
+        "decisions": [
+          "component.group-27-link",
+          "component.group-27-alkyl",
+          "substituent-composition:group-27-link",
+          "substituent-composition:group-27-alkyl"
+        ],
+        "primary": "El sustituyente se une a través del nitrógeno de la amina. Un grupo de propan-2-ilo está unido al nitrógeno de la amina.",
+        "advanced": "P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo. P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución. P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución.",
+        "target": {
+          "stepNumber": "07",
+          "atomIds": [
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": [
+          {
+            "id": "[\"07\",\"substituent\",41,\"amino\",\"group-27-link\"]",
+            "atomIds": [
+              14
+            ],
+            "bondIds": [
+              [
+                13,
+                14
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"07\",\"substituent\",30,\"propan-2-il\",\"group-27-alkyl\"]",
+            "atomIds": [
+              15,
+              16,
+              17
+            ],
+            "bondIds": [
+              [
+                14,
+                15
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "08",
+        "title": "Sustituyentes y localizadores",
+        "role": "substituent-composition",
+        "components": [
+          "group-0",
+          "group-27"
+        ],
+        "decisions": [
+          "component.group-0",
+          "component.group-27",
+          "substituent-composition:group-0",
+          "substituent-composition:group-27"
+        ],
+        "primary": "«1-[4-(2-metoxietil)fenoxi]» se une a C1 de la estructura principal (posición 1) mediante O. «3-(propan-2-ilamino)» se une a C3 de la estructura principal (posición 3) mediante N.",
+        "advanced": "P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución. El grupo 4-(2-metoxietil)fenoxi se une en C1 de la estructura principal. El grupo propan-2-ilamino se une en C3 de la estructura principal.",
+        "target": {
+          "stepNumber": "08",
+          "atomIds": [
+            9,
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            4,
+            3,
+            2,
+            1,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              10,
+              9
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": [
+            [
+              10,
+              1
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"08\",\"substituent\",0,\"1-[4-(2-metoxietil)fenoxi]\",\"group-0\"]",
+            "atomIds": [
+              9,
+              8,
+              7,
+              6,
+              5,
+              19,
+              18,
+              4,
+              3,
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                10,
+                9
+              ],
+              [
+                8,
+                7
+              ],
+              [
+                7,
+                6
+              ],
+              [
+                6,
+                5
+              ],
+              [
+                5,
+                19
+              ],
+              [
+                19,
+                18
+              ],
+              [
+                18,
+                8
+              ],
+              [
+                9,
+                8
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "locants": [
+              [
+                10,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "[\"08\",\"substituent\",27,\"3-(propan-2-ilamino)\",\"group-27\"]",
+            "atomIds": [
+              14,
+              15,
+              16,
+              17
+            ],
+            "bondIds": [
+              [
+                13,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "locants": [
+              [
+                13,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "09",
+        "title": "Orden alfabético",
+        "components": [
+          "group-0",
+          "group-27"
+        ],
+        "decisions": [
+          "citation-order.parent"
+        ],
+        "primary": "Se comparan los nombres completos de los sustituyentes. Aquí, «[4-(2-metoxietil)fenoxi]» (m) precede a «(propan-2-ilamino)» (p).",
+        "advanced": "«4-(2-metoxietil)fenoxi» se compara por el nombre completo del sustituyente. «propan-2-ilamino» se compara por el nombre completo del sustituyente. En «metoxietilfenoxi» y «propanilamino», la primera diferencia es m antes que p. IUPAC P-14.5.2.",
+        "target": {
+          "stepNumber": "09",
+          "atomIds": [
+            9,
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            4,
+            3,
+            2,
+            1,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              10,
+              9
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": [
+            [
+              10,
+              1
+            ],
+            [
+              13,
+              3
+            ]
+          ]
+        },
+        "fragments": []
+      },
+      {
+        "number": "10",
+        "title": "Estereoquímica",
+        "role": "stereo",
+        "components": [],
+        "decisions": [
+          "tetrahedral.11"
+        ],
+        "primary": "C2 es estereogénico porque sus cuatro ligandos son distintos. Orden CIP: 1 grupo hidroxilo (–OH) > 2 rama –CH₂–O– unida a un anillo aromático > 3 –CH₂–NH–CH(CH₃)–CH₃ > 4 hidrógeno. La configuración está sin especificar, por lo que no se asigna un descriptor R/S.",
+        "advanced": "C2. 1 antes de 2: difieren los átomos unidos directamente. En la primera diferencia, oxígeno tiene prioridad sobre carbono (8 > 6). 2 antes de 3: los primeros átomos coinciden y se comparan [O, H, H] y [N, H, H] en los enlaces siguientes. En la primera diferencia, oxígeno tiene prioridad sobre nitrógeno (8 > 7). 3 antes de 4: difieren los átomos unidos directamente. En la primera diferencia, carbono tiene prioridad sobre hidrógeno (6 > 1). El orden de prioridad por sí solo no establece la disposición espacial. En un nombre preferido, Ξ puede indicar una configuración desconocida. IUPAC P-92.2.1; P-91.2.1.2.1.",
+        "target": {
+          "stepNumber": "10",
+          "atomIds": [
+            11,
+            12,
+            10,
+            9,
+            8,
+            7,
+            18,
+            19,
+            5,
+            4,
+            6,
+            3,
+            2,
+            1,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              11,
+              12
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              8,
+              18
+            ],
+            [
+              18,
+              19
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": [
+            [
+              11,
+              2
+            ]
+          ]
+        },
+        "fragments": [
+          {
+            "id": "[\"10\",\"stereo\",null,\"C2\",\"stereo-center:11\"]",
+            "atomIds": [
+              11
+            ],
+            "bondIds": [],
+            "locants": [
+              [
+                11,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "[\"10\",\"stereo\",null,\"Prioridad 1 · grupo hidroxilo (–OH)\",\"stereo-ligand:11:1\"]",
+            "atomIds": [
+              12
+            ],
+            "bondIds": [
+              [
+                11,
+                12
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"10\",\"stereo\",null,\"Prioridad 2 · rama –CH₂–O– unida a un anillo aromático\",\"stereo-ligand:11:2\"]",
+            "atomIds": [
+              10,
+              9,
+              8,
+              7,
+              18,
+              19,
+              5,
+              4,
+              6,
+              3,
+              2,
+              1
+            ],
+            "bondIds": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                9,
+                10
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                8,
+                18
+              ],
+              [
+                18,
+                19
+              ],
+              [
+                5,
+                19
+              ]
+            ],
+            "locants": []
+          },
+          {
+            "id": "[\"10\",\"stereo\",null,\"Prioridad 3 · –CH₂–NH–CH(CH₃)–CH₃\",\"stereo-ligand:11:3\"]",
+            "atomIds": [
+              13,
+              14,
+              15,
+              16,
+              17
+            ],
+            "bondIds": [
+              [
+                11,
+                13
+              ],
+              [
+                13,
+                14
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "locants": []
+          }
+        ]
+      },
+      {
+        "number": "11",
+        "title": "Construcción del nombre",
+        "components": [],
+        "decisions": [
+          "name.scoped-assembly"
+        ],
+        "primary": "Se combinan los localizadores y prefijos con la estructura principal y su sufijo característico para obtener 1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol.",
+        "advanced": "La estructura principal que lleva el sufijo es «propan-2-ol». Cada sustituyente completo se cita como un único prefijo de esa estructura. Dentro de «1-[4-(2-metoxietil)fenoxi]», el localizador 4 sitúa «4-(2-metoxietil)» en ese sustituyente. Las unidades externas se ensamblan en el orden 1-[4-(2-metoxietil)fenoxi] + 3-(propan-2-ilamino) + propan-2-ol.",
+        "target": {
+          "stepNumber": "11",
+          "atomIds": [
+            10,
+            11,
+            13,
+            12,
+            2,
+            1,
+            4,
+            3,
+            8,
+            7,
+            6,
+            5,
+            19,
+            18,
+            9,
+            14,
+            15,
+            16,
+            17
+          ],
+          "bondIds": [
+            [
+              10,
+              11
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              19
+            ],
+            [
+              19,
+              18
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              9,
+              8
+            ],
+            [
+              10,
+              9
+            ],
+            [
+              13,
+              14
+            ],
+            [
+              14,
+              15
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              15,
+              17
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": []
+      }
+    ]
+  }
+]

@@ -27,6 +27,8 @@ export type PedagogicalDecision = {
   numberingPresentation?: "consequential" | "equivalent" | "criterion-evidence" | "conventional";
   result: string;
   explanation: { en: string; es: string };
+  /** Local contribution when dependent decisions are presented separately. */
+  localExplanation?: { en: string; es: string };
   why?: { en: string; es: string };
   nameFragments: string[];
   componentBindings?: NameComponentBinding[];

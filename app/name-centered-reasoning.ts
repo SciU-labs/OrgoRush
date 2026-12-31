@@ -10,7 +10,12 @@ import { reasoningFragmentId, type ReasoningVisualTarget } from "./reasoning-vis
 
 type Language = "en" | "es";
 type Purpose = "name-component" | "naming-decision" | "chemical-evidence" | "unresolved";
-const retainedMonocyclicParents = new Set(["morpholine", "piperidine"]);
+// Retained parent names in the existing monocyclic registry. The remaining
+// entries use systematic Hantzsch–Widman names.
+const retainedMonocyclicParents = new Set([
+  "pyrrole", "furan", "thiophene", "pyridine", "pyrrolidine", "piperidine",
+  "tetrahydrofuran", "tetrahydropyran", "morpholine",
+]);
 
 export function isRetainedMonocyclicParent(registryId: string) {
   return retainedMonocyclicParents.has(registryId);

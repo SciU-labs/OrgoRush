@@ -6,6 +6,8 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import { inspectSmilesStructure, moleculeFromSmiles } from "../../app/openchemlib-adapter.ts";
 import { acceptanceCases } from "../fixtures/a3-p-cases.mjs";
+import { HETEROCYCLE_DEFINITIONS } from "../../app/heterocycle-registry.ts";
+import { interactionRegions } from "../fixtures/cross-family-interactions.mjs";
 
 const evidence = process.env.A3_P_EVIDENCE;
 const baseline = process.env.A3_P_BASELINE === "1";
@@ -261,6 +263,68 @@ test("retained heterocycle lessons distinguish ring positions from written locan
   }
 });
 
+if (!baseline) test("complex lessons keep nested decisions in their own scopes", {timeout: 120_000}, async () => {
+  const cases=[
+    ["CC(C)Cc1ccc(C(C)C(=O)O)cc1","2-[4-(2-methylpropyl)phenyl]propanoic acid",
+      ["Propane identifies the three-carbon parent chain;","Propan- identifica la cadena principal de tres carbonos;"]],
+    ["COCCc1ccc(OCC(O)CNC(C)C)cc1","1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+      ["The 2-methoxyethyl group attaches at C4 of the phenoxy ring.","El grupo 2-metoxietil se une en C4 del anillo fenoxi."]],
+  ];
+  for(const [smiles,name,expected] of cases) for(const [i,language] of ["en","es"].entries()){
+    const page=await browser.newPage({viewport:{width:1440,height:1000}});
+    try{
+      const panel=await load(page,smiles,name,language);
+      const primary=await panel.locator("[data-name-construction]").innerText();
+      const sentence=expected[i];
+      assert.equal(primary.split(sentence).length-1,1,language+" "+primary);
+      if(name.includes("methoxyethyl")){
+        assert.match(primary,/C2/);
+        assert.match(primary,language==="en"?/configuration is unspecified/:/configuración está sin especificar/);
+        const stereo=panel.locator("li[id^='iupac-reasoning-step-']").filter({hasText:language==="en"?"Stereochemistry":"Estereoquímica"});
+        await stereo.locator("summary").first().click();
+        assert.match(await stereo.innerText(),/CIP/);
+      }
+    }finally{await page.close();}
+  }
+});
+
+if (!baseline) test("registered heterocycles: rendered bilingual primary lessons", {timeout: 600_000}, async () => {
+  const observations=[];
+  for(const entry of HETEROCYCLE_DEFINITIONS){
+    const page=await browser.newPage({viewport:{width:1440,height:1000}});
+    try{
+      const panel=await load(page,entry.smiles,undefined,"es");
+      await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      const graph=moleculeFromSmiles(entry.smiles).molecule;
+      const ring=graph.rings.find(r=>r.atomIds.length===entry.size);
+      assert.ok(ring,entry.id);
+      const retained=new Set(["pyrrole","furan","thiophene","pyridine","pyrrolidine",
+        "piperidine","tetrahydrofuran","tetrahydropyran","morpholine"]).has(entry.id);
+      const elementNames={en:{C:["carbon","carbons"],N:["nitrogen","nitrogens"],O:["oxygen","oxygens"],S:["sulfur","sulfurs"]},
+        es:{C:["carbono","carbonos"],N:["nitrógeno","nitrógenos"],O:["oxígeno","oxígenos"],S:["azufre","azufres"]}};
+      for(const language of ["es","en"]){
+        if(language==="en")await page.getByRole("button",{name:"English",exact:true}).click();
+        const expected=entry.name[language].toLowerCase();
+        await page.waitForFunction(name=>document.querySelector(".iupac-dock-systematic-name")?.textContent?.trim().toLowerCase()===name,expected);
+        const primary=await panel.locator("[data-name-construction]").innerText();
+        const sizeText=language==="en"? `contains ${entry.size} atoms` : `contiene ${entry.size} átomos`;
+        assert.ok(primary.includes(sizeText),entry.id+" "+language);
+        for(const element of ["C","N","O","S"]){
+          const count=ring.atomIds.filter(id=>(graph.atoms.find(a=>a.id===id)?.element??"C")===element).length;
+          if(count)assert.ok(primary.includes(`${count} ${elementNames[language][element][count===1?0:1]}`),entry.id+" "+element);
+        }
+        assert.ok(primary.includes(language==="en"?(retained?"retained parent name":"systematic Hantzsch–Widman parent name")
+          :(retained?"nombre retenido":"nombre sistemático de Hantzsch–Widman")),entry.id+" "+language);
+        assert.ok(primary.toLowerCase().includes(expected),entry.id+" "+language);
+        observations.push({id:entry.id,language,name:expected,primary});
+      }
+    }finally{await page.close();}
+  }
+  if(process.env.ORGORUSH_REGISTRY_OBSERVATIONS)
+    await writeFile(process.env.ORGORUSH_REGISTRY_OBSERVATIONS,JSON.stringify(observations,null,2));
+  assert.equal(observations.length,HETEROCYCLE_DEFINITIONS.length*2);
+});
+
 const mobileCorpus=[
   ["branched alkane","CCC(C)CCC",null,"3-methylhexane","3-metilhexano"],
   ["alkene","CC=CCCC",null,"hex-2-ene","hex-2-eno"],
@@ -293,6 +357,98 @@ for(const [id,smiles,fixtureName,en,es] of mobileCorpus) test(`mobile corpus: ${
       assert.ok(region.atoms.length>0,`${id} ${language}: empty highlight`);
       assert.ok(region.atoms.every(atom=>graph.atoms.some(a=>a.id===atom)));
       if(evidence)await page.locator(".molecule-stage").screenshot({path:join(evidence,`corpus-${id.replaceAll(" ","-")}-${language}.png`)});
+    }finally{await page.close();}
+  }
+});
+
+for(const [id,smiles,fixtureName] of mobileCorpus) test(`exact name regions: ${id}`,{timeout:180_000},async()=>{
+  const graph=moleculeFromSmiles(smiles).molecule;
+  assert.ok(interactionRegions[id],`Missing interaction fixture: ${id}`);
+  for(const mobile of [false,true]){
+    const page=await browser.newPage(mobile
+      ?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
+      :{viewport:{width:1440,height:1000}});
+    try{
+      await load(page,smiles,fixtureName,"es");
+      if(!fixtureName)await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      for(const language of ["es","en","es"]){
+        const languageButton=page.getByRole("button",{name:language==="en"?"English":"Español",exact:true});
+        if(await languageButton.count())await languageButton.click();
+        await page.waitForFunction(lang=>document.documentElement.lang===lang,language);
+        const expected=interactionRegions[id].filter(row=>row[language]!==null);
+        const links=page.locator(".iupac-dock-systematic-name a.iupac-name-reference");
+        assert.deepEqual(await links.allTextContents(),expected.map(row=>row[language]),id+" "+language);
+        for(const [index,row] of expected.entries()){
+          const atoms=new Set(row.atoms);
+          assert.ok(row.atoms.every(id=>graph.atoms.some(a=>a.id===id)));
+          const bonds=graph.bonds.filter(([a,b])=>atoms.has(a)&&atoms.has(b)).map(([a,b])=>[a,b]);
+          bonds.push(...row.extra,...(language==="en"?row.extraEn??[]:row.extraEs??[]));
+          const expectedRegion={atoms:[...atoms].sort(),bonds:bonds.map(pair=>[...pair].sort().join(":")).sort()};
+          const link=links.nth(index);
+          const owner="iupac-reasoning-step-"+row.step;
+          assert.equal(await link.getAttribute("href"),"#"+owner,id+" "+row[language]);
+          await link.click();
+          await page.locator("#"+owner+".reasoning-step-target").waitFor();
+          assert.deepEqual(await selectedRegion(page),expectedRegion,id+" "+language+" "+row[language]);
+        }
+      }
+    }finally{await page.close();}
+  }
+});
+
+test("complex alcohol canvas and explanation remain reachable on mobile",{timeout:120_000},async()=>{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    const panel=await load(page,"COCCc1ccc(OCC(O)CNC(C)C)cc1",
+      "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol","en");
+    await page.locator(".iupac-dock-systematic-name a.iupac-name-reference").first().click();
+    const stage=page.locator(".molecule-stage");
+    await stage.scrollIntoViewIfNeeded();
+    assert.ok(await stage.evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.left+r.width/2,
+        Math.max(1,Math.min(innerHeight-1,r.top+r.height/2))));
+    }),"Complex alcohol canvas is obstructed");
+    const heading=panel.locator("li[id^='iupac-reasoning-step-']").first();
+    await heading.scrollIntoViewIfNeeded();
+    assert.ok(await heading.evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.left+r.width/2,
+        Math.max(1,Math.min(innerHeight-1,r.top+Math.min(r.height/2,30)))));
+    }),"Explanation is obstructed");
+  }finally{await page.close();}
+});
+
+test("profile round trip clears selections and mobile canvas remains reachable",{timeout:120_000},async()=>{
+  for(const mobile of [false,true]){
+    const page=await browser.newPage(mobile
+      ?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
+      :{viewport:{width:1440,height:1000}});
+    try{
+      await load(page,"CC(O)C",undefined,"es");
+      await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      const dock=page.locator(".iupac-dock-systematic-name");
+      await dock.locator("a.iupac-name-reference").first().click();
+      const before=await selectedRegion(page);
+      const profile=page.locator(".iupac-dock-profile");
+      await profile.selectOption("iupac-1979-es");
+      await page.waitForFunction(()=>document.querySelector(".iupac-dock-profile")?.value==="iupac-1979-es");
+      assert.equal(await page.locator(".reasoning-step-target").count(),0);
+      await page.getByRole("button",{name:"English",exact:true}).click();
+      await profile.selectOption("iupac-1979-legacy-en");
+      assert.match(await page.locator(".iupac-dock-systematic-label").innerText(),/1979/);
+      await profile.selectOption("current");
+      await dock.locator("a.iupac-name-reference").first().click();
+      assert.deepEqual(await selectedRegion(page),before);
+      const stage=page.locator(".molecule-stage");
+      await stage.scrollIntoViewIfNeeded();
+      const reachable=await stage.evaluate(node=>{
+        const r=node.getBoundingClientRect();
+        const x=Math.max(1,Math.min(innerWidth-1,r.left+r.width/2));
+        const y=Math.max(1,Math.min(innerHeight-1,r.top+r.height/2));
+        return node.contains(document.elementFromPoint(x,y));
+      });
+      assert.ok(reachable,"Molecule canvas center is obstructed");
     }finally{await page.close();}
   }
 });

@@ -241,10 +241,10 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
     const type=retained?"simple":classifyRegion(graph,component.atomIds,attachments,retainedUnits);
     if(!type)return;
     const rule=retained?"P-63.2.2.2":type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
-    const explain=(lang:"en"|"es")=>{
+    const explain=(lang:"en"|"es", includeChildren=true)=>{
       const text=displayedComponentName(component.text,lang);
       const attachmentEvidence=owner.id==="parent" ? substituentAttachmentExplanation(component,owner,derivation.components,graph,lang) : undefined;
-      if(attachmentEvidence && childDecisions.length) return lang==="en"
+      if(attachmentEvidence && childDecisions.length && includeChildren) return lang==="en"
         ? `${attachmentEvidence} Its named parts include ${locatedChildren(lang).join(", ")}.`
         : `${attachmentEvidence} Sus componentes nombrados incluyen ${locatedChildren(lang).join(", ")}.`;
       const label=describeAtoms(component,graph,lang);
@@ -256,7 +256,7 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
         return `El sustituyente «${text}» es ${label.replace(/ unido mediante oxígeno$/,"")}. Se une ${attachment} mediante un átomo de oxígeno.`;
       if(label.endsWith("attached through oxygen")&&lang==="en"&&typeof externalLocant==="number")
         return `The substituent “${text}” is ${label.replace(/ attached through oxygen$/,"")}. It attaches ${attachment} through an oxygen atom.`;
-      if(childDecisions.length)return lang==="en"
+      if(childDecisions.length && includeChildren)return lang==="en"
         ?`The substituent “${text}” is ${label} attached ${attachment}; its named parts include ${locatedChildren(lang).join(", ")}. Together they form this substituent.`
         :`El sustituyente «${text}» es ${label} unido ${attachment}; sus partes denominadas incluyen ${locatedChildren(lang).join(", ")}. Juntas forman este sustituyente.`;
       if(attachments.length>1)return lang==="en"
@@ -272,6 +272,7 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       result:component.text,nameFragments:[component.text,...childDecisions.flatMap(child=>child.nameFragments)],componentBindings:bound,
       dependsOn:childDecisions.map(child=>child.id),verification:"verified",
       explanation:{en:explain("en"),es:explain("es")},
+      localExplanation:{en:explain("en",false),es:explain("es",false)},
       why:{en:retained?"P-63.2.2.2 treats this retained alkoxy prefix as simple.":type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
         es:retained?"P-63.2.2.2 considera simple este prefijo alcoxi retenido.":type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
     decisionById.set(component.id,decision);return decision;

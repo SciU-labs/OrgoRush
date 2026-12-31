@@ -8025,7 +8025,9 @@ export function buildActiveIupacReasoning(input: {
         text: match[0], start: match.index, kind: "substituent",
         label: language === "en" ? "Substitution on nitrogen" : "Sustitución sobre nitrógeno",
         explanation:convention==="current"?undefined:nitrogenExplanation,
-        atomIds: [...new Set(linkedSubstituents.flatMap(item=>[item.nitrogenAtomId,...item.atomIds]))],
+        atomIds: [...new Set(linkedSubstituents.map(item=>item.nitrogenAtomId))],
+        bondIds: [],
+        explicitTarget:{atomIds:[...new Set(linkedSubstituents.map(item=>item.nitrogenAtomId))],bondIds:[],locants:[]},
       };
       const term=language==="en"?translateSpanishIupacToOpsin(linkedSubstituents[0]!.systematicName):linkedSubstituents[0]!.systematicName;
       const written=new RegExp(`^-(?:di|tri|tetra)?${term}`).exec(tail)?.[0];
@@ -10946,8 +10948,8 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       if (displayedIupacName.includes(retainedName)) {
         const retained=isRetainedMonocyclicParent(namedRing.id);
         parentStep.nameExplanation = language === "en"
-          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the ${retained?"retained ":""}parent name ${retainedName}.`
-          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre ${retained?"retenido":"de estructura principal"} ${retainedName}.`;
+          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the ${retained?"retained":"systematic Hantzsch–Widman"} parent name ${retainedName}.`
+          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre ${retained?"retenido":"sistemático de Hantzsch–Widman"} ${retainedName}.`;
         // Only the already supported retained-parent route provides this
         // conventional numbering. A position must agree in every permitted
         // ring traversal before it can be stated for a particular atom.

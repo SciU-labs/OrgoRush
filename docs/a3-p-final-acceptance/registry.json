@@ -1,0 +1,257 @@
+[
+  {
+    "id": "pyrrole",
+    "names": {
+      "es": "Pirrol",
+      "en": "Pyrrole"
+    },
+    "size": 5,
+    "kind": "aromatic",
+    "elements": {
+      "C": 4,
+      "N": 1,
+      "O": 0,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "furan",
+    "names": {
+      "es": "Furano",
+      "en": "Furan"
+    },
+    "size": 5,
+    "kind": "aromatic",
+    "elements": {
+      "C": 4,
+      "N": 0,
+      "O": 1,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "thiophene",
+    "names": {
+      "es": "Tiofeno",
+      "en": "Thiophene"
+    },
+    "size": 5,
+    "kind": "aromatic",
+    "elements": {
+      "C": 4,
+      "N": 0,
+      "O": 0,
+      "S": 1
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "pyridine",
+    "names": {
+      "es": "Piridina",
+      "en": "Pyridine"
+    },
+    "size": 6,
+    "kind": "aromatic",
+    "elements": {
+      "C": 5,
+      "N": 1,
+      "O": 0,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "oxirane",
+    "names": {
+      "es": "Oxirano",
+      "en": "Oxirane"
+    },
+    "size": 3,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 2,
+      "N": 0,
+      "O": 1,
+      "S": 0
+    },
+    "namingClass": "systematic Hantzsch–Widman",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "aziridine",
+    "names": {
+      "es": "Aziridina",
+      "en": "Aziridine"
+    },
+    "size": 3,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 2,
+      "N": 1,
+      "O": 0,
+      "S": 0
+    },
+    "namingClass": "systematic Hantzsch–Widman",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "oxetane",
+    "names": {
+      "es": "Oxetano",
+      "en": "Oxetane"
+    },
+    "size": 4,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 3,
+      "N": 0,
+      "O": 1,
+      "S": 0
+    },
+    "namingClass": "systematic Hantzsch–Widman",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "azetidine",
+    "names": {
+      "es": "Azetidina",
+      "en": "Azetidine"
+    },
+    "size": 4,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 3,
+      "N": 1,
+      "O": 0,
+      "S": 0
+    },
+    "namingClass": "systematic Hantzsch–Widman",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "pyrrolidine",
+    "names": {
+      "es": "Pirrolidina",
+      "en": "Pyrrolidine"
+    },
+    "size": 5,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 4,
+      "N": 1,
+      "O": 0,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "tetrahydrofuran",
+    "names": {
+      "es": "Tetrahidrofurano",
+      "en": "Tetrahydrofuran"
+    },
+    "size": 5,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 4,
+      "N": 0,
+      "O": 1,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "dioxolane",
+    "names": {
+      "es": "1,3-Dioxolano",
+      "en": "1,3-Dioxolane"
+    },
+    "size": 5,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 3,
+      "N": 0,
+      "O": 2,
+      "S": 0
+    },
+    "namingClass": "systematic Hantzsch–Widman",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "piperidine",
+    "names": {
+      "es": "Piperidina",
+      "en": "Piperidine"
+    },
+    "size": 6,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 5,
+      "N": 1,
+      "O": 0,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "tetrahydropyran",
+    "names": {
+      "es": "Tetrahidropirano",
+      "en": "Tetrahydropyran"
+    },
+    "size": 6,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 5,
+      "N": 0,
+      "O": 1,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "morpholine",
+    "names": {
+      "es": "Morfolina",
+      "en": "Morpholine"
+    },
+    "size": 6,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 4,
+      "N": 1,
+      "O": 1,
+      "S": 0
+    },
+    "namingClass": "retained",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  },
+  {
+    "id": "dioxane",
+    "names": {
+      "es": "1,4-Dioxano",
+      "en": "1,4-Dioxane"
+    },
+    "size": 6,
+    "kind": "cycloalkane",
+    "elements": {
+      "C": 4,
+      "N": 0,
+      "O": 2,
+      "S": 0
+    },
+    "namingClass": "systematic Hantzsch–Widman",
+    "acceptance": "Registry graph; see browser observations and acceptance notes for rendered evidence."
+  }
+]
