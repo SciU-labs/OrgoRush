@@ -3,7 +3,7 @@
     "id": "ibuprofen",
     "language": "en",
     "activeName": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
-    "coverage": "unverified",
+    "coverage": "complete",
     "components": [
       {
         "id": "parent",
@@ -559,10 +559,11 @@
           "component.aryl-prefix",
           "numbering.mapped.branch.aryl.aryl-prefix.attachment",
           "branch.aryl.aryl-prefix.attachment",
-          "substituent-composition:aryl-prefix"
+          "substituent-composition:aryl-prefix",
+          "numbering.written:aryl-prefix.written.0"
         ],
         "primary": "Numbering within 2-methylpropyl starts at its attachment atom (C1): its longest chain has 3 carbons, with a 1-carbon branch at C2. These locants belong to the substituent and are independent of phenyl ring position 4. The ring atom at the point of attachment is C1. Locant 4 in “4-(2-methylpropyl)phenyl” places “2-methylpropyl” on that ring.",
-        "advanced": "The structural map supports the C2–C1 connection between the parent and ring position 1. P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        "advanced": "The structural map supports the C2–C1 connection between the parent and ring position 1. P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution. Locant 2 belongs to the numbering of “2-methylpropyl”.",
         "target": {
           "stepNumber": "04",
           "atomIds": [
@@ -631,10 +632,11 @@
         ],
         "decisions": [
           "component.aryl",
-          "substituent-composition:aryl"
+          "substituent-composition:aryl",
+          "numbering.written:aryl.written.0"
         ],
         "primary": "“4-(2-methylpropyl)phenyl” attaches at parent C2 (position 2).",
-        "advanced": "P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution. The rooted substituent is –CH₂–CH(CH₃)₂; its internal C2 numbering starts at the ring attachment and is independent of parent C2. The parent contributes “propanoic acid”; the complete substituent “4-(2-methylpropyl)phenyl” is cited at parent position 2. The substituent “4-(2-methylpropyl)phenyl” is an aromatic ring unit attached at parent C2.",
+        "advanced": "P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution. The rooted substituent is –CH₂–CH(CH₃)₂; its internal C2 numbering starts at the ring attachment and is independent of parent C2. The parent contributes “propanoic acid”; the complete substituent “4-(2-methylpropyl)phenyl” is cited at parent position 2. The substituent “4-(2-methylpropyl)phenyl” is an aromatic ring unit attached at parent C2. Locant 4 belongs to the numbering of “4-(2-methylpropyl)phenyl”.",
         "target": {
           "stepNumber": "05",
           "atomIds": [
@@ -1062,6 +1064,101 @@
             "locants": []
           }
         ]
+      },
+      {
+        "number": "07",
+        "title": "Constructing the name",
+        "components": [],
+        "decisions": [
+          "name.scoped-assembly",
+          "name.complete-assembly"
+        ],
+        "primary": "The verified component boundaries describe how the written name is organized.",
+        "advanced": "The suffix-bearing parent is “propanoic acid”. Each enclosing branch is cited as one prefix at the parent level. Inside “4-(2-methylpropyl)phenyl”, locant 4 places “2-methylpropyl” within that branch. The outer written units assemble in the order 4-(2-methylpropyl)phenyl + propanoic acid. Combine the parent stem, locants in their respective scopes, substituents in citation order, the characteristic suffix, and grouping marks around nested units. Together they form “2-[4-(2-methylpropyl)phenyl]propanoic acid”.",
+        "target": {
+          "stepNumber": "07",
+          "atomIds": [
+            11,
+            9,
+            10,
+            12,
+            13,
+            8,
+            7,
+            6,
+            5,
+            15,
+            14,
+            4,
+            2,
+            1,
+            3
+          ],
+          "bondIds": [
+            [
+              11,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              15,
+              14
+            ],
+            [
+              14,
+              8
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              9,
+              8
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": []
       }
     ]
   },
@@ -2128,6 +2225,100 @@
             "locants": []
           }
         ]
+      },
+      {
+        "number": "07",
+        "title": "Construcción del nombre",
+        "components": [],
+        "decisions": [
+          "name.scoped-assembly"
+        ],
+        "primary": "Los límites de los componentes verificados describen cómo se organiza el nombre escrito.",
+        "advanced": "La estructura principal aporta «propanoico». El sustituyente «4-(2-metilpropil)fenil» se incorpora como una unidad. Los localizadores internos pertenecen a cada sustituyente y los signos de agrupación conservan sus límites.",
+        "target": {
+          "stepNumber": "07",
+          "atomIds": [
+            11,
+            9,
+            10,
+            12,
+            13,
+            8,
+            7,
+            6,
+            5,
+            15,
+            14,
+            4,
+            2,
+            1,
+            3
+          ],
+          "bondIds": [
+            [
+              11,
+              9
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              11,
+              12
+            ],
+            [
+              11,
+              13
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              5,
+              15
+            ],
+            [
+              15,
+              14
+            ],
+            [
+              14,
+              8
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              9,
+              8
+            ]
+          ],
+          "locants": []
+        },
+        "fragments": []
       }
     ]
   },
@@ -2135,7 +2326,7 @@
     "id": "metoprolol",
     "language": "en",
     "activeName": "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
-    "coverage": "partial",
+    "coverage": "complete",
     "components": [
       {
         "id": "parent",
@@ -4100,10 +4291,11 @@
         "title": "Constructing the name",
         "components": [],
         "decisions": [
-          "name.scoped-assembly"
+          "name.scoped-assembly",
+          "name.complete-assembly"
         ],
         "primary": "Combine the locants and prefixes with the parent and its characteristic suffix to obtain 1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol.",
-        "advanced": "The suffix-bearing parent is “propan-2-ol”. Each enclosing branch is cited as one prefix at the parent level. Inside “1-[4-(2-methoxyethyl)phenoxy]”, locant 4 places “4-(2-methoxyethyl)” within that branch. The outer written units assemble in the order 1-[4-(2-methoxyethyl)phenoxy] + 3-(propan-2-ylamino) + propan-2-ol.",
+        "advanced": "The suffix-bearing parent is “propan-2-ol”. Each enclosing branch is cited as one prefix at the parent level. Inside “1-[4-(2-methoxyethyl)phenoxy]”, locant 4 places “4-(2-methoxyethyl)” within that branch. The outer written units assemble in the order 1-[4-(2-methoxyethyl)phenoxy] + 3-(propan-2-ylamino) + propan-2-ol. Combine the parent stem, locants in their respective scopes, substituents in citation order, the characteristic suffix, and grouping marks around nested units. Together they form “1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol”.",
         "target": {
           "stepNumber": "11",
           "atomIds": [
@@ -4215,7 +4407,7 @@
     "id": "metoprolol",
     "language": "es",
     "activeName": "1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol",
-    "coverage": "partial",
+    "coverage": "complete",
     "components": [
       {
         "id": "parent",
@@ -6180,10 +6372,11 @@
         "title": "Construcción del nombre",
         "components": [],
         "decisions": [
-          "name.scoped-assembly"
+          "name.scoped-assembly",
+          "name.complete-assembly"
         ],
         "primary": "Se combinan los localizadores y prefijos con la estructura principal y su sufijo característico para obtener 1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol.",
-        "advanced": "La estructura principal que lleva el sufijo es «propan-2-ol». Cada sustituyente completo se cita como un único prefijo de esa estructura. Dentro de «1-[4-(2-metoxietil)fenoxi]», el localizador 4 sitúa «4-(2-metoxietil)» en ese sustituyente. Las unidades externas se ensamblan en el orden 1-[4-(2-metoxietil)fenoxi] + 3-(propan-2-ilamino) + propan-2-ol.",
+        "advanced": "La estructura principal que lleva el sufijo es «propan-2-ol». Cada sustituyente completo se cita como un único prefijo de esa estructura. Dentro de «1-[4-(2-metoxietil)fenoxi]», el localizador 4 sitúa «4-(2-metoxietil)» en ese sustituyente. Las unidades externas se ensamblan en el orden 1-[4-(2-metoxietil)fenoxi] + 3-(propan-2-ilamino) + propan-2-ol. Se combinan el tema de la estructura principal, los localizadores de cada ámbito, los sustituyentes en orden de cita, el sufijo característico y los signos de agrupación de las unidades anidadas. El nombre resultante es «1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol».",
         "target": {
           "stepNumber": "11",
           "atomIds": [

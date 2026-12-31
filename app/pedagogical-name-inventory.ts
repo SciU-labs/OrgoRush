@@ -255,7 +255,8 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
       const scope = component.numberingScope ?? (component.locant === "N" && component.numbering.some(([,n])=>typeof n==="number")
         ? component.id : component.parentId && component.parentId !== "parent" ? component.parentId : "parent");
       let start = component.start, end = component.end, text = component.text;
-      const written = (component.writtenLocants ?? []).filter(w => w.start >= start && w.end <= end);
+      const written = [...component.writtenLocants ?? [], ...component.scopedWrittenLocants ?? []]
+        .filter(w => w.start >= start && w.end <= end);
       // Ring/chain parent components sometimes enclose their written suffix.
       // Their own declared locant span bounds the stem without a name search.
       if (component.role === "parent" && written.length) {
@@ -280,7 +281,23 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
           start:locant.start,end:locant.end,numberingScope:component.role === "parent" ? scope : component.id,locants:[locant.locant],dependsOn:[component.id],
           atomIds:[locant.atomId],bondIds:[],evidence:"available"});
       }
-      addComponentModifiers(component, scope, add);
+      // A grouped prefix can start with a locant in its own scope while
+      // its attachment locant is written outside the group's interval.
+      const owner=derivation.components.find(item=>item.id===component.parentId);
+      if(owner && component.locant!==undefined && written.some(item=>item.start===component.start)) {
+        const token=String(component.locant);
+        const before=name.slice(0,component.start);
+        const match=/(?:^|[^\d])(\d+|N)-[\[(]$/.exec(before);
+        const site=owner.numbering.find(([,n])=>String(n)===token)?.[0];
+        if(match?.[1]===token && site!==undefined && component.bondIds.some(([a,b])=>
+          a===site&&component.atomIds.includes(b)||b===site&&component.atomIds.includes(a))) {
+          const offset=component.start-2-token.length;
+          add({id:component.id+".attachment-locant",role:"locant",aspect:"locants",text:token,
+            start:offset,end:offset+token.length,numberingScope:owner.id,locants:[component.locant],
+            dependsOn:[component.id],atomIds:[site],bondIds:[],evidence:"available"});
+        }
+      }
+      if(!written.some(item=>item.start===component.start)) addComponentModifiers(component, scope, add);
       const repeated=repeatedAlkylBranchEvidence(component,derivation,graph);
       if(repeated){
         const multiplierId=component.id+".multiplier",existing=inventory.components.find(item=>item.id===multiplierId);

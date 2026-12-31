@@ -4,6 +4,9 @@ The baseline is `0a37c3e7a8c058abd686bacaf473ef3fa2206b83`. The lesson inventori
 
 ## Review files
 
+- [Coverage review](coverage-review.md) and [generated evidence](coverage-evidence.json) record the latest scoped-locant corrections, final-stage audit and remaining Spanish limitation.
+- [Coverage audit script](../../scripts/audit-cross-family-coverage.mjs) regenerates the evidence. Set `ORGORUSH_COVERAGE_SUMMARY` to the output file path and run it with Node's `--experimental-strip-types` flag.
+
 - [Before](lessons-before.json) and [after](lessons.json) contain the bilingual ibuprofen and metoprolol stage inventories. Atom IDs refer to the corresponding fixture SMILES in the audit script.
 - [Registry](registry.json) records ring composition and naming class. [Browser observations](registry-browser.json) contain the displayed primary lessons for all 15 entries in both languages.
 - [Interaction fixtures](../../tests/fixtures/cross-family-interactions.mjs) specify each visible link, its expected stage, atoms and any boundary bonds. The browser suite checks induced graph bonds and explicit boundary bonds at both viewport sizes, with ES → EN → ES transitions.

@@ -1,0 +1,3311 @@
+[
+  {
+    "id": "ibuprofen",
+    "language": "en",
+    "activeName": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+    "coverage": "complete",
+    "causes": [],
+    "components": [
+      {
+        "componentId": "parent",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent"
+        ],
+        "scope": "parent",
+        "locants": [
+          1,
+          2,
+          3
+        ],
+        "atomIds": [
+          11,
+          9,
+          10
+        ],
+        "bondIds": [
+          [
+            11,
+            9
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        "span": [
+          28,
+          42
+        ]
+      },
+      {
+        "componentId": "suffix",
+        "status": "explained",
+        "decisionIds": [
+          "component.suffix"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          11,
+          12,
+          13
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "span": [
+          34,
+          42
+        ]
+      },
+      {
+        "componentId": "aryl",
+        "status": "explained",
+        "decisionIds": [
+          "component.aryl",
+          "substituent-composition:aryl"
+        ],
+        "scope": "parent",
+        "locants": [
+          1,
+          4
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "span": [
+          3,
+          27
+        ]
+      },
+      {
+        "componentId": "aryl.written.0",
+        "status": "explained",
+        "decisionIds": [
+          "branch.aryl.aryl-prefix.attachment",
+          "numbering.mapped.branch.aryl.aryl-prefix.attachment",
+          "numbering.written:aryl.written.0"
+        ],
+        "scope": "aryl",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          5
+        ],
+        "bondIds": [],
+        "span": [
+          3,
+          4
+        ]
+      },
+      {
+        "componentId": "aryl.attachment-locant",
+        "status": "explained",
+        "decisionIds": [
+          "substituent-composition:aryl"
+        ],
+        "scope": "parent",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          9
+        ],
+        "bondIds": [],
+        "span": [
+          0,
+          1
+        ]
+      },
+      {
+        "componentId": "aryl-prefix",
+        "status": "explained",
+        "decisionIds": [
+          "component.aryl-prefix",
+          "substituent-composition:aryl-prefix",
+          "substituent-composition:aryl"
+        ],
+        "scope": "aryl",
+        "locants": [],
+        "atomIds": [
+          4,
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "span": [
+          6,
+          20
+        ]
+      },
+      {
+        "componentId": "aryl-prefix.written.0",
+        "status": "explained",
+        "decisionIds": [
+          "numbering.written:aryl-prefix.written.0"
+        ],
+        "scope": "aryl-prefix",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          2
+        ],
+        "bondIds": [],
+        "span": [
+          6,
+          7
+        ]
+      },
+      {
+        "componentId": "aryl-prefix.attachment-locant",
+        "status": "explained",
+        "decisionIds": [
+          "branch.aryl.aryl-prefix.attachment",
+          "numbering.mapped.branch.aryl.aryl-prefix.attachment",
+          "substituent-composition:aryl-prefix"
+        ],
+        "scope": "aryl",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          5
+        ],
+        "bondIds": [],
+        "span": [
+          3,
+          4
+        ]
+      },
+      {
+        "componentId": "name.scopes",
+        "status": "explained",
+        "decisionIds": [
+          "name.scoped-assembly"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            5,
+            15
+          ]
+        ],
+        "span": [
+          0,
+          42
+        ]
+      },
+      {
+        "componentId": "name.assembly",
+        "status": "explained",
+        "decisionIds": [
+          "name.complete-assembly"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            5,
+            15
+          ]
+        ],
+        "span": [
+          0,
+          42
+        ]
+      }
+    ],
+    "composition": [
+      {
+        "id": "substituent-composition:aryl-prefix",
+        "rule": "P-29.1.2; P-29.4.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "aryl",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          4,
+          2,
+          1,
+          3,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:aryl",
+        "rule": "P-29.1.3; P-29.5.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "parent",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3,
+          9
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:aryl-prefix"
+        ]
+      },
+      {
+        "id": "numbering.written:aryl.written.0",
+        "rule": "P-14.3",
+        "evidenceSource": "Reconciled written locant and scoped atom numbering",
+        "numberingScope": "aryl",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          5
+        ],
+        "bondIds": [],
+        "dependsOn": [
+          "substituent-composition:aryl"
+        ]
+      },
+      {
+        "id": "numbering.written:aryl-prefix.written.0",
+        "rule": "P-14.3",
+        "evidenceSource": "Reconciled written locant and scoped atom numbering",
+        "numberingScope": "aryl-prefix",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          2
+        ],
+        "bondIds": [],
+        "dependsOn": [
+          "substituent-composition:aryl-prefix"
+        ]
+      },
+      {
+        "id": "name.complete-assembly",
+        "rule": "compose-only-fully-explained-mapped-components",
+        "evidenceSource": "exact component intervals, visible verified decisions, reconciled parent-child hierarchy and recorded syntax",
+        "numberingScope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            5,
+            15
+          ]
+        ],
+        "dependsOn": [
+          "component.parent",
+          "component.suffix",
+          "component.aryl",
+          "substituent-composition:aryl",
+          "branch.aryl.aryl-prefix.attachment",
+          "numbering.mapped.branch.aryl.aryl-prefix.attachment",
+          "numbering.written:aryl.written.0",
+          "component.aryl-prefix",
+          "substituent-composition:aryl-prefix",
+          "numbering.written:aryl-prefix.written.0",
+          "name.scoped-assembly"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ibuprofen",
+    "language": "es",
+    "activeName": "ácido 2-[4-(2-metilpropil)fenil]propanoico",
+    "coverage": "unverified",
+    "causes": [
+      "active-name-has-no-verified-component-offsets",
+      "unverified-name-decomposition"
+    ],
+    "components": [],
+    "composition": [
+      {
+        "id": "substituent-composition:aryl-prefix",
+        "rule": "P-29.1.2; P-29.4.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "aryl",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          4,
+          2,
+          1,
+          3,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:aryl",
+        "rule": "P-29.1.3; P-29.5.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "parent",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          15,
+          14,
+          4,
+          2,
+          1,
+          3,
+          9
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:aryl-prefix"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "metoprolol",
+    "language": "en",
+    "activeName": "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+    "coverage": "complete",
+    "causes": [],
+    "components": [
+      {
+        "componentId": "parent",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent"
+        ],
+        "scope": "parent",
+        "locants": [
+          1,
+          2,
+          3
+        ],
+        "atomIds": [
+          10,
+          11,
+          13
+        ],
+        "bondIds": [
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "span": [
+          50,
+          56
+        ]
+      },
+      {
+        "componentId": "parent.written.0",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent-numbering",
+          "numbering.mapped.parent"
+        ],
+        "scope": "parent",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          11
+        ],
+        "bondIds": [],
+        "span": [
+          57,
+          58
+        ]
+      },
+      {
+        "componentId": "suffix",
+        "status": "explained",
+        "decisionIds": [
+          "component.suffix"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          11,
+          12
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ]
+        ],
+        "span": [
+          59,
+          61
+        ]
+      },
+      {
+        "componentId": "group-6-link",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-6-link",
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6"
+        ],
+        "scope": "group-6",
+        "locants": [],
+        "atomIds": [
+          2
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ]
+        ],
+        "span": [
+          12,
+          15
+        ]
+      },
+      {
+        "componentId": "group-6-alkyl",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-6-alkyl",
+          "substituent-composition:group-6-alkyl",
+          "substituent-composition:group-6"
+        ],
+        "scope": "group-6",
+        "locants": [],
+        "atomIds": [
+          1
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          8,
+          12
+        ]
+      },
+      {
+        "componentId": "group-6",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-6",
+          "substituent-composition:group-6",
+          "substituent-composition:group-3"
+        ],
+        "scope": "group-3",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          6,
+          15
+        ]
+      },
+      {
+        "componentId": "group-6.locants",
+        "status": "explained",
+        "decisionIds": [
+          "substituent-composition:group-6"
+        ],
+        "scope": "group-3",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          3
+        ],
+        "bondIds": [],
+        "span": [
+          6,
+          7
+        ]
+      },
+      {
+        "componentId": "group-3-core",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-3-core",
+          "substituent-composition:group-3-core",
+          "substituent-composition:group-3"
+        ],
+        "scope": "group-3",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          4,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "span": [
+          15,
+          20
+        ]
+      },
+      {
+        "componentId": "group-3",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-3",
+          "substituent-composition:group-3",
+          "substituent-composition:group-0"
+        ],
+        "scope": "group-0",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          3,
+          21
+        ]
+      },
+      {
+        "componentId": "group-3.locants",
+        "status": "explained",
+        "decisionIds": [
+          "substituent-composition:group-3"
+        ],
+        "scope": "group-0",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          5
+        ],
+        "bondIds": [],
+        "span": [
+          3,
+          4
+        ]
+      },
+      {
+        "componentId": "group-0-core",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-0-core",
+          "substituent-composition:group-0"
+        ],
+        "scope": "group-0",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          19,
+          18
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "span": [
+          21,
+          28
+        ]
+      },
+      {
+        "componentId": "group-0-link",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-0-link",
+          "substituent-composition:group-0-link",
+          "substituent-composition:group-0"
+        ],
+        "scope": "group-0",
+        "locants": [],
+        "atomIds": [
+          9
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ]
+        ],
+        "span": [
+          25,
+          28
+        ]
+      },
+      {
+        "componentId": "group-0",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-0",
+          "substituent-composition:group-0"
+        ],
+        "scope": "parent",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          0,
+          29
+        ]
+      },
+      {
+        "componentId": "group-0.locants",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent-numbering",
+          "numbering.mapped.parent",
+          "substituent-composition:group-0"
+        ],
+        "scope": "parent",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          10
+        ],
+        "bondIds": [],
+        "span": [
+          0,
+          1
+        ]
+      },
+      {
+        "componentId": "group-30-link",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-30-link",
+          "substituent-composition:group-30-link",
+          "substituent-composition:group-30"
+        ],
+        "scope": "group-30",
+        "locants": [],
+        "atomIds": [
+          14
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ]
+        ],
+        "span": [
+          44,
+          49
+        ]
+      },
+      {
+        "componentId": "group-30-alkyl",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-30-alkyl",
+          "substituent-composition:group-30-alkyl",
+          "substituent-composition:group-30"
+        ],
+        "scope": "group-30",
+        "locants": [],
+        "atomIds": [
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "span": [
+          33,
+          44
+        ]
+      },
+      {
+        "componentId": "group-30",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-30",
+          "substituent-composition:group-30"
+        ],
+        "scope": "parent",
+        "locants": [
+          3
+        ],
+        "atomIds": [
+          14,
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "span": [
+          30,
+          50
+        ]
+      },
+      {
+        "componentId": "group-30.locants",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent-numbering",
+          "numbering.mapped.parent",
+          "substituent-composition:group-30"
+        ],
+        "scope": "parent",
+        "locants": [
+          3
+        ],
+        "atomIds": [
+          13
+        ],
+        "bondIds": [],
+        "span": [
+          30,
+          31
+        ]
+      },
+      {
+        "componentId": "name.scopes",
+        "status": "explained",
+        "decisionIds": [
+          "name.scoped-assembly"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        "span": [
+          0,
+          61
+        ]
+      },
+      {
+        "componentId": "name.assembly",
+        "status": "explained",
+        "decisionIds": [
+          "name.complete-assembly"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        "span": [
+          0,
+          61
+        ]
+      }
+    ],
+    "composition": [
+      {
+        "id": "substituent-composition:group-6-link",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-6",
+        "locants": [],
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-6-alkyl",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-6",
+        "locants": [],
+        "atomIds": [
+          1,
+          2
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-6",
+        "rule": "P-63.2.2.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-3",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6-alkyl"
+        ]
+      },
+      {
+        "id": "substituent-composition:group-3-core",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-3",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          4,
+          3,
+          2
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-3",
+        "rule": "P-29.1.2; P-29.4.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-0",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          4,
+          3,
+          2,
+          1,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-6",
+          "substituent-composition:group-3-core"
+        ]
+      },
+      {
+        "id": "substituent-composition:group-0-link",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-0",
+        "locants": [],
+        "atomIds": [
+          9,
+          8
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-0",
+        "rule": "P-29.1.3; P-29.5.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "parent",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1,
+          10
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-3",
+          "substituent-composition:group-0-link"
+        ]
+      },
+      {
+        "id": "substituent-composition:group-30-link",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-30",
+        "locants": [],
+        "atomIds": [
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-30-alkyl",
+        "rule": "P-29.1.2; P-29.4.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-30",
+        "locants": [],
+        "atomIds": [
+          15,
+          16,
+          17,
+          14
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-30",
+        "rule": "P-29.1.3; P-29.5.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "parent",
+        "locants": [
+          3
+        ],
+        "atomIds": [
+          14,
+          15,
+          16,
+          17,
+          13
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-30-link",
+          "substituent-composition:group-30-alkyl"
+        ]
+      },
+      {
+        "id": "name.complete-assembly",
+        "rule": "compose-only-fully-explained-mapped-components",
+        "evidenceSource": "exact component intervals, visible verified decisions, reconciled parent-child hierarchy and recorded syntax",
+        "numberingScope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        "dependsOn": [
+          "component.parent",
+          "component.parent-numbering",
+          "numbering.mapped.parent",
+          "component.suffix",
+          "component.group-6-link",
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6",
+          "component.group-6-alkyl",
+          "substituent-composition:group-6-alkyl",
+          "component.group-6",
+          "substituent-composition:group-3",
+          "component.group-3-core",
+          "substituent-composition:group-3-core",
+          "component.group-3",
+          "substituent-composition:group-0",
+          "component.group-0-core",
+          "component.group-0-link",
+          "substituent-composition:group-0-link",
+          "component.group-0",
+          "component.group-30-link",
+          "substituent-composition:group-30-link",
+          "substituent-composition:group-30",
+          "component.group-30-alkyl",
+          "substituent-composition:group-30-alkyl",
+          "component.group-30",
+          "name.scoped-assembly"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "metoprolol",
+    "language": "es",
+    "activeName": "1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol",
+    "coverage": "complete",
+    "causes": [],
+    "components": [
+      {
+        "componentId": "parent",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent"
+        ],
+        "scope": "parent",
+        "locants": [
+          1,
+          2,
+          3
+        ],
+        "atomIds": [
+          10,
+          11,
+          13
+        ],
+        "bondIds": [
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            13
+          ]
+        ],
+        "span": [
+          47,
+          53
+        ]
+      },
+      {
+        "componentId": "parent.written.0",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent-numbering",
+          "numbering.mapped.parent"
+        ],
+        "scope": "parent",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          11
+        ],
+        "bondIds": [],
+        "span": [
+          54,
+          55
+        ]
+      },
+      {
+        "componentId": "suffix",
+        "status": "explained",
+        "decisionIds": [
+          "component.suffix"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          11,
+          12
+        ],
+        "bondIds": [
+          [
+            11,
+            12
+          ]
+        ],
+        "span": [
+          56,
+          58
+        ]
+      },
+      {
+        "componentId": "group-6-link",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-6-link",
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6"
+        ],
+        "scope": "group-6",
+        "locants": [],
+        "atomIds": [
+          2
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ]
+        ],
+        "span": [
+          11,
+          14
+        ]
+      },
+      {
+        "componentId": "group-6-alkyl",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-6-alkyl",
+          "substituent-composition:group-6-alkyl",
+          "substituent-composition:group-6"
+        ],
+        "scope": "group-6",
+        "locants": [],
+        "atomIds": [
+          1
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          8,
+          11
+        ]
+      },
+      {
+        "componentId": "group-6",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-6",
+          "substituent-composition:group-6",
+          "substituent-composition:group-3"
+        ],
+        "scope": "group-3",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          6,
+          14
+        ]
+      },
+      {
+        "componentId": "group-6.locants",
+        "status": "explained",
+        "decisionIds": [
+          "substituent-composition:group-6"
+        ],
+        "scope": "group-3",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          3
+        ],
+        "bondIds": [],
+        "span": [
+          6,
+          7
+        ]
+      },
+      {
+        "componentId": "group-3-core",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-3-core",
+          "substituent-composition:group-3-core",
+          "substituent-composition:group-3"
+        ],
+        "scope": "group-3",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          4,
+          3
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "span": [
+          14,
+          18
+        ]
+      },
+      {
+        "componentId": "group-3",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-3",
+          "substituent-composition:group-3",
+          "substituent-composition:group-0"
+        ],
+        "scope": "group-0",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          3,
+          19
+        ]
+      },
+      {
+        "componentId": "group-3.locants",
+        "status": "explained",
+        "decisionIds": [
+          "substituent-composition:group-3"
+        ],
+        "scope": "group-0",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          5
+        ],
+        "bondIds": [],
+        "span": [
+          3,
+          4
+        ]
+      },
+      {
+        "componentId": "group-0-core",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-0-core",
+          "substituent-composition:group-0"
+        ],
+        "scope": "group-0",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          8,
+          7,
+          6,
+          5,
+          19,
+          18
+        ],
+        "bondIds": [
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "span": [
+          19,
+          25
+        ]
+      },
+      {
+        "componentId": "group-0-link",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-0-link",
+          "substituent-composition:group-0-link",
+          "substituent-composition:group-0"
+        ],
+        "scope": "group-0",
+        "locants": [],
+        "atomIds": [
+          9
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ]
+        ],
+        "span": [
+          22,
+          25
+        ]
+      },
+      {
+        "componentId": "group-0",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-0",
+          "substituent-composition:group-0"
+        ],
+        "scope": "parent",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "span": [
+          0,
+          26
+        ]
+      },
+      {
+        "componentId": "group-0.locants",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent-numbering",
+          "numbering.mapped.parent",
+          "substituent-composition:group-0"
+        ],
+        "scope": "parent",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          10
+        ],
+        "bondIds": [],
+        "span": [
+          0,
+          1
+        ]
+      },
+      {
+        "componentId": "group-27-link",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-27-link",
+          "substituent-composition:group-27-link",
+          "substituent-composition:group-27"
+        ],
+        "scope": "group-27",
+        "locants": [],
+        "atomIds": [
+          14
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ]
+        ],
+        "span": [
+          41,
+          46
+        ]
+      },
+      {
+        "componentId": "group-27-alkyl",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-27-alkyl",
+          "substituent-composition:group-27-alkyl",
+          "substituent-composition:group-27"
+        ],
+        "scope": "group-27",
+        "locants": [],
+        "atomIds": [
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "span": [
+          30,
+          41
+        ]
+      },
+      {
+        "componentId": "group-27",
+        "status": "explained",
+        "decisionIds": [
+          "component.group-27",
+          "substituent-composition:group-27"
+        ],
+        "scope": "parent",
+        "locants": [
+          3
+        ],
+        "atomIds": [
+          14,
+          15,
+          16,
+          17
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "span": [
+          27,
+          47
+        ]
+      },
+      {
+        "componentId": "group-27.locants",
+        "status": "explained",
+        "decisionIds": [
+          "component.parent-numbering",
+          "numbering.mapped.parent",
+          "substituent-composition:group-27"
+        ],
+        "scope": "parent",
+        "locants": [
+          3
+        ],
+        "atomIds": [
+          13
+        ],
+        "bondIds": [],
+        "span": [
+          27,
+          28
+        ]
+      },
+      {
+        "componentId": "name.scopes",
+        "status": "explained",
+        "decisionIds": [
+          "name.scoped-assembly"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        "span": [
+          0,
+          58
+        ]
+      },
+      {
+        "componentId": "name.assembly",
+        "status": "explained",
+        "decisionIds": [
+          "name.complete-assembly"
+        ],
+        "scope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        "span": [
+          0,
+          58
+        ]
+      }
+    ],
+    "composition": [
+      {
+        "id": "substituent-composition:group-6-link",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-6",
+        "locants": [],
+        "atomIds": [
+          2,
+          1
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-6-alkyl",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-6",
+        "locants": [],
+        "atomIds": [
+          1,
+          2
+        ],
+        "bondIds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-6",
+        "rule": "P-63.2.2.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-3",
+        "locants": [
+          2
+        ],
+        "atomIds": [
+          2,
+          1,
+          3
+        ],
+        "bondIds": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6-alkyl"
+        ]
+      },
+      {
+        "id": "substituent-composition:group-3-core",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-3",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          4,
+          3,
+          2
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-3",
+        "rule": "P-29.1.2; P-29.4.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-0",
+        "locants": [
+          4
+        ],
+        "atomIds": [
+          4,
+          3,
+          2,
+          1,
+          5
+        ],
+        "bondIds": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-6",
+          "substituent-composition:group-3-core"
+        ]
+      },
+      {
+        "id": "substituent-composition:group-0-link",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-0",
+        "locants": [],
+        "atomIds": [
+          9,
+          8
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-0",
+        "rule": "P-29.1.3; P-29.5.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "parent",
+        "locants": [
+          1
+        ],
+        "atomIds": [
+          9,
+          8,
+          7,
+          6,
+          5,
+          19,
+          18,
+          4,
+          3,
+          2,
+          1,
+          10
+        ],
+        "bondIds": [
+          [
+            10,
+            9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            5,
+            19
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-3",
+          "substituent-composition:group-0-link"
+        ]
+      },
+      {
+        "id": "substituent-composition:group-27-link",
+        "rule": "P-29.1.1; P-29.2",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-27",
+        "locants": [],
+        "atomIds": [
+          14,
+          15
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-27-alkyl",
+        "rule": "P-29.1.2; P-29.4.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "group-27",
+        "locants": [],
+        "atomIds": [
+          15,
+          16,
+          17,
+          14
+        ],
+        "bondIds": [
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "dependsOn": []
+      },
+      {
+        "id": "substituent-composition:group-27",
+        "rule": "P-29.1.3; P-29.5.1",
+        "evidenceSource": "FULL reconciled NameComponent hierarchy, exact name inventory spans, and validated molecular attachment bonds",
+        "numberingScope": "parent",
+        "locants": [
+          3
+        ],
+        "atomIds": [
+          14,
+          15,
+          16,
+          17,
+          13
+        ],
+        "bondIds": [
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ]
+        ],
+        "dependsOn": [
+          "substituent-composition:group-27-link",
+          "substituent-composition:group-27-alkyl"
+        ]
+      },
+      {
+        "id": "name.complete-assembly",
+        "rule": "compose-only-fully-explained-mapped-components",
+        "evidenceSource": "exact component intervals, visible verified decisions, reconciled parent-child hierarchy and recorded syntax",
+        "numberingScope": "parent",
+        "locants": [],
+        "atomIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "bondIds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        "dependsOn": [
+          "component.parent",
+          "component.parent-numbering",
+          "numbering.mapped.parent",
+          "component.suffix",
+          "component.group-6-link",
+          "substituent-composition:group-6-link",
+          "substituent-composition:group-6",
+          "component.group-6-alkyl",
+          "substituent-composition:group-6-alkyl",
+          "component.group-6",
+          "substituent-composition:group-3",
+          "component.group-3-core",
+          "substituent-composition:group-3-core",
+          "component.group-3",
+          "substituent-composition:group-0",
+          "component.group-0-core",
+          "component.group-0-link",
+          "substituent-composition:group-0-link",
+          "component.group-0",
+          "component.group-27-link",
+          "substituent-composition:group-27-link",
+          "substituent-composition:group-27",
+          "component.group-27-alkyl",
+          "substituent-composition:group-27-alkyl",
+          "component.group-27",
+          "name.scoped-assembly"
+        ]
+      }
+    ]
+  }
+]

@@ -37,6 +37,9 @@ export type NameComponent = {
   /** Never merged with parent numbering: C1 of a branch is a different scope. */
   internalNumbering?: [number, number][];
   writtenLocants?: {start:number;end:number;atomId:number;locant:number}[];
+  /** Additional scoped locants for coverage evidence, independent of visual links. */
+  scopedWrittenLocants?: {start:number;end:number;atomId:number;locant:number}[];
+  scopedInternalNumbering?: [number,number][];
 };
 
 /** Independent name interpretation, before any access to the input molecule.

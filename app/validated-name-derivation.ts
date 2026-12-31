@@ -299,7 +299,7 @@ function rootedAlkylNumbering(elements: readonly string[], bonds: readonly [numb
     }
     branches.push({ locant: backboneLocants.get(id)!, carbons });
   }
-  return { backboneLength: backbone.length, branches };
+  return { backboneLength: backbone.length, branches, backbone };
 }
 
 /** A finite compositional grammar, not a drug-name dictionary. Parse a name,
@@ -481,6 +481,8 @@ function reconcile(actual: GeneratedMolecule, name: string): ValidatedNameDeriva
     const start = originalStart(component.start), end = originalEnd(component.end);
     return { ...component, start, end, text: name.slice(start, end),
       ...(component.writtenLocants ? { writtenLocants: component.writtenLocants.map(item => ({ ...item,
+        start: originalStart(item.start), end: originalEnd(item.end) })) } : {}),
+      ...(component.scopedWrittenLocants ? { scopedWrittenLocants: component.scopedWrittenLocants.map(item => ({ ...item,
         start: originalStart(item.start), end: originalEnd(item.end) })) } : {}) };
   });
   for (const descriptor of resolved as NonNullable<(typeof resolved)[number]>[]) {
@@ -691,13 +693,20 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
       { explanationEs: arylExplanationEs,
         locant, parentId: "parent", numbering: [[ids[0], 1], [ids[position - 1], position]], bondIds: [
         ...graph.bonds.filter(([a,b]) => [...ids,...branch].includes(a) && [...ids,...branch].includes(b)).map(([a,b]): [number,number] => [a,b]), [anchor, ids[0]],
-      ] });
+        ], scopedWrittenLocants:[{start,end:start+String(position).length,atomId:ids[position-1],locant:position}] });
     const termStart = start + text.indexOf(termName);
     component("aryl-prefix", "prefix", termName, termStart, branch,
       term.kind === "alcohol" ? `Hydroxy specifies the –OH group at ring position ${position}.`
         : `The rooted alkyl graph defines ${termName}, attached at ring position ${position}; internal branch locants belong to this substituent.`,
       { locant: position, parentId: "aryl", bondIds: [...graph.bonds.filter(([a,b]) => branch.includes(a) && branch.includes(b)).map(([a,b]): [number,number] => [a,b]), [ids[position - 1], branch[0]]] });
     const prefixComponent = components[components.length - 1];
+    const internalLocant = /^(\d+)-/.exec(termName);
+    if (internalNumbering && internalLocant
+      && internalNumbering.branches.some(branch => branch.locant === Number(internalLocant[1]))) {
+      prefixComponent.scopedInternalNumbering = internalNumbering.backbone.map((index, i) => [branch[index], i + 1]);
+      prefixComponent.scopedWrittenLocants = [{start:termStart, end:termStart + internalLocant[1].length,
+        atomId:branch[internalNumbering.backbone[Number(internalLocant[1]) - 1]], locant:Number(internalLocant[1])}];
+    }
     const trivialInternalChain=internalNumbering?.backboneLength===1 && internalNumbering.branches.length===0;
     prefixComponent.explanationEs = term.kind === "alcohol"
       ? `El prefijo «${termName}» señala el grupo –OH unido al C${position} del anillo.`
@@ -815,6 +824,8 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
       ...(c.attachmentBonds ? {attachmentBonds:c.attachmentBonds.map(([a,b]):[number,number]=>[map.get(a)!,map.get(b)!])} : {}),
       ...(c.internalNumbering ? {internalNumbering:c.internalNumbering.map(([id,n]):[number,number]=>[map.get(id)!,n])} : {}),
       ...(c.writtenLocants ? {writtenLocants:c.writtenLocants.map(item=>({...item,atomId:map.get(item.atomId)!}))} : {}),
+      ...(c.scopedWrittenLocants ? {scopedWrittenLocants:c.scopedWrittenLocants.map(item=>({...item,atomId:map.get(item.atomId)!}))} : {}),
+      ...(c.scopedInternalNumbering ? {scopedInternalNumbering:c.scopedInternalNumbering.map(([id,n]):[number,number]=>[map.get(id)!,n])} : {}),
     }))});
   const representative=assignment(mapping);
   const evidence: ValidatedCompositionalEvidence | undefined = ruleEvidence ? {...ruleEvidence,

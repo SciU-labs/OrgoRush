@@ -63,6 +63,7 @@ export type PriorityReasoningStep = {
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
+  coverageDecisions?: PedagogicalDecision[];
   initialDecision?: PedagogicalDecision; initialLimitation?: string; pedagogicalDecisions?: PedagogicalDecision[];
   orderingLimitation?: "cyclic-stage-dependencies" | "ambiguous-stage-dependencies" | "unremappable-visual-targets";
   orderingDecisions?: PedagogicalDecision[] };
@@ -899,6 +900,64 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   summarizePreviouslyExplainedBranches(model.steps,input.derivation,input.graph,input.language,presentationNames);
   model.steps.forEach(consolidateSemanticControls);
   refineRepeatedControlExplanations(model.steps);
+  // The stage audit precedes composition integration. Audit the decisions
+  // actually attached to the final steps, including graph-backed composition
+  // decisions, before making any whole-name coverage assertion.
+  if (model.coverage && input.profile === "blue-book-2013") {
+    const inventory = model.coverage.inventory;
+    const auditDerivation = matching ? localized : input.derivation;
+    const decisions = [...new Map([..._orderingDecisions ?? [], ...model.pedagogicalDecisions ?? []]
+      .map(decision => [decision.id, decision])).values()];
+    if (inventory && auditDerivation && inventory.name === auditDerivation.name) {
+      for (const component of auditDerivation.components) {
+        if (component.role === "parent") continue;
+        for (const [index, written] of [...component.writtenLocants ?? [], ...component.scopedWrittenLocants ?? []].entries()) {
+          const unit = inventory.components.find(item => item.id === component.id + ".written." + index);
+          const numbering = [...component.numbering, ...component.internalNumbering ?? [], ...component.scopedInternalNumbering ?? []];
+          if (!unit || unit.evidence !== "available" || unit.numberingScope !== component.id
+            || !numbering.some(([atom, locant]) => atom === written.atomId && locant === written.locant)
+            || unit.atomIds.length !== 1 || unit.atomIds[0] !== written.atomId) continue;
+          const source = decisions.find(decision => decision.id === "substituent-composition:" + component.id
+            && decision.verification === "verified" && decision.atomIds.includes(written.atomId));
+          const step = source && model.steps.find(item => item.decisionIds?.includes(source.id));
+          if (!source || !step) continue;
+          const id = "numbering.written:" + unit.id;
+          const decision: PedagogicalDecision = {
+            id, kind:"conventional-numbering", family:"scoped-written-locant",
+            rule:"P-14.3", evidenceSource:"Reconciled written locant and scoped atom numbering",
+            atomIds:[written.atomId], bondIds:[], locants:[written.locant], numberingScope:component.id, result:String(written.locant),
+            nameFragments:[], componentBindings:[nameComponentBinding(unit)], dependsOn:[source.id],
+            verification:"verified",
+            explanation:{
+              en:`Locant ${written.locant} belongs to the numbering of “${component.text}”.`,
+              es:`El localizador ${written.locant} pertenece a la numeración de «${component.text}».`,
+            },
+          };
+          decisions.push(decision);
+          (step.decisionIds ??= []).push(id);
+          step.advancedExplanation = [step.advancedExplanation, decision.explanation[input.language]].filter(Boolean).join(" ");
+        }
+      }
+    }
+    if (inventory && auditDerivation && inventory.name === auditDerivation.name) {
+      const assembly = completeNameAssemblyDecision(auditDerivation, inventory, input.graph, decisions, model.steps);
+      const step = model.steps.find(item => item.decisionIds?.includes("name.scoped-assembly"));
+      if (assembly && step && !decisions.some(item => item.id === assembly.id)) {
+        step.decisionIds = [...step.decisionIds ?? [], assembly.id];
+        step.advancedExplanation = [step.advancedExplanation, assembly.explanation[input.language]].filter(Boolean).join(" ");
+        decisions.push(assembly);
+      }
+    }
+    model.coverageDecisions = decisions;
+    if (inventory) model.coverage = auditPedagogicalCoverage({
+      name: input.activeName ?? input.derivation.name, chemicalStatus: "FULL",
+      nameSource: model.coverage.nameSource, profile: model.coverage.profile, inventory,
+      decisions, plan: [], componentIds: input.derivation.components.map(component => component.id),
+      steps: model.steps.map(step => ({title:step.title, explanation:step.explanation,
+        advancedExplanation:step.advancedExplanation, componentIds:step.componentIds,
+        decisionIds:step.decisionIds ?? [], primaryDecisionIds:step.primaryDecisionIds})),
+    });
+  }
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
