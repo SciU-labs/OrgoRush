@@ -561,7 +561,7 @@
           "branch.aryl.aryl-prefix.attachment",
           "substituent-composition:aryl-prefix"
         ],
-        "primary": "Numbering within 2-methylpropyl starts at its attachment atom (C1): its longest chain has 3 carbons, with a 1-carbon branch at C2. These locants belong to the substituent and are independent of phenyl ring position 4. The aromatic ring is attached to C2 of the parent; the ring atom at that attachment is position 1. Locant 4 in “4-(2-methylpropyl)phenyl” places “2-methylpropyl” on that ring.",
+        "primary": "Numbering within 2-methylpropyl starts at its attachment atom (C1): its longest chain has 3 carbons, with a 1-carbon branch at C2. These locants belong to the substituent and are independent of phenyl ring position 4. The ring atom at the point of attachment is C1. Locant 4 in “4-(2-methylpropyl)phenyl” places “2-methylpropyl” on that ring.",
         "advanced": "The structural map supports the C2–C1 connection between the parent and ring position 1. P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution. P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
         "target": {
           "stepNumber": "04",
@@ -1627,7 +1627,7 @@
           "branch.aryl.aryl-prefix.attachment",
           "substituent-composition:aryl-prefix"
         ],
-        "primary": "La numeración interna de «2-metilpropilo» comienza en el átomo unido al anillo (C1): la cadena más larga tiene 3 carbonos y presenta un ramal de 1 carbono en C2. Esos localizadores pertenecen al sustituyente y son independientes del C4 del fenilo. El anillo aromático se une a C2 de la estructura principal; el carbono del anillo que establece esa unión es su posición 1. El localizador 4 sitúa «2-metilpropil» en C4 del anillo de «4-(2-metilpropil)fenil».",
+        "primary": "La numeración interna de «2-metilpropilo» comienza en el átomo unido al anillo (C1): la cadena más larga tiene 3 carbonos y presenta un ramal de 1 carbono en C2. Esos localizadores pertenecen al sustituyente y son independientes del C4 del fenilo. El carbono del anillo en el punto de unión ocupa la posición 1. El localizador 4 sitúa «2-metilpropil» en C4 del anillo de «4-(2-metilpropil)fenil».",
         "advanced": "El mapa estructural respalda la conexión C2–C1 entre la estructura principal y la posición 1 del anillo. P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución. P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución.",
         "target": {
           "stepNumber": "04",
@@ -2969,7 +2969,7 @@
           "numbering.mapped.parent",
           "component.parent-numbering"
         ],
-        "primary": "Both directions give suffix locants 2 and prefix locants 1, 3. In citation order, the selected locants are 1; 3, compared with 3; 1 in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)). The parent chain is numbered C1–C3. The locants 1, 2, 3 identify positions on the parent structure.",
+        "primary": "Both directions give suffix locants 2 and prefix locants 1, 3. In citation order, the selected locants are 1; 3, compared with 3; 1 in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)). The parent chain is numbered C1–C3.",
         "advanced": "IUPAC P-14.3.1 and P-14.3.2: Arabic numerals are locants and are placed before the name part they refer to; the structural map links each written locant to its atom.",
         "target": {
           "stepNumber": "03",
@@ -5049,7 +5049,7 @@
           "numbering.mapped.parent",
           "component.parent-numbering"
         ],
-        "primary": "Ambos sentidos dan los localizadores 2 al sufijo y 1, 3 a los prefijos. En orden de cita, los localizadores seleccionados son 1; 3, frente a 3; 1 en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)). La cadena principal se numera de C1 a C3. Los localizadores 1, 2, 3 identifican posiciones de la estructura principal.",
+        "primary": "Ambos sentidos dan los localizadores 2 al sufijo y 1, 3 a los prefijos. En orden de cita, los localizadores seleccionados son 1; 3, frente a 3; 1 en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)). La cadena principal se numera de C1 a C3.",
         "advanced": "IUPAC P-14.3.1 y P-14.3.2: los números arábigos son localizadores y se colocan antes de la parte del nombre a la que se refieren; el mapa estructural vincula cada localizador escrito con su átomo.",
         "target": {
           "stepNumber": "03",

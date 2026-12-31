@@ -283,6 +283,11 @@ if (!baseline) test("complex lessons keep nested decisions in their own scopes",
         const stereo=panel.locator("li[id^='iupac-reasoning-step-']").filter({hasText:language==="en"?"Stereochemistry":"Estereoquímica"});
         await stereo.locator("summary").first().click();
         assert.match(await stereo.innerText(),/CIP/);
+      }else{
+        const ringStage=panel.locator("#iupac-reasoning-step-04");
+        const attachmentStage=panel.locator("#iupac-reasoning-step-05");
+        assert.doesNotMatch(await ringStage.innerText(),language==="en"?/attached to C2 of the parent/:/se une a C2 de la estructura principal/);
+        assert.match(await attachmentStage.innerText(),language==="en"?/parent C2/:/C2 de la estructura principal/);
       }
     }finally{await page.close();}
   }
