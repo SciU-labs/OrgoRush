@@ -15,18 +15,60 @@ const step = (number, overrides = {}) => ({
 test("only verified unlinked equivalent numbering can move to supporting evidence",()=>{
   const graph=moleculeFromSmiles("CC(O)C").molecule;
   const parent=step("02",{semanticRole:"parent"});
-  const base=step("03",{semanticRole:"numbering",orientationTie:"equivalent",
-    explanation:"Both ends give C2."});
+  const base=step("03",{semanticRole:"numbering",orientationTie:"equivalent",numberingComparisonComplete:true,
+    explanation:"Both ends give C2.",numberingDecisions:[{
+      id:"numbering.principal-function",kind:"numbering-orientation",result:"criterion-tie",
+      numberingScope:"parent",locants:[2],atomIds:[2],bondIds:[],nameFragments:[],verification:"verified"}]});
   const project=(numbering,links,enabled=true)=>projectNameConstruction({
     steps:[parent,numbering,step("01")],links,name:"propan-2-ol",graph,language:"en",
     allowEster:false,foldEquivalentNumbering:enabled});
-  const link=[{text:"2-ol",stepNumber:"01"}];
+  const link=[{text:"2-ol",stepNumber:"01",relatedStepNumbers:["03"],atomIds:[2,3],
+    contributions:[{role:"suffix",group:"alcohol",atomIds:[2,3]}]}];
   assert.equal(project(base,link).steps[1].purpose,"chemical-evidence");
   assert.match(project(base,link).steps[0].explanation,/Both ends/);
   assert.notEqual(project({...base,orientationTie:"unresolved"},link).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project({...base,orientationTie:"unresolved"},[]).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project(base,[]).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project({...base,numberingComparisonComplete:false},link).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project(base,[{text:"2-methyl",stepNumber:"01",relatedStepNumbers:["03"],atomIds:[2]}]).steps[1].purpose,"chemical-evidence");
   assert.notEqual(project(base,[{text:"2",stepNumber:"03"}]).steps[1].purpose,"chemical-evidence");
   assert.notEqual(project({...base,numberingDecisions:[{result:"criterion-decisive"}]},link).steps[1].purpose,"chemical-evidence");
   assert.notEqual(project(base,link,false).steps[1].purpose,"chemical-evidence");
+  // The older projection is retained when the active profile does not
+  // enable equivalent-numbering folding.
+  assert.equal(project({...base,orientationTie:"unresolved"},[],false).steps[1].purpose,"chemical-evidence");
+});
+
+test("an unrelated numbered name fragment cannot justify folding a different numbering scope",()=>{
+  const graph=moleculeFromSmiles("CC(O)C").molecule;
+  const parent=step("02",{semanticRole:"parent"});
+  const numbering=step("03",{semanticRole:"numbering",orientationTie:"equivalent",numberingComparisonComplete:true,
+    numberingDecisions:[{id:"numbering.principal-function",kind:"numbering-orientation",
+      result:"criterion-tie",numberingScope:"parent",locants:[2],atomIds:[2],bondIds:[],verification:"verified"}]});
+  const other=step("04");
+  const result=projectNameConstruction({steps:[parent,numbering,other],
+    links:[{text:"4-methyl",stepNumber:"04",atomIds:[1]}],name:"4-methylpropan-2-ol",
+    graph,language:"en",allowEster:false,foldEquivalentNumbering:true});
+  assert.notEqual(result.steps[1].purpose,"chemical-evidence");
+});
+
+test("numbering folds only when each tied criterion has a matching graph-backed written locant",()=>{
+  const graph=moleculeFromSmiles("C/C=C/C").molecule;
+  const d={id:"numbering.multiple-bonds",kind:"numbering-orientation",result:"criterion-tie",
+    numberingScope:"parent",locants:[2],atomIds:[2,3],bondIds:[[2,3]],nameFragments:[],verification:"verified"};
+  const parent=step("02",{semanticRole:"parent"});
+  const numbering=step("03",{semanticRole:"numbering",orientationTie:"equivalent",numberingComparisonComplete:true,numberingDecisions:[d]});
+  const written=step("07");
+  const link={text:"2-ene",stepNumber:"07",atomIds:[2,3],bondIds:[[2,3]],locant:2,semanticId:"unsaturation:double:2"};
+  const project=(decision,part)=>projectNameConstruction({steps:[parent,{...numbering,numberingDecisions:[decision]},written],
+    links:[part],name:"but-2-ene",graph,language:"en",allowEster:false,foldEquivalentNumbering:true}).steps[1].purpose;
+  assert.equal(project(d,link),"chemical-evidence");
+  assert.notEqual(project(d,{...link,atomIds:[1],bondIds:[[1,2]]}),"chemical-evidence");
+  assert.notEqual(project(d,{...link,bondIds:[[1,2]]}),"chemical-evidence");
+  assert.notEqual(project({...d,numberingScope:"branch"},link),"chemical-evidence");
+  assert.notEqual(project({...d,result:"criterion-decisive"},link),"chemical-evidence");
+  assert.notEqual(project({...d,nameFragments:["2"]},link),"chemical-evidence");
+  assert.notEqual(project(d,{...link,locant:3}),"chemical-evidence");
 });
 
 test("coincident targets with different stereochemical meanings remain selectable", () => {

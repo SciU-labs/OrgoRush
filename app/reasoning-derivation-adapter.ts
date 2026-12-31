@@ -50,6 +50,8 @@ export type PriorityReasoningStep = {
   /** Short narration over the same evidence, used by the name-centered view. */
   nameExplanation?: string;
   orientationTie?: "equivalent" | "unresolved";
+  /** All applicable recorded comparisons produced graph-validated decisions. */
+  numberingComparisonComplete?: boolean;
   explainsOmittedLocant?: boolean;
   nameRole?: ReasoningNameFragment["kind"];
   decisionIds?: string[];
@@ -1369,6 +1371,7 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         : "El grupo funcional nitro se cita como prefijo; este nombre no tiene un grupo característico principal expresado mediante sufijo.",
       components:nitro});
   }
+  let genericParentWithCount:string|undefined;
   if (parent) {
     const ring = (graph.rings ?? []).find(candidate => candidate.atomIds.length >= 3 && candidate.atomIds.every(id => parent.atomIds.includes(id)));
     const carbonCount = parent.atomIds.filter(id => graph.atoms.find(atom => atom.id === id)?.element === "C").length;
@@ -1438,6 +1441,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const fusedRingControls=derivation.evidence?.construction==="fused-tricyclic-arene"
       ?derivation.components.filter(component=>component.id.startsWith("fused-ring:")||component.id==="fusion-bonds"||component.id==="fusion-atoms")
       :[];
+    if(!ring && !derivation.evidence && derivation.principalGroup!=="none"
+      && !(derivation.principalGroup==="amide" && roots.some(root=>root.locant==="N")))
+      genericParentWithCount=explanation+ringDetail;
     addStage({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,semanticRole:"parent",
       components: [parent, ...fusedRingControls, ...(carbohydrate && byId.get("sugar-ring") ? [byId.get("sugar-ring")!] : [])] });
   }
@@ -1951,7 +1957,10 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   // Polycarboxylic-acid parent evidence already describes the mapped chain
   // length, root and saturation together with the terminal carboxyl carbons.
   if (parentStep && parent && parentEvidence && derivation.evidence?.construction !== "polycarboxylic-acid") {
-    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status);
+    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status,
+      genericParentWithCount!==undefined && parentStep.explanation===genericParentWithCount
+      || Boolean(parent.explanationFacts?.parentChainCarbonCount
+        && parentStep.explanation===localizedComponentExplanation(parent,language)));
     if(skeleton && !parentStep.explanation.includes(skeleton[language]))
       parentStep.explanation += " "+skeleton[language];
   }

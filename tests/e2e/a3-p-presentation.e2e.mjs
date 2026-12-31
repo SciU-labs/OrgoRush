@@ -233,6 +233,70 @@ test("equivalent numbering stays with the parent in bilingual primary lessons",{
   }
 });
 
+test("decisive numbering remains visible for asymmetric chains",{timeout:120_000},async()=>{
+  for(const smiles of ["CC=CCCC","CC(O)CCC"]) for(const language of ["es","en"]){
+    const page=await browser.newPage({viewport:{width:1440,height:1000}});
+    try{
+      const panel=await load(page,smiles,undefined,language), result=await snapshot(panel);
+      assert.match(result.defaultText,language==="en"?/\nNumbering\n/:/Numeración razonada/);
+      assert.ok(result.links.length>0);
+    }finally{await page.close();}
+  }
+});
+
+test("retained heterocycle lessons distinguish ring positions from written locants",{timeout:120_000},async()=>{
+  for(const [smiles,counts,positions] of [
+    ["O1CCNCC1",[/6/,/4/,/1/],["O1","N4"]],
+    ["N1CCCCC1",[/6/,/5/,/1/],["N1"]],
+  ]) for(const language of ["es","en"]){
+    const page=await browser.newPage({viewport:{width:1440,height:1000}});
+    try{
+      const panel=await load(page,smiles,undefined,language),result=await snapshot(panel);
+      for(const pattern of counts)assert.match(result.defaultText,pattern);
+      for(const position of positions)assert.ok(result.defaultText.includes(position),position);
+      assert.match(result.defaultText,/convencional|conventional/i);
+      assert.match(result.defaultText,/no tienen que escribirse|need not be written/i);
+      assert.ok(result.normativeEvidence.length);
+    }finally{await page.close();}
+  }
+});
+
+const mobileCorpus=[
+  ["branched alkane","CCC(C)CCC",null,"3-methylhexane","3-metilhexano"],
+  ["alkene","CC=CCCC",null,"hex-2-ene","hex-2-eno"],
+  ["alcohol","CC(O)C",null,"propan-2-ol","propan-2-ol"],
+  ["diacid","O=C(O)CCC(=O)O",null,"butanedioic acid","ácido butanodioico"],
+  ["aromatic ester","O=C(Oc1ccccc1)c1ccccc1",null,"phenyl benzoate","benzoato de fenilo"],
+  ["tertiary amine","CCCN(C)CC",null,"N-ethyl-N-methylpropan-1-amine","N-etil-N-metilpropan-1-amina"],
+  ["heterocycle","O1CCNCC1",null,"morpholine","morfolina"],
+  ["specified alkene","C/C=C/C",null,"(2E)-but-2-ene","(2E)-but-2-eno"],
+  ["aryl acid","CC(C)Cc1ccc(C(C)C(=O)O)cc1","2-[4-(2-methylpropyl)phenyl]propanoic acid",
+    "2-[4-(2-methylpropyl)phenyl]propanoic acid","ácido 2-[4-(2-metilpropil)fenil]propanoico"],
+  ["complex alcohol","COCCc1ccc(OCC(O)CNC(C)C)cc1","1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+    "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol","1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol"],
+];
+for(const [id,smiles,fixtureName,en,es] of mobileCorpus) test(`mobile corpus: ${id}`,{timeout:120_000},async()=>{
+  const graph=moleculeFromSmiles(smiles).molecule;
+  for(const language of ["es","en"]){
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    try{
+      const panel=await load(page,smiles,fixtureName,language);
+      if(!fixtureName)await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      const result=await snapshot(panel);
+      assert.equal(result.name.trim(),language==="en"?en:es);
+      assert.ok(result.primarySteps>0);
+      assert.ok(result.links.length>0,`${id} ${language}: missing linked name components`);
+      assert.ok(result.links.every(link=>result.anchors.includes(link.owner)));
+      const link=page.locator(".iupac-dock-systematic-name a.iupac-name-reference").first();
+      await link.click();
+      const region=await selectedRegion(page);
+      assert.ok(region.atoms.length>0,`${id} ${language}: empty highlight`);
+      assert.ok(region.atoms.every(atom=>graph.atoms.some(a=>a.id===atom)));
+      if(evidence)await page.locator(".molecule-stage").screenshot({path:join(evidence,`corpus-${id.replaceAll(" ","-")}-${language}.png`)});
+    }finally{await page.close();}
+  }
+});
+
 for (const [index, [id, smiles, fixtureName, cid]] of acceptanceCases.entries()) {
   test(id, { timeout: 90_000 }, async () => {
     const observations = [];
@@ -242,9 +306,23 @@ for (const [index, [id, smiles, fixtureName, cid]] of acceptanceCases.entries())
         const panel = await load(page, smiles, fixtureName, language, cid);
         const result = await snapshot(panel);
         observations.push({ id, smiles, language, evidence: fixtureName ? "mocked" : "empty", ...result });
+        const expectedNames={
+          "propan-2-ol":{en:"propan-2-ol",es:"propan-2-ol"},
+          "tertiary amine":{en:"N-ethyl-N-methylpropan-1-amine",es:"N-etil-N-metilpropan-1-amina"},
+          "morpholine":{en:"morpholine",es:"morfolina"},
+          "alkene stereochemistry":{en:"(2E)-but-2-ene",es:"(2E)-but-2-eno"},
+          "ibuprofen (unspecified)":{en:"2-[4-(2-methylpropyl)phenyl]propanoic acid",
+            es:"ácido 2-[4-(2-metilpropil)fenil]propanoico"},
+          "3-methylhexane":{en:"3-methylhexane",es:"3-metilhexano"},
+          "hex-2-ene":{en:"hex-2-ene",es:"hex-2-eno"},
+          "butanedioic acid":{en:"butanedioic acid",es:"ácido butanodioico"},
+          "metoprolol":{en:"1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",
+            es:"1-[4-(2-metoxietil)fenoxi]-3-(propan-2-ilamino)propan-2-ol"},
+        };
+        if(expectedNames[id])assert.equal(result.name.trim(),expectedNames[id][language]);
         assert.equal(new Set(result.anchors).size, result.anchors.length);
         assert.ok(result.links.every(link => result.anchors.includes(link.owner)));
-        if (evidence && [4, 11, 15].includes(index)) {
+        if (evidence && ([4, 11, 15].includes(index) || ["ibuprofen (unspecified)","metoprolol"].includes(id))) {
           await panel.screenshot({ ...cardCapture, path: join(evidence, `${index}-${language}-default.png`) });
         }
         if (!baseline) assert.ok(result.primarySteps > 0);

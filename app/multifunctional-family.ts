@@ -318,6 +318,7 @@ export function parseMultifunctionalFamily(name:string, language:Language): Comp
         `The uninterrupted chain of ${size} carbons carries the hydroxyl. Extending it through N or O would interrupt the carbon chain.`;
       parentNode.explanationEs=cyclic ? "Solo este ciclo lleva los hidroxilos expresados por sufijo. Las aminas y los éteres presentes se citan mediante prefijos." :
         `La cadena continua de ${size} carbonos lleva el hidroxilo. Pasar por N u O interrumpiría la cadena carbonada.`;
+      if(!cyclic) parentNode.explanationFacts={parentChainCarbonCount:true};
     }
   }
   const configured=graph.atoms.filter(a=>a.tetrahedralParity);

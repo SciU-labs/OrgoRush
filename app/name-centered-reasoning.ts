@@ -83,7 +83,10 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
     // Older producers did not annotate omission decisions.
     const explainsOmission = step.explainsOmittedLocant
       ?? /(?:localizador|locant)\s+\d+[^.]{0,100}(?:omit|omitted)/i.test(step.explanation);
-    const supportNumbering = step.semanticRole === "numbering" && !citedLocants && !owned.length
+    const supportNumbering = step.semanticRole === "numbering"
+      && (!foldEquivalentNumbering || !step.orientationTie
+        && !step.numberingDecisions?.some(d=>d.result==="criterion-decisive"))
+      && !citedLocants && !owned.length
       && !explainsPlacement && !required && !explainsOmission
       && !parts.some(part => part.controlPresentation?.category === "written-locant")
       && !stepDecisions.some(d => d.kind === "conventional-numbering" && d.locants.length);
@@ -169,10 +172,36 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
   if (foldEquivalentNumbering) {
     const parent=projected.find(s=>s.source==="local" && s.semanticRole==="parent");
     if(parent) for(const step of projected) {
-      const linkedLocant=safeLinks.some(link=>link.stepNumber && /\d/.test(link.text));
-      const decisive=step.numberingDecisions?.some(d=>d.result==="criterion-decisive");
+      const criteria=step.numberingDecisions ?? [];
+      const comparisonVerified=criteria.length>0 && criteria.every(decision=>{
+        if(decision.verification!=="verified" || decision.kind!=="numbering-orientation" || decision.result!=="criterion-tie"
+          || decision.numberingScope!=="parent" || !decision.locants.length || !decision.atomIds.length
+          || decision.nameFragments?.length || decision.componentBindings?.length
+          || decision.atomIds.some(id=>!graph.atoms.some(atom=>atom.id===id))
+          || decision.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)))return false;
+        return decision.locants.every(locant=>safeLinks.some(link=>{
+          if(!link.stepNumber || link.stepNumber===step.number)return false;
+          // A locant for another feature at the same atom is not proof of
+          // the criterion being explained. Other criteria remain visible
+          // until their own written-component bindings are available.
+          if(decision.id==="numbering.principal-function") {
+            if(!link.contributions?.some(c=>c.role==="suffix"
+              && c.atomIds?.some(id=>decision.atomIds.includes(id))))return false;
+          } else if(decision.id==="numbering.multiple-bonds") {
+            if(!link.semanticId?.startsWith("unsaturation:"))return false;
+          } else return false;
+          const numbers=link.text.match(/\d+/g)?.map(Number) ?? [];
+          if(typeof locant!=="number" || !numbers.includes(locant))return false;
+          const atoms=[...link.atomIds??[],...link.contributions?.flatMap(c=>c.atomIds??[])??[]];
+          if(!decision.atomIds.some(id=>atoms.includes(id)))return false;
+          if(decision.bondIds.length && !decision.bondIds.some(([a,b])=>link.bondIds?.some(([x,y])=>
+            a===x&&b===y||a===y&&b===x)))return false;
+          return Boolean(link.relatedStepNumbers?.includes(step.number) || link.locant===locant);
+        }));
+      });
       if(step.source!=="local" || step.semanticRole!=="numbering" || step.orientationTie!=="equivalent"
-        || !linkedLocant || decisive || safeLinks.some(link=>link.stepNumber===step.number)
+        || !step.numberingComparisonComplete
+        || !comparisonVerified || safeLinks.some(link=>link.stepNumber===step.number)
         || fragmentsOf(step).some(part=>part.kind!=="numbering")) continue;
       const summary=step.nameExplanation ?? step.explanation;
       if(summary && !parent.explanation.includes(summary)) parent.explanation += " "+summary;

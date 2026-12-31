@@ -27,6 +27,9 @@ export type NameComponent = {
   numbering: [number, number | string][];
   explanation: string;
   explanationEs?: string;
+  /** Facts explicitly present in this component's own explanation, scoped to
+   * its mapped atoms. Presentation may use these to avoid repeating evidence. */
+  explanationFacts?: { parentChainCarbonCount?: true };
   label?: string;
   labelEs?: string;
   language?: "es" | "en";

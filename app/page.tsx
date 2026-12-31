@@ -10948,6 +10948,24 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         parentStep.nameExplanation = language === "en"
           ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the ${retained?"retained ":""}parent name ${retainedName}.`
           : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre ${retained?"retenido":"de estructura principal"} ${retainedName}.`;
+        // Only the already supported retained-parent route provides this
+        // conventional numbering. A position must agree in every permitted
+        // ring traversal before it can be stated for a particular atom.
+        if(retained && activeAnalysis.mainChain.length===ring.atomIds.length
+          && ring.atomIds.every(id=>activeAnalysis.mainChain.includes(id))){
+          const paths=heterocycleNumberedPaths(molecule,ring);
+          const hetero=ring.atomIds.filter(id=>(getAtom(id,molecule)?.element??"C")!=="C");
+          const positions=hetero.flatMap(id=>{
+            const position=activeAnalysis.numberedAtoms.get(id);
+            return position!==undefined && paths.length>0 && paths.every(path=>path.indexOf(id)+1===position)
+              ? [`${getElement(getAtom(id,molecule)!)}${position}`] : [];
+          });
+          if(positions.length===hetero.length && positions.length){
+            parentStep.nameExplanation+=language==="en"
+              ? ` In conventional ring numbering these atoms are ${positions.join(" and ")}; these positions need not be written in the parent name.`
+              : ` En la numeración convencional del anillo estos átomos son ${positions.join(" y ")}; esas posiciones no tienen que escribirse en el nombre del padre.`;
+          }
+        }
       }
     }
     const size = activeAnalysis.mainChain.length;
@@ -11186,6 +11204,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         if(decision.result!=="criterion-tie")break;
       }
       const evaluated=evaluatedNumberingDecisions.map(item=>item.decision);
+      step.numberingComparisonComplete=comparisons.length>0 && evaluatedNumberingDecisions.length===comparisons.length;
       const stereo=source.tetrahedralNumberingDecision ?? source.geometricNumberingDecision;
       if(stereo && structuralProfile==="blue-book-2013" && !evaluated.some(item=>item.result==="criterion-decisive")){
         evaluated.push(stereo);

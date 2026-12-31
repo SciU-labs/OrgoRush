@@ -28,4 +28,9 @@ export const acceptanceCases = [
   ["nitrile", "CCC#N"],
   ["haloalkane", "CCCl"],
   ["unreconciled mixed hydroxyl", "Oc1c(O)cc(C(O)CNCCC)cc1"],
+  ["3-methylhexane", "CCC(C)CCC"],
+  ["hex-2-ene", "CC=CCCC"],
+  ["butanedioic acid", "O=C(O)CCC(=O)O"],
+  ["metoprolol", "COCCc1ccc(OCC(O)CNC(C)C)cc1",
+    "1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol"],
 ];

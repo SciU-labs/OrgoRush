@@ -23,6 +23,21 @@ test("a reconciled parent explains its written root in the displayed lesson",()=
   assert.match(parent?.explanation??"",/root.*but-|but-.*root/i);
 });
 
+test("mapped parent facts do not repeat chain length across shared presentation routes",()=>{
+  for(const [smiles,name,count,root] of [
+    ["CC(O)CC(=O)O","3-hydroxybutanoic acid",4,"but"],
+    ["COCCc1ccc(OCC(O)CNC(C)C)cc1","1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",3,"prop"],
+  ]) for(const language of ["en","es"]){
+    const graph=moleculeFromSmiles(smiles).molecule,derivation=reconcileSystematicName(graph,name);
+    assert.equal(derivation?.status,"FULL",name);
+    const model=buildValidatedPriorityReasoning({graph,derivation,language,profile:"blue-book-2013",activeName:name});
+    const text=model.steps.find(s=>s.semanticRole==="parent")?.explanation??"";
+    assert.equal((text.match(new RegExp(`${count}(?:-carbon| carbons?| carbonos?)`,"g"))??[]).length,1,`${name} ${language}`);
+    assert.match(text,new RegExp(root+"-"));
+    assert.match(text,/single|simples/);
+  }
+});
+
 test("polycarboxylic parent evidence states the chain and root once in each language",()=>{
   for(const [smiles,en,es] of [
     ["O=C(O)CC(=O)O","propanedioic acid","ácido propanodioico"],
