@@ -10951,6 +10951,33 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       }
     }
     const size = activeAnalysis.mainChain.length;
+    if(parentStep && principal==="alcohol" && activeAnalysis.family==="acyclic"
+      && characteristicGroups.length===1 && !activeAnalysis.substituents.length
+      && !activeAnalysis.doubleBondLocants.length && !activeAnalysis.tripleBondLocants.length
+      && molecule.atoms.filter(atom=>(atom.element??"C")==="C").length===size
+      && molecule.bonds.filter(([a,b])=>activeAnalysis.mainChain.includes(a)&&activeAnalysis.mainChain.includes(b))
+        .every(([, ,order])=>(order??1)===1)){
+      const saturated=language==="en"
+        ? "The carbon–carbon bonds in this chain are single."
+        : "Los enlaces carbono–carbono de esta cadena son simples.";
+      parentStep.nameExplanation=[parentStep.nameExplanation??parentStep.explanation,saturated].filter(Boolean).join(" ");
+    }
+    const equivalentLocalNumbering=localizedReasoningSteps.find(step=>step.nameRole==="numbering")?.orientationTie==="equivalent";
+    if(parentStep && equivalentLocalNumbering && activeAnalysis.family==="acyclic" && !principal
+      && !activeAnalysis.substituents.length && size===molecule.atoms.length
+      && molecule.atoms.every(atom=>(atom.element??"C")==="C")
+      && molecule.bonds.length===size-1
+      && (activeAnalysis.doubleBondLocants.length || activeAnalysis.tripleBondLocants.length)){
+      const root=language==="en"?englishIupacRoot(alkaneRoots[size]):alkaneRoots[size];
+      if(root) parentStep.nameExplanation=language==="en"
+        ? `The parent chain contains ${size} carbons and contributes the root ${root}-.`
+        : `La cadena principal contiene ${size} carbonos y aporta la raíz ${root}-.`;
+      const numbering=localSteps.find(step=>step.semanticRole==="numbering");
+      const locants=[...activeAnalysis.doubleBondLocants,...activeAnalysis.tripleBondLocants].sort((a,b)=>a-b).join(", ");
+      if(numbering && locants) numbering.nameExplanation=language==="en"
+        ? `Both directions give the same multiple-bond locants: ${locants}.`
+        : `Ambos sentidos dan los mismos localizadores de enlaces múltiples: ${locants}.`;
+    }
     if (parentStep && size >= 2 && size === molecule.atoms.length && activeAnalysis.family === "acyclic"
       && !principal && !activeAnalysis.substituents.length
       && molecule.atoms.every(atom => (atom.element ?? "C") === "C")
@@ -11243,6 +11270,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   }
   const reasoningPresentation = projectNameConstruction({ steps: displayedReasoningSteps, links: sourceNameLinkParts,
     name: displayedIupacName, graph: molecule, language, decisions: fullPriorityReasoning?.pedagogicalDecisions,
+    foldEquivalentNumbering: activeNomenclatureConvention === "current",
     allowEster: activeNomenclatureConvention === "current" && !reasoningUnsupported });
   const reasoningNameLinkParts = reasoningPresentation.links;
   const primaryReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose !== "chemical-evidence");

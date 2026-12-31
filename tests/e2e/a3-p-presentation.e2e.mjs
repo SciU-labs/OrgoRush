@@ -200,6 +200,39 @@ async function snapshot(panel) {
   });
 }
 
+test("equivalent numbering stays with the parent in bilingual primary lessons",{timeout:240_000},async()=>{
+  for(const [smiles,expected,patterns] of [
+    ["CC(O)C","propan-2-ol",[/prop-/,/2/,/ol/]],
+    ["C/C=C/C",null,[/but-/,/C2=C3/,/E/]],
+  ]) for(const language of ["es","en"]) for(const mobile of [false,true]){
+    const page=await browser.newPage(mobile
+      ?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
+      :{viewport:{width:1440,height:1000}});
+    try {
+      const panel=await load(page,smiles,undefined,language);
+      await page.locator('[aria-controls="smiles-interop-panel"]').click();
+      const result=await snapshot(panel);
+      if(expected)assert.equal(result.name,expected);
+      else assert.match(result.name,language==="es"?/\(2E\)-but-2-eno/:/\(2E\)-but-2-ene/);
+      for(const pattern of patterns)assert.match(result.defaultText,pattern);
+      if(expected)assert.match(result.defaultText,/enlaces carbono–carbono.*simples|carbon–carbon bonds.*single/i);
+      assert.doesNotMatch(result.defaultText,/Numeración razonada|\nNumbering\n/);
+      assert.doesNotMatch(result.defaultText,/Numbering is chosen from the end|se elige el extremo/i);
+      assert.match(result.defaultText,/cualquiera de los extremos|orientaciones son equivalentes|ambos sentidos|either end|orientations are equivalent|both directions/i);
+      assert.ok(result.links.length>=2);
+      const parentLink=page.locator(".iupac-dock-systematic-name a.iupac-name-reference").filter({hasText:/propan|but/}).first();
+      await parentLink.click();
+      const region=await selectedRegion(page);
+      assert.equal(region.atoms.length,expected?3:4);
+      if(evidence) {
+        const key=`${language}-${smiles.length}-${mobile?"mobile":"desktop"}`;
+        await writeFile(join(evidence,`equivalent-${key}.json`),JSON.stringify(result,null,2));
+        await page.locator(".molecule-stage").screenshot({path:join(evidence,`equivalent-${key}.png`)});
+      }
+    } finally {await page.close();}
+  }
+});
+
 for (const [index, [id, smiles, fixtureName, cid]] of acceptanceCases.entries()) {
   test(id, { timeout: 90_000 }, async () => {
     const observations = [];

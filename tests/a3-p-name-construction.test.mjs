@@ -12,6 +12,23 @@ const step = (number, overrides = {}) => ({
   source: "local", componentIds: [], ...overrides,
 });
 
+test("only verified unlinked equivalent numbering can move to supporting evidence",()=>{
+  const graph=moleculeFromSmiles("CC(O)C").molecule;
+  const parent=step("02",{semanticRole:"parent"});
+  const base=step("03",{semanticRole:"numbering",orientationTie:"equivalent",
+    explanation:"Both ends give C2."});
+  const project=(numbering,links,enabled=true)=>projectNameConstruction({
+    steps:[parent,numbering,step("01")],links,name:"propan-2-ol",graph,language:"en",
+    allowEster:false,foldEquivalentNumbering:enabled});
+  const link=[{text:"2-ol",stepNumber:"01"}];
+  assert.equal(project(base,link).steps[1].purpose,"chemical-evidence");
+  assert.match(project(base,link).steps[0].explanation,/Both ends/);
+  assert.notEqual(project({...base,orientationTie:"unresolved"},link).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project(base,[{text:"2",stepNumber:"03"}]).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project({...base,numberingDecisions:[{result:"criterion-decisive"}]},link).steps[1].purpose,"chemical-evidence");
+  assert.notEqual(project(base,link,false).steps[1].purpose,"chemical-evidence");
+});
+
 test("coincident targets with different stereochemical meanings remain selectable", () => {
   const { molecule: graph } = moleculeFromSmiles("CC(O)C");
   const descriptor = { text: "2R", kind: "stereo", label: "R", semanticId: "descriptor", atomIds: [3] };

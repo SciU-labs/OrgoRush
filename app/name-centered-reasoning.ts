@@ -40,7 +40,7 @@ function targetKey(target: ReasoningVisualTarget) {
 
 /** The existing route owns the evidence and coverage. This projection owns
  * disclosure, short explanations, and a unique set of presentation anchors. */
-export function projectNameConstruction({ steps, links, name, graph, language, allowEster, decisions = [] }: {
+export function projectNameConstruction({ steps, links, name, graph, language, allowEster, decisions = [], foldEquivalentNumbering = false }: {
   steps: readonly PriorityReasoningStep[];
   links: readonly ReasoningNameLinkPart[];
   name: string;
@@ -48,6 +48,7 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
   language: Language;
   allowEster: boolean;
   decisions?: readonly PedagogicalDecision[];
+  foldEquivalentNumbering?: boolean;
 }): { steps: ProjectedReasoningStep[]; links: ReasoningNameLinkPart[] } {
   const counts = new Map<string, number>();
   for (const step of steps) counts.set(step.number, (counts.get(step.number) ?? 0) + 1);
@@ -162,6 +163,22 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
       }) ? undefined : step.target,
     };
   });
+  // A verified reversal can be taught with the parent while its controls and
+  // comparison remain available as chemical evidence. Never move a step that
+  // owns a written-name link or a decisive numbering decision.
+  if (foldEquivalentNumbering) {
+    const parent=projected.find(s=>s.source==="local" && s.semanticRole==="parent");
+    if(parent) for(const step of projected) {
+      const linkedLocant=safeLinks.some(link=>link.stepNumber && /\d/.test(link.text));
+      const decisive=step.numberingDecisions?.some(d=>d.result==="criterion-decisive");
+      if(step.source!=="local" || step.semanticRole!=="numbering" || step.orientationTie!=="equivalent"
+        || !linkedLocant || decisive || safeLinks.some(link=>link.stepNumber===step.number)
+        || fragmentsOf(step).some(part=>part.kind!=="numbering")) continue;
+      const summary=step.nameExplanation ?? step.explanation;
+      if(summary && !parent.explanation.includes(summary)) parent.explanation += " "+summary;
+      step.purpose="chemical-evidence";
+    }
+  }
   const ester = allowEster ? projectSimpleEster(projected, name, graph, language) : null;
   if (ester) return ester;
   if (projected.length && projected.every(step => step.source === "structural")) {
