@@ -10889,7 +10889,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       if(item.evidence!=="available" || item.aspect!=="identity" || !["parent","suffix","prefix","substituent","unsaturation"].includes(item.role))return [];
       const kind:ReasoningNameFragment["kind"]=item.role==="parent"?"parent":item.role==="suffix"?"function"
         :item.role==="unsaturation"?"unsaturation":"substituent";
-      return [{text:item.text,start:item.start,kind,label:item.text,semanticId:item.id,atomIds:item.atomIds,bondIds:item.bondIds}];
+      const semanticId=item.aspect==="identity"&&item.id.includes(".identity.")&&item.dependsOn.length===1
+        ? item.dependsOn[0] : item.id;
+      return [{text:item.text,start:item.start,kind,label:item.text,semanticId,atomIds:item.atomIds,bondIds:item.bondIds}];
     });
     if(language==="es" && presentValidatedSystematicName(validatedDerivation,"es").name===displayedIupacName)
       {

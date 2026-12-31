@@ -2617,7 +2617,7 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   const byId = new Map(derivation.components.map(component => [component.id, component]));
   const parent = byId.get("parent"), suffix = byId.get("suffix"), aryl = byId.get("aryl"), alkyl = byId.get("aryl-prefix");
   if (derivation.principalGroup !== "carboxylicAcid" || !parent || !suffix || !aryl || !alkyl
-    || !/anoic acid$/.test(parent.text) || aryl.locant !== 2 || alkyl.parentId !== "aryl") return;
+    || !/(?:anoic acid|anoico)$/.test(parent.text) || aryl.locant !== 2 || alkyl.parentId !== "aryl") return;
   const atomById = new Map(graph.atoms.map(atom => [atom.id, atom]));
   const parentStep = steps.find(step => step.title === (language === "en" ? "Parent structure" : "Estructura principal"));
   const numberingStep = steps.find(step => step.title === (language === "en" ? "Numbering" : "Numeración"));

@@ -4,7 +4,7 @@ The baseline is `0a37c3e7a8c058abd686bacaf473ef3fa2206b83`. The lesson inventori
 
 ## Review files
 
-- [Coverage review](coverage-review.md) and [generated evidence](coverage-evidence.json) record the latest scoped-locant corrections, final-stage audit and remaining Spanish limitation.
+- [Coverage review](coverage-review.md) and [generated evidence](coverage-evidence.json) record the scoped-locant corrections, final-stage audit and verified Spanish acid reconciliation.
 - [Coverage audit script](../../scripts/audit-cross-family-coverage.mjs) regenerates the evidence. Set `ORGORUSH_COVERAGE_SUMMARY` to the output file path and run it with Node's `--experimental-strip-types` flag.
 
 - [Before](lessons-before.json) and [after](lessons.json) contain the bilingual ibuprofen and metoprolol stage inventories. Atom IDs refer to the corresponding fixture SMILES in the audit script.
@@ -55,8 +55,8 @@ The loader uses the existing bundled SSR helper for the selected tests on Window
 | TypeScript | Passed |
 | Production build | Passed, with Vite compatibility and chunk-size warnings |
 | Pages build and validation | Passed, 4 tests |
-| Selected cross-family, fragment, A3-P, Legacy and historical regressions | 93 passed, 0 failed, 0 skipped |
-| Edge presentation and progressive suites | 63 passed, 0 failed, 0 skipped |
+| Selected cross-family, fragment, A3-P, localized, Legacy and historical regressions | 108 passed, 0 failed, 0 skipped |
+| Edge presentation and progressive suites | 62 passed, 1 timeout, 0 skipped. The isolated complex-alcohol interaction rerun passed. |
 | Historical verification | 150 structures, 600 observations, integrity passed |
 | Historical capture-source check | Failed on the original manifest hash for `.github/workflows/deploy-pages.yml` |
 

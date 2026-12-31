@@ -40,6 +40,7 @@ export type NameComponent = {
   /** Additional scoped locants for coverage evidence, independent of visual links. */
   scopedWrittenLocants?: {start:number;end:number;atomId:number;locant:number}[];
   scopedInternalNumbering?: [number,number][];
+  additionalIdentitySpans?: {start:number;end:number;text:string}[];
 };
 
 /** Independent name interpretation, before any access to the input molecule.

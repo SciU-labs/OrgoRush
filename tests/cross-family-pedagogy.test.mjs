@@ -177,7 +177,7 @@ test("final lesson targets remain inside the graph across chemical families",t=>
     ["3-hydroxybutanoic acid",["FULL",null]],
     ["butanedioic acid",["FULL","FULL"]],
     ["phenol",["FULL",null]],
-    ["2-[4-(2-methylpropyl)phenyl]propanoic acid",["FULL",null]],
+    ["2-[4-(2-methylpropyl)phenyl]propanoic acid",["FULL","FULL"]],
     ["1-[4-(2-methoxyethyl)phenoxy]-3-(propan-2-ylamino)propan-2-ol",["FULL","FULL"]],
   ]);
   const unsupported=new Set(["3-methylhexane","hex-2-ene","propan-2-ol","phenyl benzoate",

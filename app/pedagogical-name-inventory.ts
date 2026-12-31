@@ -269,6 +269,10 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
       add({id:component.id,role:component.role,aspect:"identity",text,start,end,numberingScope:scope,
         locants:component.numbering.map(([,n]) => n),dependsOn:component.parentId ? [component.parentId] : [],
         atomIds:component.atomIds,bondIds:component.bondIds,evidence:"available"});
+      for(const [index,span] of (component.additionalIdentitySpans??[]).entries())
+        add({id:component.id+".identity."+index,role:component.role,aspect:"identity",...span,
+          numberingScope:scope,locants:[],dependsOn:[component.id],atomIds:component.atomIds,
+          bondIds:component.bondIds,evidence:"available"});
       if (component.locant === "N" && name.slice(component.start-3,component.start) === "N-(") {
         const nitrogen = graph.atoms.find(a=>a.element === "N" && component.bondIds.some(([aId,bId])=>
           a.id === aId && component.atomIds.includes(bId) || a.id === bId && component.atomIds.includes(aId)));

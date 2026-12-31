@@ -174,7 +174,8 @@ export function presentedComponentDecisions(derivation: ValidatedNameDerivation,
       atomIds:component.atomIds,bondIds:component.bondIds,locants:component.numbering.map(([,n])=>n),
       numberingScope:entry?.numberingScope ?? "parent",result:component.text,
       explanation:{en:language==="en"?step.explanation:"",es:language==="es"?step.explanation:""},
-      nameFragments:[],componentBindings:entry?[nameComponentBinding(entry)]:[],dependsOn:[],verification:"verified"});
+      nameFragments:[],componentBindings:entry?inventory.components.filter(c=>c.id===entry.id
+        ||c.aspect==="identity"&&c.dependsOn.includes(component.id)).map(nameComponentBinding):[],dependsOn:[],verification:"verified"});
     (step.decisionIds ??= []).push(id);
   }
   // Heteroatom locants are justified from both the functional nitrogen and

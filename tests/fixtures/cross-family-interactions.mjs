@@ -26,6 +26,7 @@ export const interactionRegions={
   "specified alkene":[
     r("2E","2E","06",[2,3]),r("but","but","02",[1,2,3,4]),r("2-ene","2-eno","07",[2,3])],
   "aryl acid":[
+    r(null,"ácido","01",[11,12,13]),
     r("4","4","03",[5],[[4,5]]),
     r("-(2-methylpropyl)phenyl","-(2-metilpropil)fenil","05",[1,2,3,4,5,6,7,8,14,15],[[8,9]]),
     r("propan",null,"02",[9,10,11,12,13]),

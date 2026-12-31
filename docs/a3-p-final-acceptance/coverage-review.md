@@ -7,7 +7,7 @@ The [generated inventory](coverage-evidence.json) records exact scopes, atom and
 | Lesson | Before | After |
 | --- | --- | --- |
 | Ibuprofen, English | unverified | complete |
-| Ibuprofen, Spanish | unverified | unverified |
+| Ibuprofen, Spanish | unverified | complete |
 | Metoprolol, English and Spanish | partial | complete |
 
 These are pedagogical coverage classifications for reconciled names, not new chemical validation or a claim of preferred-name status.
@@ -20,7 +20,9 @@ These are pedagogical coverage classifications for reconciled names, not new che
 | `numbering.written:aryl.written.0` / `numbering.written:aryl-prefix.written.0` | Explain internal locants, P-14.3, P-46.1.2 | The ring numbering and the rooted alkyl backbone establish the respective positions. An exact written interval and a verified composition decision are required. | Linked to the corresponding graph-backed composition stages. Equivalent rooted paths are not asserted to be a unique choice. |
 | `group-6.locants` / `group-3.locants` | Locate methoxy within ethyl and ethyl within the ring, P-14.3, P-63.2.2.2, P-29.5.1 | Verified composition decisions and exact graph bindings existed, but were integrated after the stage audit. | Auditor ordering defect. Reaudit the final presented decisions and their scopes. Methoxy is a retained simple prefix under P-63.2.2.2. |
 | `name.assembly` | Assemble the written name, P-59.1.7 | Requires all constituent units to be explained, including distinct scopes. | The whole-name decision is produced only after the final composition evidence is linked. |
-| Spanish aryl-acid inventory | Bind the localized spelling to graph evidence | The existing generated Spanish presentation is available. A reconciled localized component tree with exact offsets is missing for this construction. | Provenance limitation remains unverified. No translated offsets are inferred. |
+| Spanish aryl-acid inventory | Bind the localized spelling to graph evidence | Parse the acid designation, outer locant, grouped ring prefix, nested prefix and acid parent from the exact Spanish string. Require complete graph reconciliation of the normalized English name and an exact round trip through the existing Spanish presenter. | Localized intervals retain the original component IDs, atoms, bonds and parent-child scopes. Changed locants, spelling or bracket structure fail verification. |
+
+The former Spanish inventory contained no components and reported `active-name-has-no-verified-component-offsets` and `unverified-name-decomposition`. Its regenerated inventory includes `ácido` at [0,5), parent attachment `2` at [6,7), ring `4` at [9,10), nested `2` at [12,13), `propanoico` at [32,42) and `oico` at [38,42). These intervals are parsed from the localized string and checked against its actual substrings. The acid designation and suffix share the graph-backed carboxyl identity.
 
 ## Chemical review
 
@@ -50,13 +52,17 @@ The new tests exercise a longer acid chain, a different ring substitution positi
 | --- | --- |
 | TypeScript and production build | Passed |
 | Pages build and validation | Passed, 4 validation tests |
-| Selected cross-family, A3-P, Legacy and historical regressions | 97 passed, 0 failed, 0 skipped |
-| Edge presentation and progressive suites | 63 passed, 0 failed, 0 skipped |
+| Selected cross-family, A3-P, localized, Legacy and historical regressions | 108 passed, 0 failed, 0 skipped |
+| Edge presentation and progressive suites | 62 passed, 1 timeout, 0 skipped. The isolated complex-alcohol interaction rerun passed. |
 | Historical integrity | 150 structures, 600 observations, integrity passed, `sourceTreeChecked:false` |
 | Frozen capture source comparison | Failed on `.github/workflows/deploy-pages.yml`, which differs from the original capture |
 
-The first browser run overlapped builds and had HTTP navigation failures. A subsequent run used an older Pages build and exposed an extra aryl-acid link. The final run used rebuilt Pages output and passed all 63 tests. No test assertions were relaxed.
+The Spanish reconciliation work adds a graph-checked acid-designation link to the existing interaction fixture. Its outer parent, aromatic and internal alkyl controls are exercised separately across ES → EN → ES at desktop and mobile sizes. Existing atom and attachment-bond assertions remain enforced. The test that previously expected no Spanish reconciliation now requires FULL reconciliation and checks its resulting graph targets.
+
+The full Edge run timed out after 30 seconds waiting for the complex-alcohol step 06 target to become visible. The same test passed separately with all original assertions. All ten exact-interaction cases therefore have passing observations, but the combined run was not clean. This timing limitation remains visible for independent review. TypeScript, production build and Pages validation passed. After the final locant-token mapping adjustment, 17 focused tests passed, followed by all 5 coverage-evidence tests after additional methyl/backbone assertions.
+
+The disposable `.tmp/probe.mjs` and `.tmp/ui-probe.mjs` files were inspected and removed locally. Neither was tracked. The reproducible audit scripts remain under `scripts/`.
 
 ## Review readiness
 
-The changes are ready for independent review of the scoped evidence and its normative interpretation. Spanish aryl-acid coverage remains unverified until exact localized component offsets can be established. Full preferred-name proof and independent review of every supported family remain outside the demonstrated coverage.
+The changes are ready for independent review of the scoped evidence and its normative interpretation. Localized reconciliation is bounded to the existing supported acid construction. Other naming routes retain their existing parsers and limitations. Full preferred-name proof and independent review of every supported family remain outside the demonstrated coverage.

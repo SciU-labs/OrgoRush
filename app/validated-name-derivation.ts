@@ -27,6 +27,7 @@ export type ValidatedNameDerivation = {
   status: "FULL";
   name: string;
   preferred: false;
+  localizedSourceName?: string;
   principalGroup: PrincipalGroup;
   parentSystem?: "purine" | "carbohydrate";
   components: NameComponent[];
@@ -59,6 +60,7 @@ export function selectVerifiedLocalizedPresentation(model: ValidatedNameDerivati
  * The original English name remains the validation key and component spans
  * continue to refer to it; atom mappings come from the reconciled model. */
 export function presentValidatedSystematicName(model: ValidatedNameDerivation, language: "en" | "es"): ValidatedNamePresentation {
+  if(model.localizedSourceName) return {name:language==="es"?model.name:model.localizedSourceName,language,localized:language==="es"};
   if(model.evidence?.construction==="fused-progesterone-stereo"){
     const candidate=language==="en"?PROGESTERONE_NAMES.en:PROGESTERONE_NAMES.es;
     if(candidate===model.name)return {name:candidate,language,localized:language==="es"&&model.evidence.language==="es"};
@@ -317,10 +319,57 @@ export function reconcileSystematicName(actual: GeneratedMolecule, name: string)
   }
   const {entries}=cached;
   if (entries.has(name)) return entries.get(name)!;
-  const result = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name);
+  const result = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name)
+    ?? reconcileLocalizedAcid(actual,name);
   if (entries.size >= 16) entries.clear();
   entries.set(name, result);
   return result;
+}
+
+/** Parse the supported localized acid construction, then require an exact
+ * round trip through the existing graph reconciler and Spanish presenter.
+ * Localized spans come from this grammar, never from English positions. */
+function reconcileLocalizedAcid(actual:GeneratedMolecule,name:string):ValidatedNameDerivation|null {
+  const match=/^(ácido) (\d+)-\[(\d+)-\(([^()[\]]+)\)(fenil)\]([a-záéíóúñ]+anoico)$/.exec(name);
+  if(!match)return null;
+  const english=normalizeChemicalNameForParser(name,"es");
+  if(english===name)return null;
+  const proof=reconcileSystematicName(actual,english);
+  if(!proof||proof.localizedSourceName||presentValidatedSystematicName(proof,"es").name!==name)return null;
+  const parent=proof.components.find(c=>c.id==="parent"),suffix=proof.components.find(c=>c.id==="suffix");
+  const aryl=proof.components.find(c=>c.parentId===parent?.id&&c.role==="substituent");
+  const child=proof.components.find(c=>c.parentId===aryl?.id&&c.role==="prefix");
+  const term=child&&legacyPrefixTerm(child.text);
+  if(!parent||!suffix||!aryl||!child||proof.components.length!==4
+    ||Number(match[2])!==aryl.locant||Number(match[3])!==child.locant||term?.es!==match[4])return null;
+  const arylStart=match[1].length+1+match[2].length+2;
+  const childStart=arylStart+match[3].length+2;
+  const arylEnd=childStart+match[4].length+1+match[5].length;
+  const parentStart=arylEnd+1;
+  const intervals=new Map([[parent.id,[parentStart,name.length]],[suffix.id,[name.length-4,name.length]],
+    [aryl.id,[arylStart,arylEnd]],[child.id,[childStart,childStart+match[4].length]]]);
+  const components=proof.components.map(c=>{
+    const [start,end]=intervals.get(c.id)!;
+    const sourceTokens=[...c.text.matchAll(/\d+/g)];
+    const localizedTokens=[...name.slice(start,end).matchAll(/\d+/g)];
+    if(sourceTokens.length!==localizedTokens.length
+      ||sourceTokens.some((token,index)=>token[0]!==localizedTokens[index][0]))return null;
+    const project=(items:NameComponent["writtenLocants"])=>items?.map(w=>{
+      const index=sourceTokens.findIndex(token=>c.start+token.index===w.start
+        &&c.start+token.index+token[0].length===w.end&&Number(token[0])===w.locant);
+      if(index<0)return null;
+      const token=localizedTokens[index],at=start+token.index;
+      return {...w,start:at,end:at+token[0].length};
+    });
+    const written=project(c.writtenLocants),scoped=project(c.scopedWrittenLocants);
+    if(written?.some(w=>!w)||scoped?.some(w=>!w))return null;
+    return {...c,start,end,text:name.slice(start,end),
+      ...(written?{writtenLocants:written as NonNullable<NameComponent["writtenLocants"]>}:{}),
+      ...(scoped?{scopedWrittenLocants:scoped as NonNullable<NameComponent["scopedWrittenLocants"]>}:{}),
+      ...(c.id===suffix.id?{additionalIdentitySpans:[{start:0,end:match[1].length,text:match[1]}]}:{})};
+  });
+  if(components.some(c=>!c))return null;
+  return {...proof,name,localizedSourceName:proof.name,components:components as NameComponent[]};
 }
 
 /** Accept only alternatives that independently reconcile their written E/Z

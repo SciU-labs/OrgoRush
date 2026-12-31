@@ -396,6 +396,19 @@ for(const [id,smiles,fixtureName] of mobileCorpus) test(`exact name regions: ${i
           await page.locator("#"+owner+".reasoning-step-target").waitFor();
           assert.deepEqual(await selectedRegion(page),expectedRegion,id+" "+language+" "+row[language]);
         }
+        if(id==="aryl acid"){
+          for(const [semanticId,atoms,bonds] of [
+            ["name:parent-locant-2",[8,9],[[8,9]]],
+            ["name:phenyl-locant-4",[5],[[4,5]]],
+            ["name:alkyl-locant-2",[2],[]],
+          ]){
+            const control=page.locator('[data-name-fragment="'+semanticId+'"]');
+            await control.click();
+            assert.deepEqual(await selectedRegion(page),{
+              atoms:[...atoms].sort(),bonds:bonds.map(pair=>[...pair].sort().join(":")).sort()
+            },language+" "+semanticId);
+          }
+        }
       }
     }finally{await page.close();}
   }
