@@ -1,6 +1,6 @@
-import { verifiedScopedAlkanylLocant } from "./named-alkanyl-evidence.ts";
+import { verifiedScopedAlkanylLocant, verifiedSubstitutedAlkanylLocant, isSubstitutedAlkanylName } from "./named-alkanyl-evidence.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
-import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import { reconcileSystematicName, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { parsePurineSyntax } from "./purine-derivation.ts";
 
 export type ExpectedNameComponent = {
@@ -141,6 +141,21 @@ function edgeKey(a:number,b:number){return `${Math.min(a,b)}:${Math.max(a,b)}`;}
 function sameIds(left:readonly number[],right:readonly number[]){return left.length===right.length
   &&new Set(left).size===left.length&&left.every(id=>right.includes(id));}
 
+const independentProofs = new WeakMap<GeneratedMolecule,{signature:string; entries:Map<string,ValidatedNameDerivation|null>}>();
+function independentlyReconcile(graph:GeneratedMolecule,name:string) {
+  const signature=JSON.stringify([graph.atoms,graph.bonds,graph.rings,graph.fusedRingJunctionStereo,graph.fusedRingSystemStereo,graph.fusedPolycyclicStereo]);
+  let cache=independentProofs.get(graph);
+  if(!cache || cache.signature!==signature){
+    cache={signature,entries:new Map()};
+    independentProofs.set(graph,cache);
+  }
+  if(!cache.entries.has(name)){
+    if(cache.entries.size>=16)cache.entries.clear();
+    cache.entries.set(name,reconcileSystematicName(structuredClone(graph),name));
+  }
+  return cache.entries.get(name)??null;
+}
+
 /** Inventory is built from the reconciler's components, before and independently
  * of pedagogical decisions. It never translates or searches for a fragment. */
 export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivation, graph: GeneratedMolecule,
@@ -155,6 +170,32 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
   if (name !== derivation.name) {
     inventory.limitations.push("active-name-has-no-verified-component-offsets");
     return inventory;
+  }
+  // Reconcile against a fresh graph object so that a mutable cached derivation
+  // cannot establish its own completeness. Compare semantic regions and
+  // attachments independently of their interactive presentation targets.
+  const independent = independentlyReconcile(graph,name);
+  if (independent && independent.evidence?.construction !== derivation.evidence?.construction
+    || !independent && derivation.evidence?.construction)
+    inventory.limitations.push("independent-reconciliation-unavailable");
+  if (independent && independent.evidence?.construction === derivation.evidence?.construction) {
+    const sameEdges=(a:readonly (readonly [number,number])[],b:readonly (readonly [number,number])[]) =>
+      a.length===b.length && new Set(a.map(([x,y])=>edgeKey(x,y))).size===a.length
+      && a.every(([x,y])=>b.some(([u,v])=>edgeKey(x,y)===edgeKey(u,v)));
+    const key=(c:NameComponent)=>c.text?[c.role,c.start,c.end,c.text].join("|"):"unwritten:"+c.id;
+    const expected=independent.components.filter(c=>c.role==="prefix"||c.role==="substituent");
+    const actual=derivation.components.filter(c=>c.role==="prefix"||c.role==="substituent");
+    const match=(c:NameComponent)=>actual.filter(item=>key(item)===key(c));
+    for(const c of expected){
+      const candidates=match(c);
+      const parent=c.parentId && independent.components.find(item=>item.id===c.parentId);
+      const valid=candidates.length===1 && sameIds(c.atomIds,candidates[0]!.atomIds)
+        && sameEdges(c.bondIds,candidates[0]!.bondIds)
+        && sameEdges(c.attachmentBonds??[],candidates[0]!.attachmentBonds??[])
+        && (!parent || derivation.components.some(item=>item.id===candidates[0]!.parentId && key(item)===key(parent)));
+      if(!valid)inventory.limitations.push("unverified-component-structure:"+key(c));
+    }
+    if(actual.length!==expected.length)inventory.limitations.push("incomplete-component-hierarchy");
   }
   const atoms = new Set(graph.atoms.map(a => a.id));
   const hasBond = (a: number, b: number) => graph.bonds.some(([x,y]) => a === x && b === y || a === y && b === x);
@@ -267,9 +308,30 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
           text = name.slice(start,end);
         }
       }
+      // A named substituent's verification region includes every internal
+      // graph edge and each edge to its containing component. The display
+      // target may be smaller, but cannot replace this evidence.
+      const ownerForEvidence=derivation.components.find(item=>item.id===component.parentId);
+      const atomsForEvidence=new Set(component.atomIds);
+      const ownerAtomsForEvidence=new Set(ownerForEvidence?.atomIds ?? []);
+      const declaredEdges=new Set(component.bondIds.map(([a,b])=>edgeKey(a,b)));
+      const disjointOwner=ownerForEvidence && !component.atomIds.some(id=>ownerAtomsForEvidence.has(id));
+      const namedContainer=derivation.components.some(item=>item.parentId===component.id);
+      const requiredEdges=graph.bonds.filter(([a,b])=>
+        atomsForEvidence.has(a)&&atomsForEvidence.has(b)
+        || (disjointOwner || namedContainer) && (atomsForEvidence.has(a)&&!atomsForEvidence.has(b)&&ownerAtomsForEvidence.has(b)
+          || atomsForEvidence.has(b)&&!atomsForEvidence.has(a)&&ownerAtomsForEvidence.has(a)));
+      const validRegion=component.atomIds.length>0 && atomsForEvidence.size===component.atomIds.length
+        && component.atomIds.every(id=>graph.atoms.some(atom=>atom.id===id))
+        && declaredEdges.size===component.bondIds.length
+        && component.bondIds.every(([a,b])=>(atomsForEvidence.has(a)||atomsForEvidence.has(b))
+          && graph.bonds.some(([x,y])=>edgeKey(a,b)===edgeKey(x,y)))
+        && requiredEdges.every(([a,b])=>declaredEdges.has(edgeKey(a,b)));
+      const identityEvidence=(component.role==="prefix"||component.role==="substituent") && ownerForEvidence && !validRegion
+        ? "insufficient" as const : "available" as const;
       add({id:component.id,role:component.role,aspect:"identity",text,start,end,numberingScope:scope,
         locants:component.numbering.map(([,n]) => n),dependsOn:component.parentId ? [component.parentId] : [],
-        atomIds:component.atomIds,bondIds:component.bondIds,evidence:"available"});
+        atomIds:component.atomIds,bondIds:component.bondIds,evidence:identityEvidence});
       for(const [index,span] of (component.additionalIdentitySpans??[]).entries())
         add({id:component.id+".identity."+index,role:component.role,aspect:"identity",...span,
           numberingScope:scope,locants:[],dependsOn:[component.id],atomIds:component.atomIds,
@@ -284,7 +346,8 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
       for (const [index, locant] of written.entries()) {
         const numbering=[...component.numbering,...component.internalNumbering??[],...component.scopedInternalNumbering??[]];
         const requiresAlkanylProof=/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text);
-        const mapped=requiresAlkanylProof ? verifiedScopedAlkanylLocant(graph,component,locant,name) : numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant)
+        const requiresSubstitutedProof=isSubstitutedAlkanylName(component.text) && locant.start===component.start;
+        const mapped=requiresAlkanylProof ? verifiedScopedAlkanylLocant(graph,component,locant,name) : requiresSubstitutedProof ? verifiedSubstitutedAlkanylLocant(graph,component,locant,name) : numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant)
           ||derivation.components.some(sibling=>(sibling.parentId===component.parentId||sibling.parentId===component.id)
             &&sibling.numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant))
           ||component.role==="parent"&&component.writtenLocants?.some(w=>w===locant)

@@ -28,7 +28,7 @@ export function namedAlkanylEvidence(graph: GeneratedMolecule, component: NameCo
   const boundary=graph.bonds.filter(([a,b])=>ids.has(a)!==ids.has(b));
   const sameEdge=(a:number,b:number,x:number,y:number)=>a===x&&b===y||a===y&&b===x;
   if(internal.length!==size-1||boundary.length!==1||[...internal,...boundary].some(([, ,o])=>(o??1)!==1)
-    || !component.bondIds.some(([a,b])=>sameEdge(a,b,boundary[0]![0],boundary[0]![1]))
+    || [...internal,...boundary].some(([a,b])=>!component.bondIds.some(([x,y])=>sameEdge(a,b,x,y)))
     || component.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>sameEdge(a,b,x,y))))return;
   const root=ids.has(boundary[0]![0])?boundary[0]![0]:boundary[0]![1];
   const paths:number[][]=[];
@@ -54,11 +54,25 @@ export function withNamedAlkanylEvidence(graph:GeneratedMolecule, components:Nam
   });
 }
 
+/** Recognize the supported simple-side-chain naming grammar without relying
+ * on mutable numbering or atom claims. */
+export function isSubstitutedAlkanylName(text:string):boolean {
+  const match=/^(\d+)-([a-z]+(?:-\d+-(?:yl|il))?)$/.exec(text);
+  if(!match)return false;
+  const tail=match[2]!;
+  for(let split=1;split<tail.length;split++){
+    const side=/^([a-z]+?)(?:yl|il)$/.exec(tail.slice(0,split));
+    const base=/^([a-z]+?)(?:an-(\d+)-)?(?:yl|il)$/.exec(tail.slice(split));
+    if(side && base && stems.has(side[1]!) && stems.has(base[1]!))return true;
+  }
+  return false;
+}
+
 /** Verify a substitutive construction such as 2-methylpropyl. The written
  * parent and side chain, rather than branching alone, establish its class. */
-export function namedSubstitutedAlkanyl(graph:GeneratedMolecule, component:NameComponent):boolean {
+function substitutedAlkanylPaths(graph:GeneratedMolecule, component:NameComponent):number[][] {
   const match=/^(\d+)-[a-z]+$|^(\d+)-[a-z]+-\d+-(?:yl|il)$/.exec(component.text);
-  if(!match)return false;
+  if(!match)return [];
   const position=Number(match[1]??match[2]);
   // Try every stem split and accept only a graph-verified simple side chain
   // and an independently numbered parent chain.
@@ -71,8 +85,9 @@ export function namedSubstitutedAlkanyl(graph:GeneratedMolecule, component:NameC
     ||internal.length!==ids.size-1||boundary.length!==1
     ||[...internal,...boundary].some(([, ,order])=>(order??1)!==1)
     ||component.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>hasEdge(a,b,x,y)))
-    ||!component.bondIds.some(([a,b])=>hasEdge(a,b,boundary[0]![0],boundary[0]![1])))return false;
+    ||[...internal,...boundary].some(([a,b])=>!component.bondIds.some(([x,y])=>hasEdge(a,b,x,y))))return [];
   const root=ids.has(boundary[0]![0])?boundary[0]![0]:boundary[0]![1];
+  const validPaths:number[][]=[];
   for(let split=1;split<tail.length;split++){
     const sideText=tail.slice(0,split),baseText=tail.slice(split);
     const sideStem=/^([a-z]+?)(?:yl|il)$/.exec(sideText)?.[1];
@@ -97,10 +112,33 @@ export function namedSubstitutedAlkanyl(graph:GeneratedMolecule, component:NameC
       const sideComponent={...component,text:sideText,start:0,atomIds:sideIds,bondIds:graph.bonds.filter(([a,b])=>sideIds.includes(a)||sideIds.includes(b)).map(([a,b]):[number,number]=>[a,b])};
       const proof=namedAlkanylEvidence(graph,sideComponent);
       if(proof&&proof.root===sideRoot&&proof.position===1
-        &&path.every(id=>graph.atoms.find(a=>a.id===id)?.element==="C"))return true;
+        &&path.every(id=>graph.atoms.find(a=>a.id===id)?.element==="C"))validPaths.push(path);
     }
   }
-  return false;
+  return validPaths;
+}
+
+export function namedSubstitutedAlkanyl(graph:GeneratedMolecule, component:NameComponent):boolean {
+  return substitutedAlkanylPaths(graph,component).length>0;
+}
+
+export function verifiedSubstitutedAlkanylLocant(graph:GeneratedMolecule, component:NameComponent,
+  written:NonNullable<NameComponent["scopedWrittenLocants"]>[number], name:string):boolean {
+  const match=/^(\d+)-/.exec(component.text);
+  if(!match || name.slice(component.start,component.end)!==component.text
+    || written.start!==component.start || written.end!==component.start+match[1].length
+    || name.slice(written.start,written.end)!==match[1] || written.locant!==Number(match[1]))return false;
+  const numbering=component.scopedInternalNumbering;
+  const paths=substitutedAlkanylPaths(graph,component);
+  const matches=(map:readonly (readonly [number,number])[],path:readonly number[])=>
+    map.length===path.length && path.every((id,i)=>map.filter(([atom,n])=>atom===id&&n===i+1).length===1);
+  if(!numbering || !paths.some(path=>path[written.locant-1]===written.atomId && matches(numbering,path)))return false;
+  if(component.internalNumbering && !paths.some(path=>matches(component.internalNumbering!,path)))return false;
+  if(component.equivalentInternalNumberings){
+    const supplied=component.equivalentInternalNumberings;
+    if(supplied.length!==paths.length || !paths.every(path=>supplied.filter(map=>matches(map,path)).length===1))return false;
+  }
+  return true;
 }
 
 /** Reconstruct the proof from the graph; supplied numbering arrays are claims. */
