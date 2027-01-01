@@ -145,3 +145,23 @@ The permanent `tests/semantic-identity-remediation.test.mjs` covers bilingual am
 The broad selection uses the filename filter from the independent review, plus the new semantic identity test, with the bundled test loader and sequential execution. The historical source-tree comparison remains a separate frozen-source mismatch at `.github/workflows/deploy-pages.yml`. No historical capture was changed. The passing Edge run does not establish the cause of the previously intermittent complex-alcohol timeout.
 
 The Spanish paracetamol presentation still lacks independent localized reconciliation. Its educational content may be shown with unverified coverage, and neither scoped nor complete assembly is certified. The Spanish lidocaine construction reconciles and retains composition decisions. The tested source was the working tree on the review baseline.
+
+### Active-language composition bindings
+
+The independent review of `604c27d` found that composition used English inventory offsets even when Spanish reconciliation succeeded. The source decision IDs now remain stable while their bindings, numbering scopes and displayed fragments are projected from independently derived localized decisions. Projection checks the component correspondence, graph regions, locants, dependencies and literal intervals. It withholds decisions when those checks fail.
+
+For lidocaine, `substituent-composition:branch-17` now binds `branch-16` at `[16,36)` and its N locant at `[16,17)`. The latter selects `N`. The remaining partial coverage includes other pedagogical components and is not a claim of complete name coverage. Spanish paracetamol remains unverified.
+
+`tests/localized-composition-bindings.test.mjs` checks English and Spanish lidocaine and a second supported aromatic amine, including graph targets, dependencies, active intervals, invalid correspondence and corrupted offsets.
+
+| Check | Result |
+| --- | --- |
+| New regression | 6/6 passed after reproducing the original failures |
+| TypeScript, production and fresh Pages builds | Passed |
+| Pages validation | 4/4 passed |
+| Broad selection | 2,026 passed, 0 failed, 5 existing non-gold skips across 141 files |
+| Legacy 1979 selection | 259 passed, 0 failed, 0 skipped across 18 files |
+| Combined Edge | 62/64 under concurrent load, 59/64 on the first isolated rerun, 64/64 on the final isolated rerun |
+| VALIDATION-014 | 150 structures and 600 observations verified |
+
+The failed Edge runs timed out waiting for visual overlays or step targets. A focused aromatic-ester interaction probe succeeded three times. The final combined run passed without changing test assertions. The intermittent timing cause remains unresolved.

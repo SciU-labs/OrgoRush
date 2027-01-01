@@ -31,7 +31,7 @@ import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, initialDecisio
 import { adaptDecalinEvidence, adaptNaphthaleneEvidence } from "./fused-ring-pedagogy-adapters.ts";
 import { adaptPurineEvidence } from "./purine-pedagogy-adapter.ts";
 import { nestedAromaticAttachmentDecisions, numberedAttachmentDecisions } from "./numbered-attachment-decisions.ts";
-import { deriveSubstituentCompositionDecisions, deriveStructuralSubstituentCompositionDecisions } from "./substituent-composition-pedagogy.ts";
+import { deriveSubstituentCompositionDecisions, deriveStructuralSubstituentCompositionDecisions, projectSubstituentCompositionDecisions } from "./substituent-composition-pedagogy.ts";
 
 export type PriorityReasoningStep = {
   number: string;
@@ -856,9 +856,10 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
     && left.every(id => right.includes(id));
   const sameBonds = (left: readonly (readonly [number,number])[], right: readonly (readonly [number,number])[]) =>
     left.length === right.length && left.every(([a,b]) => right.some(([x,y]) => a === x && b === y || a === y && b === x));
-  const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) =>
-    left.length === right.length && new Set(left.map(([a,n])=>JSON.stringify([a,n]))).size===left.length
-    && left.every(([atom,locant]) => right.some(([id,value]) => atom === id && locant === value));
+  const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) => {
+    const ordered=right.map(pair=>JSON.stringify(pair)).sort();
+    return left.length===right.length && left.map(pair=>JSON.stringify(pair)).sort().every((pair,index)=>pair===ordered[index]);
+  };
   // Some parsers derive component IDs from text offsets, which change when
   // the same verified name is translated. Match by graph evidence first and
   // accept the translated model only when the correspondence is one-to-one.
@@ -918,6 +919,24 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(compositionInput,stagedModel));
   const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
+  if(input.activeName && input.activeName!==input.derivation.name && model.pedagogicalDecisions?.length){
+    // The normalized display tree is not a parser-owned chemical proof.
+    // Project onto the raw independently reconciled localized inventory.
+    const sourceInventory=buildPedagogicalNameInventory(input.derivation,input.graph);
+    const localizedInventory=candidate&&matching&&normalizedCandidate
+      ? buildPedagogicalNameInventory(candidate,input.graph) : undefined;
+    const componentIds=new Map([...candidateIds].map(([local,source])=>[source,local]));
+    const projected=candidate&&localizedInventory
+      ? projectSubstituentCompositionDecisions({graph:input.graph,source:input.derivation,localized:candidate,
+        sourceInventory,localizedInventory,componentIds,decisions:model.pedagogicalDecisions.filter(d=>d.family==="substituent-composition"),
+        profile:input.profile??"blue-book-2013",language:input.language}) : [];
+    const retained=new Map(projected.map(d=>[d.id,d]));
+    const removed=new Set(model.pedagogicalDecisions.filter(d=>d.family==="substituent-composition"&&!retained.has(d.id)).map(d=>d.id));
+    model.pedagogicalDecisions=model.pedagogicalDecisions.flatMap(d=>d.family==="substituent-composition"
+      ? retained.has(d.id)?[retained.get(d.id)!]:[] : [d]);
+    if(removed.size) for(const step of model.steps)
+      step.decisionIds=step.decisionIds?.filter(id=>!removed.has(id));
+  }
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
   if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
   // Composition and stage ordering can add controls or move their targets.

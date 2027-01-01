@@ -322,6 +322,72 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
   return [...decisionById.values()];
 }
 
+/** Project a chemical decision only after both independently reconciled trees
+ * establish the same component and its active written intervals. Decision
+ * IDs and dependencies stay in the source tree's semantic namespace. */
+export function projectSubstituentCompositionDecisions(input:{
+  graph:GeneratedMolecule; source:ValidatedNameDerivation; localized:ValidatedNameDerivation;
+  sourceInventory:PedagogicalNameInventory; localizedInventory:PedagogicalNameInventory;
+  componentIds:ReadonlyMap<string,string>; decisions:readonly PedagogicalDecision[]; profile:Profile; language:"en"|"es";
+}):PedagogicalDecision[] {
+  const {graph,source,localized,sourceInventory,localizedInventory,componentIds}=input;
+  if(sourceInventory.limitations.length||localizedInventory.limitations.length
+    ||sourceInventory.name!==source.name||localizedInventory.name!==localized.name)return [];
+  const bases=[...componentIds.keys()].sort((a,b)=>b.length-a.length);
+  const mapId=(id:string)=>{
+    const base=bases.find(key=>id===key||id.startsWith(key+"."));
+    return base===undefined?id:componentIds.get(base)!+id.slice(base.length);
+  };
+  const mapDecision=(id:string)=>id.startsWith("substituent-composition:")
+    ? "substituent-composition:"+mapId(id.slice("substituent-composition:".length)):id;
+  const sameSet=(a:readonly string[],b:readonly string[])=>a.length===b.length
+    &&new Set(a).size===a.length&&a.every(x=>b.includes(x));
+  const atoms=(a:readonly number[])=>a.map(String);
+  const bonds=(a:readonly (readonly [number,number])[])=>a.map(([x,y])=>edgeKey(x,y));
+  const local=deriveSubstituentCompositionDecisions({graph,derivation:localized,inventory:localizedInventory,
+    profile:input.profile,language:input.language});
+  const localById=new Map(local.map(d=>[d.id,d]));
+  const sourceUnits=new Map(sourceInventory.components.map(c=>[c.id,c]));
+  const localUnits=new Map(localizedInventory.components.map(c=>[c.id,c]));
+  const projected:PedagogicalDecision[]=[];
+  for(const decision of input.decisions){
+    const target=localById.get(mapDecision(decision.id));
+    if(!target||target.verification!=="verified"||target.rule!==decision.rule
+      ||target.numberingScope!==(decision.numberingScope?mapId(decision.numberingScope):undefined)
+      ||!sameSet(atoms(target.atomIds),atoms(decision.atomIds))
+      ||!sameSet(bonds(target.bondIds),bonds(decision.bondIds))
+      ||!sameSet(target.locants.map(String),decision.locants.map(String))
+      ||!sameSet(target.dependsOn,decision.dependsOn.map(mapDecision)))continue;
+    const bindings=decision.componentBindings??[],targetBindings=target.componentBindings??[];
+    if(!bindings.length||!sameSet(bindings.map(b=>mapId(b.id)),targetBindings.map(b=>b.id)))continue;
+    const valid=bindings.every(binding=>{
+      const a=sourceUnits.get(binding.id),b=localUnits.get(mapId(binding.id));
+      if(!a||!b||a.evidence!=="available"||b.evidence!=="available"
+        ||binding.start!==a.start||binding.end!==a.end||binding.aspect!==a.aspect||binding.numberingScope!==a.numberingScope
+        ||a.role!==b.role||a.aspect!==b.aspect||mapId(a.numberingScope)!==b.numberingScope
+        ||source.name.slice(a.start,a.end)!==a.text||localized.name.slice(b.start,b.end)!==b.text
+        ||!sameSet(a.locants.map(String),b.locants.map(String))
+        ||!sameSet(atoms(a.atomIds),atoms(b.atomIds))||!sameSet(bonds(a.bondIds),bonds(b.bondIds))
+        ||!sameSet(a.dependsOn.map(mapId),b.dependsOn))return false;
+      return targetBindings.some(t=>t.id===b.id&&t.start===b.start&&t.end===b.end
+        &&t.aspect===b.aspect&&t.numberingScope===b.numberingScope);
+    });
+    if(valid)projected.push({...decision,numberingScope:target.numberingScope,result:target.result,
+      nameFragments:target.nameFragments,componentBindings:targetBindings,
+      explanation:{...decision.explanation,[input.language]:target.explanation[input.language]},
+      ...(decision.localExplanation&&target.localExplanation?{localExplanation:{...decision.localExplanation,
+        [input.language]:target.localExplanation[input.language]}}:{})});
+  }
+  // A parent cannot retain a verified dependency on a rejected projection.
+  let supported=projected;
+  while(true){
+    const ids=new Set(supported.map(d=>d.id));
+    const next=supported.filter(d=>d.dependsOn.every(id=>ids.has(id)));
+    if(next.length===supported.length)return next;
+    supported=next;
+  }
+}
+
 /** Structural/PARTIAL nomenclature can support local substituent composition
  * without making any claim about the complete active name or FULL status. */
 export function deriveStructuralSubstituentCompositionDecisions(input:{graph:GeneratedMolecule;derivation:StructuralDerivation;
