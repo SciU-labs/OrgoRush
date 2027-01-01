@@ -1,6 +1,6 @@
 import { verifiedScopedAlkanylLocant, verifiedSubstitutedAlkanylLocant, isSubstitutedAlkanylName } from "./named-alkanyl-evidence.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
-import { reconcileSystematicName, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import { chemicalGraphFingerprint, reconcileSystematicName, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { parsePurineSyntax } from "./purine-derivation.ts";
 
 export type ExpectedNameComponent = {
@@ -156,12 +156,85 @@ function independentlyReconcile(graph:GeneratedMolecule,name:string) {
   return cache.entries.get(name)??null;
 }
 
+/** Compare chemical claims, including their written scopes, with a complete
+ * independently reconstructed assignment. Display targets and prose are not
+ * chemical proof. Keep each symmetry assignment intact across all components. */
+function chemicalAssignmentKey(model: Pick<ValidatedNameDerivation,"components"|"parentAtomIds">) {
+  const pairs=(items:readonly (readonly [number,number|string])[] = []) =>
+    items.map(([a,b])=>JSON.stringify([a,b])).sort();
+  const edges=(items:readonly (readonly [number,number])[] = [])=>items.map(([a,b])=>edgeKey(a,b)).sort();
+  const spans=(items:NameComponent["writtenLocants"] = [])=>items.map(w=>JSON.stringify([w.start,w.end,w.atomId,w.locant])).sort();
+  return JSON.stringify([model.parentAtomIds,model.components.map(c=>[
+    c.id,c.role,c.text,c.start,c.end,c.parentId??null,c.locant??null,c.numberingScope??null,
+    c.attachmentScope??null,c.mappingGroup??null,c.equivalenceGroup??null,c.externalMultiplier??null,c.nLocantStarts??[],
+    [...c.atomIds].sort((a,b)=>a-b),edges(c.bondIds),edges(c.attachmentBonds),pairs(c.numbering),
+    pairs(c.internalNumbering),pairs(c.scopedInternalNumbering),spans(c.writtenLocants),spans(c.scopedWrittenLocants),
+    (c.equivalentInternalNumberings??[]).map(p=>JSON.stringify(pairs(p))).sort(),
+    (c.additionalIdentitySpans??[]).map(s=>JSON.stringify([s.start,s.end,s.text])).sort(),
+  ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+}
+
+function verifiedReconstructedMapping(reference:ValidatedNameDerivation,supplied:ValidatedNameDerivation,graph:GeneratedMolecule) {
+  const expected=reference.evidence,claim=supplied.evidence;
+  if(!expected || !claim)return !expected && !claim;
+  if(JSON.stringify(expected.reconstructedGraph)!==JSON.stringify(claim.reconstructedGraph))return false;
+  // An alternative mapping is allowed only when it induces an automorphism of
+  // the current graph. This also permits symmetry-equivalent assignments.
+  const referenceMap=new Map(expected.atomMapping),claimedMap=new Map(claim.atomMapping);
+  if(referenceMap.size!==graph.atoms.length || claimedMap.size!==graph.atoms.length
+    || claim.atomMapping.length!==graph.atoms.length || new Set(claimedMap.values()).size!==graph.atoms.length)return false;
+  const permutation=new Map<number,number>();
+  for(const [source,target] of referenceMap){const replacement=claimedMap.get(source);
+    if(replacement===undefined)return false;permutation.set(target,replacement);}
+  const atomKey=(a:GeneratedMolecule["atoms"][number],mapped=false)=>JSON.stringify([
+    a.element,a.charge??0,a.tetrahedralParity??null,
+    a.tetrahedralBondTo===undefined?null:mapped?permutation.get(a.tetrahedralBondTo):a.tetrahedralBondTo]);
+  if(graph.atoms.some(a=>{const target=graph.atoms.find(b=>b.id===permutation.get(a.id));
+    return !target || atomKey(a,true)!==atomKey(target);}))return false;
+  const aromatic=(a:number,b:number)=>graph.rings?.some(r=>r.kind==="aromatic"&&r.atomIds.includes(a)&&r.atomIds.includes(b));
+  return graph.bonds.every(([a,b,o,stereo])=>graph.bonds.some(([x,y,order,mark])=>
+    (x===permutation.get(a)&&y===permutation.get(b)||y===permutation.get(a)&&x===permutation.get(b))
+    && ((o??1)===(order??1) || aromatic(a,b)&&aromatic(x,y)&&[1,2].includes(o??1)&&[1,2].includes(order??1))
+    && stereo===mark));
+}
+
+export function verifyChemicalNameEvidence(derivation:ValidatedNameDerivation, graph:GeneratedMolecule):string[] {
+  const canonical=independentlyReconcile(graph,derivation.name);
+  if(!canonical)return [derivation.chemicalGraphFingerprint
+    && derivation.chemicalGraphFingerprint!==chemicalGraphFingerprint(graph)
+    ? "contradictory-chemical-graph" : "independent-reconciliation-unavailable"];
+  // Retained common-name presentations may carry an additional identity
+  // component. Reconcile each independently established alias as a whole.
+  const alternatives=Object.values(canonical.evidence?.steroidPedagogy?.commonName??{})
+    .map(name=>independentlyReconcile(graph,name)).filter((item):item is ValidatedNameDerivation=>!!item);
+  const candidates=[canonical,...alternatives];
+  const actual=chemicalAssignmentKey(derivation);
+  const independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+    .some(assignment=>chemicalAssignmentKey(assignment)===actual));
+  if(!independent)return [canonical.components.some(c=>!derivation.components.some(item=>item.id===c.id))
+    ?"missing-required-component-evidence":"contradictory-component-evidence"];
+  if(!verifiedReconstructedMapping(independent,derivation,graph)
+    || independent.evidence?.construction!==derivation.evidence?.construction
+    || JSON.stringify([independent.evidence?.stereo,independent.evidence?.parentSelection,independent.evidence?.numbering,
+      independent.evidence?.rules,independent.evidence?.steroidPedagogy])!==JSON.stringify([derivation.evidence?.stereo,
+      derivation.evidence?.parentSelection,derivation.evidence?.numbering,derivation.evidence?.rules,derivation.evidence?.steroidPedagogy])
+    || independent.principalGroup!==derivation.principalGroup || independent.parentSystem!==derivation.parentSystem
+    || independent.localizedSourceName!==derivation.localizedSourceName
+    || independent.stereochemicalBaseName!==derivation.stereochemicalBaseName
+    || JSON.stringify(independent.stereochemicalDescriptors)!==JSON.stringify(derivation.stereochemicalDescriptors))
+    return ["contradictory-derivation-identity"];
+  return [];
+}
+
 /** Inventory is built from the reconciler's components, before and independently
  * of pedagogical decisions. It never translates or searches for a fragment. */
 export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivation, graph: GeneratedMolecule,
   name = derivation.name): PedagogicalNameInventory {
   const inventory: PedagogicalNameInventory = {name, sourceName: derivation.name, components: [], syntax: [], limitations: []};
-  if (Object.values(derivation.evidence?.steroidPedagogy?.commonName ?? {}).includes(name)) {
+  inventory.limitations.push(...verifyChemicalNameEvidence(derivation,graph));
+  if(inventory.limitations.length)return inventory;
+  const independent = independentlyReconcile(graph,name===derivation.name?name:derivation.name)!;
+  if (Object.values(independent.evidence?.steroidPedagogy?.commonName ?? {}).includes(name)) {
     inventory.components.push({id:"retained-identity",role:"retained-name",aspect:"identity",text:name,start:0,end:name.length,
       numberingScope:"parent",locants:[],dependsOn:[],atomIds:graph.atoms.map(a=>a.id),
       bondIds:graph.bonds.map(([a,b])=>[a,b]),evidence:"available"});
@@ -170,32 +243,6 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
   if (name !== derivation.name) {
     inventory.limitations.push("active-name-has-no-verified-component-offsets");
     return inventory;
-  }
-  // Reconcile against a fresh graph object so that a mutable cached derivation
-  // cannot establish its own completeness. Compare semantic regions and
-  // attachments independently of their interactive presentation targets.
-  const independent = independentlyReconcile(graph,name);
-  if (independent && independent.evidence?.construction !== derivation.evidence?.construction
-    || !independent && derivation.evidence?.construction)
-    inventory.limitations.push("independent-reconciliation-unavailable");
-  if (independent && independent.evidence?.construction === derivation.evidence?.construction) {
-    const sameEdges=(a:readonly (readonly [number,number])[],b:readonly (readonly [number,number])[]) =>
-      a.length===b.length && new Set(a.map(([x,y])=>edgeKey(x,y))).size===a.length
-      && a.every(([x,y])=>b.some(([u,v])=>edgeKey(x,y)===edgeKey(u,v)));
-    const key=(c:NameComponent)=>c.text?[c.role,c.start,c.end,c.text].join("|"):"unwritten:"+c.id;
-    const expected=independent.components.filter(c=>c.role==="prefix"||c.role==="substituent");
-    const actual=derivation.components.filter(c=>c.role==="prefix"||c.role==="substituent");
-    const match=(c:NameComponent)=>actual.filter(item=>key(item)===key(c));
-    for(const c of expected){
-      const candidates=match(c);
-      const parent=c.parentId && independent.components.find(item=>item.id===c.parentId);
-      const valid=candidates.length===1 && sameIds(c.atomIds,candidates[0]!.atomIds)
-        && sameEdges(c.bondIds,candidates[0]!.bondIds)
-        && sameEdges(c.attachmentBonds??[],candidates[0]!.attachmentBonds??[])
-        && (!parent || derivation.components.some(item=>item.id===candidates[0]!.parentId && key(item)===key(parent)));
-      if(!valid)inventory.limitations.push("unverified-component-structure:"+key(c));
-    }
-    if(actual.length!==expected.length)inventory.limitations.push("incomplete-component-hierarchy");
   }
   const atoms = new Set(graph.atoms.map(a => a.id));
   const hasBond = (a: number, b: number) => graph.bonds.some(([x,y]) => a === x && b === y || a === y && b === x);

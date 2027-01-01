@@ -191,8 +191,17 @@ export function auditPedagogicalCoverage(input: {
     ...input.inventory?.limitations ?? [],
   ];
   const presented = input.decisions.filter(d => explained.has(d.id));
+  const byId=new Map(input.decisions.map(d=>[d.id,d]));
+  const supported=(id:string,visiting=new Set<string>()):boolean=>{
+    const decision=byId.get(id);
+    if(!decision || !explained.has(id) || decision.verification!=="verified" || visiting.has(id))return false;
+    const next=new Set(visiting);next.add(id);
+    return decision.dependsOn.every(dependency=>supported(dependency,next));
+  };
+  const unsupported=presented.filter(d=>!supported(d.id)).map(d=>d.id);
+  if(unsupported.length)causes.push("unsatisfied-decision-dependencies:"+unsupported.join(","));
   const inventory = input.inventory;
-  const validInventory = inventory?.name === input.name && !inventory.limitations.length && inventory.components.length > 0
+  const validInventory = input.chemicalStatus === "FULL" && inventory?.name === input.name && !inventory.limitations.length && inventory.components.length > 0
     && new Set(inventory.components.map(c=>c.id)).size === inventory.components.length
     && inventory.components.every(c=>Number.isInteger(c.start) && Number.isInteger(c.end)
       && c.start >= 0 && c.end > c.start && c.end <= input.name.length && input.name.slice(c.start,c.end) === c.text
@@ -208,7 +217,7 @@ export function auditPedagogicalCoverage(input: {
         || (decision.kind === "name-assembly") !== (component.aspect === "assembly")
         || component.aspect === "stem" && decision.kind !== "parent-stem"
         || component.aspect === "scope" && decision.kind !== "scope-composition"
-        || decision.verification !== "verified" || !decision.evidenceSource.trim()
+        || !supported(decision.id) || !decision.evidenceSource.trim()
         || inventory!.name.slice(binding.start,binding.end) !== component.text
         || !component.atomIds.length || component.atomIds.some(id => !decision.atomIds.includes(id))) return false;
       if (component.aspect === "locants" && ((decision.numberingScope ?? "parent") !== component.numberingScope
@@ -264,7 +273,7 @@ export function auditPedagogicalCoverage(input: {
       ? "insufficient-name-evidence" : "unexplained-name-component"});
   if (pending.length) causes.push("pending-name-components:"+pending.map(c=>c.componentId).join(","));
   if (presented.length && !validInventory) causes.push("unverified-name-decomposition");
-  const coverage = !presented.length ? "none" : !validInventory ? "unverified" : causes.length ? "partial" : "complete";
+  const coverage = input.chemicalStatus === "UNVALIDATED" ? "unverified" : !presented.length ? "none" : !validInventory ? "unverified" : causes.length ? "partial" : "complete";
   return { name: input.name, chemicalStatus: input.chemicalStatus, profile: input.profile, nameSource: input.nameSource,
     applicableDecisions: [...applicable],
     availableDecisions: input.decisions.map(decision => decision.id),

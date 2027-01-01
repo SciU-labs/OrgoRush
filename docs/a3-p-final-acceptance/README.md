@@ -4,6 +4,8 @@ The baseline is `0a37c3e7a8c058abd686bacaf473ef3fa2206b83`. The lesson inventori
 
 ## Review files
 
+- [Central chemical evidence integrity](chemical-evidence-integrity.md) records the independent reconciliation gate and adversarial verification.
+
 - [Pre-merge remediation](premerge-remediation.md) records the four review findings, bilingual before/after lessons, scoped locants and verification results.
 
 - [Coverage review](coverage-review.md) and [generated evidence](coverage-evidence.json) record the scoped-locant corrections, final-stage audit and verified Spanish acid reconciliation.

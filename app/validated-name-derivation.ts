@@ -29,6 +29,8 @@ export type ValidatedNameDerivation = {
   name: string;
   preferred: false;
   localizedSourceName?: string;
+  /** Diagnostic snapshot only. Successful verification always reconciles afresh. */
+  chemicalGraphFingerprint?: string;
   principalGroup: PrincipalGroup;
   parentSystem?: "purine" | "carbohydrate";
   components: NameComponent[];
@@ -44,6 +46,20 @@ export type ValidatedNameDerivation = {
     explanation: string;
   };
 };
+
+/** Stable under storage order and layout changes except where coordinates
+ * encode an explicitly marked double-bond configuration. */
+export function chemicalGraphFingerprint(graph:GeneratedMolecule):string {
+  const geometric=graph.bonds.some(b=>b[3]===true);
+  return JSON.stringify([
+    graph.atoms.map(a=>[a.id,a.element??"C",a.charge??0,a.tetrahedralParity??null,
+      a.tetrahedralBondTo??null,...(geometric?[a.x,a.y]:[])]).sort((a,b)=>Number(a[0])-Number(b[0])),
+    graph.bonds.map(([a,b,o,s])=>[Math.min(a,b),Math.max(a,b),o??1,s??false])
+      .sort((a,b)=>Number(a[0])-Number(b[0])||Number(a[1])-Number(b[1])),
+    (graph.rings??[]).map(r=>[r.kind,[...r.atomIds].sort((a,b)=>a-b)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    graph.fusedRingJunctionStereo,graph.fusedRingSystemStereo,graph.fusedPolycyclicStereo,
+  ]);
+}
 
 export type ValidatedNamePresentation = { name: string; language: "en" | "es"; localized: boolean };
 
@@ -322,7 +338,7 @@ export function reconcileSystematicName(actual: GeneratedMolecule, name: string)
   if (entries.has(name)) return entries.get(name)!;
   const raw = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name)
     ?? reconcileLocalizedAcid(actual,name);
-  const result=raw?{...raw,components:withNamedAlkanylEvidence(actual,raw.components),
+  const result=raw?{...raw,chemicalGraphFingerprint:chemicalGraphFingerprint(actual),components:withNamedAlkanylEvidence(actual,raw.components),
     ...(raw.symmetry?{symmetry:{...raw.symmetry,assignments:raw.symmetry.assignments.map(a=>({...a,
       components:withNamedAlkanylEvidence(actual,a.components)}))}}:{})}:null;
   if (entries.size >= 16) entries.clear();

@@ -12,7 +12,7 @@ import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
 import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
 import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type parentSelectionPedagogy } from "./reasoning-parent-selection.ts";
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
-import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
+import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence, verifyChemicalNameEvidence } from "./pedagogical-name-inventory.ts";
 import { translatedInventoryFragments } from "./reasoning-name-links.ts";
 import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
 import { refineAcceptancePresentation } from "./manual-acceptance-presentation.ts";
@@ -836,6 +836,20 @@ export function orderCompositionStages(model: PriorityReasoningModel): PriorityR
 }
 
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
+  if(input.profile!=="iupac-1979-legacy") {
+    const limitations=verifyChemicalNameEvidence(input.derivation,input.graph);
+    const name=input.activeName??input.derivation.name;
+    if(name!==input.derivation.name && !reconcileSystematicName(input.graph,name)
+      && presentValidatedSystematicName(input.derivation,input.language).name!==name
+      && !Object.values(input.derivation.evidence?.steroidPedagogy?.commonName??{}).includes(name))
+      limitations.push("active-name-reconciliation-unavailable");
+    if(limitations.length) {
+      const inventory={name,sourceName:input.derivation.name,components:[],syntax:[],limitations};
+      const coverage=auditPedagogicalCoverage({name,chemicalStatus:"UNVALIDATED",inventory,
+        limitations,decisions:[],plan:[],steps:[],componentIds:[]});
+      return {name,steps:[],coverage,coverageDecisions:[],pedagogicalDecisions:[]};
+    }
+  }
   const candidate = input.activeName && input.activeName !== input.derivation.name
     ? reconcileSystematicName(input.graph,input.activeName) : undefined;
   const sameAtoms = (left: readonly number[], right: readonly number[]) => left.length === right.length
