@@ -11,7 +11,8 @@ import { buildReasoningVisualReferences, reasoningFragmentId } from "../app/reas
 import { functionalNameEvidence } from "../app/reasoning-functional-groups.ts";
 import { buildValidatedVisualNumbering } from "../app/visual-numbering.ts";
 import { buildPedagogicalNameInventory } from "../app/pedagogical-name-inventory.ts";
-import { presentedComponentDecisions } from "../app/component-pedagogy-evidence.ts";
+import { presentedComponentDecisions, nSubstitutionTerminology } from "../app/component-pedagogy-evidence.ts";
+import { verifyChemicalNameEvidence } from "../app/pedagogical-name-inventory.ts";
 import { missingGlobalDerivationEvidence, resolveDerivationConsistency } from "../app/derivation-consistency.ts";
 import { parentStructureSelectionEvidence } from "../app/reasoning-parent-selection.ts";
 import { translateSpanishIupacForDisplay } from "../app/iupac-name-normalization.ts";
@@ -23,24 +24,25 @@ test("N-substitution terminology follows the validated principal group", () => {
   const graph = imported("CC(=O)Nc1ccc(O)cc1");
   const amide = reconcileSystematicName(graph, "N-(4-hydroxyphenyl)acetamide");
   assert.ok(amide);
-  const scoped = structuredClone(amide);
-  const aryl = scoped.components.find(component => component.id === "aryl");
-  aryl.attachmentScope = undefined;
-  aryl.locant = "N";
-  aryl.explanationEs = undefined;
-  aryl.explanation = "";
-  aryl.language = "en";
-  for (const [group, expected, forbidden] of [["amine", /nitrógeno de la amina/, /nitrógeno de la amida/],
-    ["amide", /nitrógeno de la amida/, /nitrógeno de la amina/]]) {
-    scoped.principalGroup = group;
-    const model = buildValidatedPriorityReasoning({derivation:scoped, graph, language:"es"});
-    const descriptions = model.steps.filter(step => /Sustituyentes/.test(step.title)).map(step => step.explanation).join(" ");
-    assert.match(descriptions, expected);
-    assert.doesNotMatch(descriptions, forbidden);
-    const english = buildValidatedPriorityReasoning({derivation:scoped, graph, language:"en"});
-    const enDescriptions = english.steps.filter(step => /Substituents/.test(step.title)).map(step => step.explanation).join(" ");
-    assert.match(enDescriptions, group === "amine" ? /amine nitrogen/ : /amide nitrogen/);
+  // Test the isolated terminology formatter without asserting a false
+  // chemical identity for the verified amide.
+  for (const [group, expected, forbidden, enExpected, enForbidden] of [
+    ["amine", /nitrógeno de la amina/, /nitrógeno de la amida/, /amine nitrogen/, /amide nitrogen/],
+    ["amide", /nitrógeno de la amida/, /nitrógeno de la amina/, /amide nitrogen/, /amine nitrogen/]]) {
+    const terminology=nSubstitutionTerminology(group);
+    assert.match(terminology.es,expected);
+    assert.doesNotMatch(terminology.es,forbidden);
+    assert.match(terminology.en,enExpected);
+    assert.doesNotMatch(terminology.en,enForbidden);
   }
+  const corrupted=structuredClone(amide);
+  corrupted.principalGroup="amine";
+  assert.ok(verifyChemicalNameEvidence(corrupted,graph).length);
+  const rejected=buildValidatedPriorityReasoning({derivation:corrupted,graph,language:"es"});
+  assert.deepEqual(rejected.steps,[]);
+  assert.equal(rejected.coverage.coverage,"unverified");
+  const accepted=buildValidatedPriorityReasoning({derivation:amide,graph,language:"es"});
+  assert.ok(accepted.steps.some(step=>/nitrógeno de la amida/.test(step.explanation)));
 });
 
 test("partial parent evidence reports missing admissibility and unexamined regions", () => {

@@ -119,3 +119,29 @@ Run `npm test`, `npm run typecheck`, `npm run build:pages`, `npm run validate:pa
 - The mocked caffeine case can have a reconciled English name and Spanish reasoning while the Spanish dock reports that a localized name is unavailable. The English dock case exercises written purine locants. Morpholine also has no literal dock link in the audited local route.
 - The fallback for duplicate source numbers prevents an arbitrary owner from becoming interactive. A general stable semantic identity across all producers and exhaustive provenance validation remain outside the audited set.
 - Complex families with source text that mixes chemical and normative explanations continue to expose the verified source rationale. A3-P adds no chemical coverage or CIP rules. A name accepted or returned by a lookup provider does not establish preferred IUPAC name status.
+
+## Semantic identity, symmetry and localization remediation
+
+The review baseline is `641abb9ecaf1fb18b1e11d351e1c59922b0e54c7`. Composition now uses the independently reconciled source tree. The localized display correspondence is checked against graph regions, attachment and numbering scopes before its IDs are used for presentation. Parser-owned IDs remain intact for chemical verification.
+
+The evidence gate compares complete assignments under graph-wide stereochemical correspondences when exact comparison fails. Rooted substituted alkanyl paths can also select an equivalent terminal carbon after the written locant and graph path have been verified. Other component claims remain part of the comparison. Fused stereo metadata retains exact matching when a permutation cannot be established safely.
+
+The N-substitution terminology test exercises the isolated bilingual formatter and separately checks rejection of a corrupted amide. A scoped assembly requires the active inventory and its binding. A localized name without independently verified offsets retains unverified coverage and receives no verified assembly decision.
+
+The permanent `tests/semantic-identity-remediation.test.mjs` covers bilingual amides, aromatic substituents, ibuprofen and metoprolol, remapped atom IDs, equivalent termini, invalid numbering and stereo correspondence. The existing graph-evidence and interaction tests remain in place.
+
+### Verification of the remediation working tree
+
+| Check | Result |
+| --- | --- |
+| TypeScript | Passed |
+| Production | `node node_modules/vinext/dist/cli.js build` passed; the Worker default fetch and hosting manifest were validated |
+| Fresh Pages and validation | Build passed; 4/4 Pages checks passed |
+| Broad relevant selection | 140 files, 2,020 passed, 0 failed, 5 existing non-gold reference cases skipped |
+| Focused graph and composition regressions | 49/49 passed |
+| Combined Edge | 64/64 passed against the fresh Pages build, including the ten-molecule interaction corpus and fifteen bilingual heterocycles |
+| VALIDATION-014 | 150 structures and 600 observations; historical integrity passed |
+
+The broad selection uses the filename filter from the independent review, plus the new semantic identity test, with the bundled test loader and sequential execution. The historical source-tree comparison remains a separate frozen-source mismatch at `.github/workflows/deploy-pages.yml`. No historical capture was changed. The passing Edge run does not establish the cause of the previously intermittent complex-alcohol timeout.
+
+The Spanish paracetamol presentation still lacks independent localized reconciliation. Its educational content may be shown with unverified coverage, and neither scoped nor complete assembly is certified. The Spanish lidocaine construction reconciles and retains composition decisions. The tested source was the working tree on the review baseline.

@@ -857,7 +857,8 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   const sameBonds = (left: readonly (readonly [number,number])[], right: readonly (readonly [number,number])[]) =>
     left.length === right.length && left.every(([a,b]) => right.some(([x,y]) => a === x && b === y || a === y && b === x));
   const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) =>
-    left.length === right.length && left.every(([atom,locant]) => right.some(([id,value]) => atom === id && locant === value));
+    left.length === right.length && new Set(left.map(([a,n])=>JSON.stringify([a,n]))).size===left.length
+    && left.every(([atom,locant]) => right.some(([id,value]) => atom === id && locant === value));
   // Some parsers derive component IDs from text offsets, which change when
   // the same verified name is translated. Match by graph evidence first and
   // accept the translated model only when the correspondence is one-to-one.
@@ -869,6 +870,9 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
       && sameBonds(other.attachmentBonds??[],component.attachmentBonds??[])
       && sameNumbering(other.numbering,component.numbering)
       && sameNumbering(other.internalNumbering??[],component.internalNumbering??[])
+      && sameNumbering(other.scopedInternalNumbering??[],component.scopedInternalNumbering??[])
+      && sameNumbering((other.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]),
+        (component.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]))
       && sameNumbering((other.writtenLocants??[]).map(item=>[item.atomId,item.locant]),
         (component.writtenLocants??[]).map(item=>[item.atomId,item.locant])));
     if(options.length===1)candidateIds.set(options[0].id,component.id);
@@ -898,13 +902,19 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
         && sameBonds(other.attachmentBonds ?? [],component.attachmentBonds ?? [])
         && sameNumbering(other.numbering,component.numbering)
         && sameNumbering(other.internalNumbering ?? [],component.internalNumbering ?? [])
+        && sameNumbering(other.scopedInternalNumbering ?? [],component.scopedInternalNumbering ?? [])
+        && sameNumbering((other.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]),
+          (component.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]))
         && sameNumbering((other.writtenLocants ?? []).map(item=>[item.atomId,item.locant]),
           (component.writtenLocants ?? []).map(item=>[item.atomId,item.locant]));
     });
   const stagedInput = matching ? {...input,displayDerivation:localized} : input;
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(stagedInput, selection);
-  const compositionInput = matching ? {...input,derivation:localized} : input;
+  // Composition consumes the independently reconciled source tree. The display
+  // correspondence above is only for presentation and must not rewrite its
+  // parser-owned identities before chemical verification.
+  const compositionInput = input;
   const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(compositionInput,stagedModel));
   const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
@@ -2142,23 +2152,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         resultSteps.push(step);
         return step;
       };
-      const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
-      const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);
+      const sourceInventory=inventory;
+      const assembly=scopedNameAssemblyDecision(semanticDerivation,sourceInventory,graph);
       if (assembly) {
-        if (sourceInventory.name!==inventory.name) {
-          // A fallback inventory has different offsets and cannot justify
-          // active-name spans. Preserve bindings for the active inventory.
-          assembly.componentBindings=[];
-          const names=language==="es"?verifiedSpanishComponentNames(graph,derivation,input.activeName):new Map<string,string>();
-          const parent=derivation.components.find(component=>component.id==="parent");
-          const branches=derivation.components.filter(component=>component.role==="substituent" && component.parentId==="parent").sort((a,b)=>a.start-b.start);
-          const parentText=parent && names.get(parent.id),branchTexts=branches.map(branch=>names.get(branch.id));
-          const named=Boolean(parentText && branchTexts.length && branchTexts.every(Boolean));
-          assembly.explanation[language]=language==="es"
-            ? named ? `La estructura principal aporta «${parentText}». ${branchTexts.map(text=>`El sustituyente «${text}» se incorpora como una unidad.`).join(" ")} Los localizadores internos pertenecen a cada sustituyente y los signos de agrupación conservan sus límites.`
-              : "La estructura principal aporta el sufijo y cada sustituyente se incorpora como una unidad. Los localizadores internos pertenecen al ámbito de cada sustituyente y los signos de agrupación conservan sus límites."
-            : "The parent contributes the suffix and each substituent is incorporated as one unit. Internal locants belong to their own substituent scopes, and grouping marks retain those boundaries.";
-        }
         const step=ensureConstructionStep();
         step.advancedExplanation=[step.advancedExplanation,assembly.explanation[language]].filter(Boolean).join(" ");
         (step.decisionIds ??= []).push(assembly.id);

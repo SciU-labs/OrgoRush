@@ -2,6 +2,7 @@ import { verifiedScopedAlkanylLocant, verifiedSubstitutedAlkanylLocant, isSubsti
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
 import { chemicalGraphFingerprint, reconcileSystematicName, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { parsePurineSyntax } from "./purine-derivation.ts";
+import { analyzeStereochemicalEquivalence } from "./structural-derivation.ts";
 
 export type ExpectedNameComponent = {
   id: string;
@@ -174,6 +175,35 @@ function chemicalAssignmentKey(model: Pick<ValidatedNameDerivation,"components"|
   ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
 }
 
+/** Compare a complete assignment after one graph-wide permutation. A scoped
+ * alkanyl path may independently choose either equivalent terminal carbon
+ * only when its written locant and rooted path have been reconstructed. */
+function equivalentAssignmentKey(model: Pick<ValidatedNameDerivation,"components"|"parentAtomIds">,
+  graph:GeneratedMolecule,name:string) {
+  return chemicalAssignmentKey({...model,components:model.components.map(component=>{
+    const written=component.scopedWrittenLocants;
+    return component.scopedInternalNumbering && written?.length===1
+      && verifiedSubstitutedAlkanylLocant(graph,component,written[0]!,name)
+      ? {...component,scopedInternalNumbering:[]} : component;
+  })});
+}
+
+function permuteAssignment(model:Pick<ValidatedNameDerivation,"components"|"parentAtomIds">,map:Map<number,number>) {
+  const id=(atom:number)=>map.get(atom)!;
+  const edges=(bonds:[number,number][])=>bonds.map(([a,b]):[number,number]=>[id(a),id(b)]);
+  const numbering=(pairs:[number,number|string][])=>pairs.map(([a,n]):[number,number|string]=>[id(a),n]);
+  const locants=(items:NonNullable<NameComponent["writtenLocants"]>)=>items.map(w=>({...w,atomId:id(w.atomId)}));
+  return {parentAtomIds:model.parentAtomIds.map(id),components:model.components.map(c=>({...c,
+    atomIds:c.atomIds.map(id),bondIds:edges(c.bondIds),numbering:numbering(c.numbering),
+    ...(c.attachmentBonds?{attachmentBonds:edges(c.attachmentBonds)}:{}),
+    ...(c.internalNumbering?{internalNumbering:c.internalNumbering.map(([a,n]):[number,number]=>[id(a),n])}:{}),
+    ...(c.scopedInternalNumbering?{scopedInternalNumbering:c.scopedInternalNumbering.map(([a,n]):[number,number]=>[id(a),n])}:{}),
+    ...(c.equivalentInternalNumberings?{equivalentInternalNumberings:c.equivalentInternalNumberings.map(p=>p.map(([a,n]):[number,number]=>[id(a),n]))}:{}),
+    ...(c.writtenLocants?{writtenLocants:locants(c.writtenLocants)}:{}),
+    ...(c.scopedWrittenLocants?{scopedWrittenLocants:locants(c.scopedWrittenLocants)}:{}),
+  }))};
+}
+
 function verifiedReconstructedMapping(reference:ValidatedNameDerivation,supplied:ValidatedNameDerivation,graph:GeneratedMolecule) {
   const expected=reference.evidence,claim=supplied.evidence;
   if(!expected || !claim)return !expected && !claim;
@@ -209,8 +239,22 @@ export function verifyChemicalNameEvidence(derivation:ValidatedNameDerivation, g
     .map(name=>independentlyReconcile(graph,name)).filter((item):item is ValidatedNameDerivation=>!!item);
   const candidates=[canonical,...alternatives];
   const actual=chemicalAssignmentKey(derivation);
-  const independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+  let independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
     .some(assignment=>chemicalAssignmentKey(assignment)===actual));
+  if(!independent) {
+    const equivalent=equivalentAssignmentKey(derivation,graph,derivation.name);
+    independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+      .some(assignment=>equivalentAssignmentKey(assignment,graph,derivation.name)===equivalent));
+    // A graph-wide permutation must preserve every component together.
+    // Fused stereo metadata has additional locant constraints, so retain
+    // exact matching until those constraints can also be transformed.
+    if(!independent && !graph.fusedRingJunctionStereo && !graph.fusedRingSystemStereo && !graph.fusedPolycyclicStereo) {
+      const mappings=analyzeStereochemicalEquivalence(graph,graph)?.mappings??[];
+      independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+        .some(assignment=>mappings.some(map=>
+          equivalentAssignmentKey(permuteAssignment(assignment,map),graph,derivation.name)===equivalent)));
+    }
+  }
   if(!independent)return [canonical.components.some(c=>!derivation.components.some(item=>item.id===c.id))
     ?"missing-required-component-evidence":"contradictory-component-evidence"];
   if(!verifiedReconstructedMapping(independent,derivation,graph)
