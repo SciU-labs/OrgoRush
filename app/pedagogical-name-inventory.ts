@@ -1,6 +1,8 @@
+import { verifiedScopedAlkanylLocant, verifiedSubstitutedAlkanylLocant, isSubstitutedAlkanylName } from "./named-alkanyl-evidence.ts";
 import type { GeneratedMolecule } from "./name-to-molecule.ts";
-import type { NameComponent, ValidatedNameDerivation } from "./validated-name-derivation.ts";
+import { chemicalGraphFingerprint, reconcileSystematicName, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
 import { parsePurineSyntax } from "./purine-derivation.ts";
+import { analyzeStereochemicalEquivalence } from "./structural-derivation.ts";
 
 export type ExpectedNameComponent = {
   id: string;
@@ -140,12 +142,143 @@ function edgeKey(a:number,b:number){return `${Math.min(a,b)}:${Math.max(a,b)}`;}
 function sameIds(left:readonly number[],right:readonly number[]){return left.length===right.length
   &&new Set(left).size===left.length&&left.every(id=>right.includes(id));}
 
+const independentProofs = new WeakMap<GeneratedMolecule,{signature:string; entries:Map<string,ValidatedNameDerivation|null>}>();
+function independentlyReconcile(graph:GeneratedMolecule,name:string) {
+  const signature=JSON.stringify([graph.atoms,graph.bonds,graph.rings,graph.fusedRingJunctionStereo,graph.fusedRingSystemStereo,graph.fusedPolycyclicStereo]);
+  let cache=independentProofs.get(graph);
+  if(!cache || cache.signature!==signature){
+    cache={signature,entries:new Map()};
+    independentProofs.set(graph,cache);
+  }
+  if(!cache.entries.has(name)){
+    if(cache.entries.size>=16)cache.entries.clear();
+    cache.entries.set(name,reconcileSystematicName(structuredClone(graph),name));
+  }
+  return cache.entries.get(name)??null;
+}
+
+/** Compare chemical claims, including their written scopes, with a complete
+ * independently reconstructed assignment. Display targets and prose are not
+ * chemical proof. Keep each symmetry assignment intact across all components. */
+function chemicalAssignmentKey(model: Pick<ValidatedNameDerivation,"components"|"parentAtomIds">) {
+  const pairs=(items:readonly (readonly [number,number|string])[] = []) =>
+    items.map(([a,b])=>JSON.stringify([a,b])).sort();
+  const edges=(items:readonly (readonly [number,number])[] = [])=>items.map(([a,b])=>edgeKey(a,b)).sort();
+  const spans=(items:NameComponent["writtenLocants"] = [])=>items.map(w=>JSON.stringify([w.start,w.end,w.atomId,w.locant])).sort();
+  return JSON.stringify([model.parentAtomIds,model.components.map(c=>[
+    c.id,c.role,c.text,c.start,c.end,c.parentId??null,c.locant??null,c.numberingScope??null,
+    c.attachmentScope??null,c.mappingGroup??null,c.equivalenceGroup??null,c.externalMultiplier??null,c.nLocantStarts??[],
+    [...c.atomIds].sort((a,b)=>a-b),edges(c.bondIds),edges(c.attachmentBonds),pairs(c.numbering),
+    pairs(c.internalNumbering),pairs(c.scopedInternalNumbering),spans(c.writtenLocants),spans(c.scopedWrittenLocants),
+    (c.equivalentInternalNumberings??[]).map(p=>JSON.stringify(pairs(p))).sort(),
+    (c.additionalIdentitySpans??[]).map(s=>JSON.stringify([s.start,s.end,s.text])).sort(),
+  ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+}
+
+/** Compare a complete assignment after one graph-wide permutation. A scoped
+ * alkanyl path may independently choose either equivalent terminal carbon
+ * only when its written locant and rooted path have been reconstructed. */
+function equivalentAssignmentKey(model: Pick<ValidatedNameDerivation,"components"|"parentAtomIds">,
+  graph:GeneratedMolecule,name:string) {
+  return chemicalAssignmentKey({...model,components:model.components.map(component=>{
+    const written=component.scopedWrittenLocants;
+    return component.scopedInternalNumbering && written?.length===1
+      && verifiedSubstitutedAlkanylLocant(graph,component,written[0]!,name)
+      ? {...component,scopedInternalNumbering:[]} : component;
+  })});
+}
+
+function permuteAssignment(model:Pick<ValidatedNameDerivation,"components"|"parentAtomIds">,map:Map<number,number>) {
+  const id=(atom:number)=>map.get(atom)!;
+  const edges=(bonds:[number,number][])=>bonds.map(([a,b]):[number,number]=>[id(a),id(b)]);
+  const numbering=(pairs:[number,number|string][])=>pairs.map(([a,n]):[number,number|string]=>[id(a),n]);
+  const locants=(items:NonNullable<NameComponent["writtenLocants"]>)=>items.map(w=>({...w,atomId:id(w.atomId)}));
+  return {parentAtomIds:model.parentAtomIds.map(id),components:model.components.map(c=>({...c,
+    atomIds:c.atomIds.map(id),bondIds:edges(c.bondIds),numbering:numbering(c.numbering),
+    ...(c.attachmentBonds?{attachmentBonds:edges(c.attachmentBonds)}:{}),
+    ...(c.internalNumbering?{internalNumbering:c.internalNumbering.map(([a,n]):[number,number]=>[id(a),n])}:{}),
+    ...(c.scopedInternalNumbering?{scopedInternalNumbering:c.scopedInternalNumbering.map(([a,n]):[number,number]=>[id(a),n])}:{}),
+    ...(c.equivalentInternalNumberings?{equivalentInternalNumberings:c.equivalentInternalNumberings.map(p=>p.map(([a,n]):[number,number]=>[id(a),n]))}:{}),
+    ...(c.writtenLocants?{writtenLocants:locants(c.writtenLocants)}:{}),
+    ...(c.scopedWrittenLocants?{scopedWrittenLocants:locants(c.scopedWrittenLocants)}:{}),
+  }))};
+}
+
+function verifiedReconstructedMapping(reference:ValidatedNameDerivation,supplied:ValidatedNameDerivation,graph:GeneratedMolecule) {
+  const expected=reference.evidence,claim=supplied.evidence;
+  if(!expected || !claim)return !expected && !claim;
+  if(JSON.stringify(expected.reconstructedGraph)!==JSON.stringify(claim.reconstructedGraph))return false;
+  // An alternative mapping is allowed only when it induces an automorphism of
+  // the current graph. This also permits symmetry-equivalent assignments.
+  const referenceMap=new Map(expected.atomMapping),claimedMap=new Map(claim.atomMapping);
+  if(referenceMap.size!==graph.atoms.length || claimedMap.size!==graph.atoms.length
+    || claim.atomMapping.length!==graph.atoms.length || new Set(claimedMap.values()).size!==graph.atoms.length)return false;
+  const permutation=new Map<number,number>();
+  for(const [source,target] of referenceMap){const replacement=claimedMap.get(source);
+    if(replacement===undefined)return false;permutation.set(target,replacement);}
+  const atomKey=(a:GeneratedMolecule["atoms"][number],mapped=false)=>JSON.stringify([
+    a.element,a.charge??0,a.tetrahedralParity??null,
+    a.tetrahedralBondTo===undefined?null:mapped?permutation.get(a.tetrahedralBondTo):a.tetrahedralBondTo]);
+  if(graph.atoms.some(a=>{const target=graph.atoms.find(b=>b.id===permutation.get(a.id));
+    return !target || atomKey(a,true)!==atomKey(target);}))return false;
+  const aromatic=(a:number,b:number)=>graph.rings?.some(r=>r.kind==="aromatic"&&r.atomIds.includes(a)&&r.atomIds.includes(b));
+  return graph.bonds.every(([a,b,o,stereo])=>graph.bonds.some(([x,y,order,mark])=>
+    (x===permutation.get(a)&&y===permutation.get(b)||y===permutation.get(a)&&x===permutation.get(b))
+    && ((o??1)===(order??1) || aromatic(a,b)&&aromatic(x,y)&&[1,2].includes(o??1)&&[1,2].includes(order??1))
+    && stereo===mark));
+}
+
+export function verifyChemicalNameEvidence(derivation:ValidatedNameDerivation, graph:GeneratedMolecule):string[] {
+  const canonical=independentlyReconcile(graph,derivation.name);
+  if(!canonical)return [derivation.chemicalGraphFingerprint
+    && derivation.chemicalGraphFingerprint!==chemicalGraphFingerprint(graph)
+    ? "contradictory-chemical-graph" : "independent-reconciliation-unavailable"];
+  // Retained common-name presentations may carry an additional identity
+  // component. Reconcile each independently established alias as a whole.
+  const alternatives=Object.values(canonical.evidence?.steroidPedagogy?.commonName??{})
+    .map(name=>independentlyReconcile(graph,name)).filter((item):item is ValidatedNameDerivation=>!!item);
+  const candidates=[canonical,...alternatives];
+  const actual=chemicalAssignmentKey(derivation);
+  let independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+    .some(assignment=>chemicalAssignmentKey(assignment)===actual));
+  if(!independent) {
+    const equivalent=equivalentAssignmentKey(derivation,graph,derivation.name);
+    independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+      .some(assignment=>equivalentAssignmentKey(assignment,graph,derivation.name)===equivalent));
+    // A graph-wide permutation must preserve every component together.
+    // Fused stereo metadata has additional locant constraints, so retain
+    // exact matching until those constraints can also be transformed.
+    if(!independent && !graph.fusedRingJunctionStereo && !graph.fusedRingSystemStereo && !graph.fusedPolycyclicStereo) {
+      const mappings=analyzeStereochemicalEquivalence(graph,graph)?.mappings??[];
+      independent=candidates.find(candidate=>[candidate,...candidate.symmetry?.assignments??[]]
+        .some(assignment=>mappings.some(map=>
+          equivalentAssignmentKey(permuteAssignment(assignment,map),graph,derivation.name)===equivalent)));
+    }
+  }
+  if(!independent)return [canonical.components.some(c=>!derivation.components.some(item=>item.id===c.id))
+    ?"missing-required-component-evidence":"contradictory-component-evidence"];
+  if(!verifiedReconstructedMapping(independent,derivation,graph)
+    || independent.evidence?.construction!==derivation.evidence?.construction
+    || JSON.stringify([independent.evidence?.stereo,independent.evidence?.parentSelection,independent.evidence?.numbering,
+      independent.evidence?.rules,independent.evidence?.steroidPedagogy])!==JSON.stringify([derivation.evidence?.stereo,
+      derivation.evidence?.parentSelection,derivation.evidence?.numbering,derivation.evidence?.rules,derivation.evidence?.steroidPedagogy])
+    || independent.principalGroup!==derivation.principalGroup || independent.parentSystem!==derivation.parentSystem
+    || independent.localizedSourceName!==derivation.localizedSourceName
+    || independent.stereochemicalBaseName!==derivation.stereochemicalBaseName
+    || JSON.stringify(independent.stereochemicalDescriptors)!==JSON.stringify(derivation.stereochemicalDescriptors))
+    return ["contradictory-derivation-identity"];
+  return [];
+}
+
 /** Inventory is built from the reconciler's components, before and independently
  * of pedagogical decisions. It never translates or searches for a fragment. */
 export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivation, graph: GeneratedMolecule,
   name = derivation.name): PedagogicalNameInventory {
   const inventory: PedagogicalNameInventory = {name, sourceName: derivation.name, components: [], syntax: [], limitations: []};
-  if (Object.values(derivation.evidence?.steroidPedagogy?.commonName ?? {}).includes(name)) {
+  inventory.limitations.push(...verifyChemicalNameEvidence(derivation,graph));
+  if(inventory.limitations.length)return inventory;
+  const independent = independentlyReconcile(graph,name===derivation.name?name:derivation.name)!;
+  if (Object.values(independent.evidence?.steroidPedagogy?.commonName ?? {}).includes(name)) {
     inventory.components.push({id:"retained-identity",role:"retained-name",aspect:"identity",text:name,start:0,end:name.length,
       numberingScope:"parent",locants:[],dependsOn:[],atomIds:graph.atoms.map(a=>a.id),
       bondIds:graph.bonds.map(([a,b])=>[a,b]),evidence:"available"});
@@ -255,7 +388,8 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
       const scope = component.numberingScope ?? (component.locant === "N" && component.numbering.some(([,n])=>typeof n==="number")
         ? component.id : component.parentId && component.parentId !== "parent" ? component.parentId : "parent");
       let start = component.start, end = component.end, text = component.text;
-      const written = (component.writtenLocants ?? []).filter(w => w.start >= start && w.end <= end);
+      const written = [...component.writtenLocants ?? [], ...component.scopedWrittenLocants ?? []]
+        .filter(w => w.start >= start && w.end <= end);
       // Ring/chain parent components sometimes enclose their written suffix.
       // Their own declared locant span bounds the stem without a name search.
       if (component.role === "parent" && written.length) {
@@ -265,9 +399,34 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
           text = name.slice(start,end);
         }
       }
+      // A named substituent's verification region includes every internal
+      // graph edge and each edge to its containing component. The display
+      // target may be smaller, but cannot replace this evidence.
+      const ownerForEvidence=derivation.components.find(item=>item.id===component.parentId);
+      const atomsForEvidence=new Set(component.atomIds);
+      const ownerAtomsForEvidence=new Set(ownerForEvidence?.atomIds ?? []);
+      const declaredEdges=new Set(component.bondIds.map(([a,b])=>edgeKey(a,b)));
+      const disjointOwner=ownerForEvidence && !component.atomIds.some(id=>ownerAtomsForEvidence.has(id));
+      const namedContainer=derivation.components.some(item=>item.parentId===component.id);
+      const requiredEdges=graph.bonds.filter(([a,b])=>
+        atomsForEvidence.has(a)&&atomsForEvidence.has(b)
+        || (disjointOwner || namedContainer) && (atomsForEvidence.has(a)&&!atomsForEvidence.has(b)&&ownerAtomsForEvidence.has(b)
+          || atomsForEvidence.has(b)&&!atomsForEvidence.has(a)&&ownerAtomsForEvidence.has(a)));
+      const validRegion=component.atomIds.length>0 && atomsForEvidence.size===component.atomIds.length
+        && component.atomIds.every(id=>graph.atoms.some(atom=>atom.id===id))
+        && declaredEdges.size===component.bondIds.length
+        && component.bondIds.every(([a,b])=>(atomsForEvidence.has(a)||atomsForEvidence.has(b))
+          && graph.bonds.some(([x,y])=>edgeKey(a,b)===edgeKey(x,y)))
+        && requiredEdges.every(([a,b])=>declaredEdges.has(edgeKey(a,b)));
+      const identityEvidence=(component.role==="prefix"||component.role==="substituent") && ownerForEvidence && !validRegion
+        ? "insufficient" as const : "available" as const;
       add({id:component.id,role:component.role,aspect:"identity",text,start,end,numberingScope:scope,
         locants:component.numbering.map(([,n]) => n),dependsOn:component.parentId ? [component.parentId] : [],
-        atomIds:component.atomIds,bondIds:component.bondIds,evidence:"available"});
+        atomIds:component.atomIds,bondIds:component.bondIds,evidence:identityEvidence});
+      for(const [index,span] of (component.additionalIdentitySpans??[]).entries())
+        add({id:component.id+".identity."+index,role:component.role,aspect:"identity",...span,
+          numberingScope:scope,locants:[],dependsOn:[component.id],atomIds:component.atomIds,
+          bondIds:component.bondIds,evidence:"available"});
       if (component.locant === "N" && name.slice(component.start-3,component.start) === "N-(") {
         const nitrogen = graph.atoms.find(a=>a.element === "N" && component.bondIds.some(([aId,bId])=>
           a.id === aId && component.atomIds.includes(bId) || a.id === bId && component.atomIds.includes(aId)));
@@ -276,11 +435,36 @@ export function buildPedagogicalNameInventory(derivation: ValidatedNameDerivatio
           atomIds:nitrogen ? [nitrogen.id] : [],bondIds:[],evidence:"available"});
       }
       for (const [index, locant] of written.entries()) {
+        const numbering=[...component.numbering,...component.internalNumbering??[],...component.scopedInternalNumbering??[]];
+        const requiresAlkanylProof=/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text);
+        const requiresSubstitutedProof=isSubstitutedAlkanylName(component.text) && locant.start===component.start;
+        const mapped=requiresAlkanylProof ? verifiedScopedAlkanylLocant(graph,component,locant,name) : requiresSubstitutedProof ? verifiedSubstitutedAlkanylLocant(graph,component,locant,name) : numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant)
+          ||derivation.components.some(sibling=>(sibling.parentId===component.parentId||sibling.parentId===component.id)
+            &&sibling.numbering.some(([id,n])=>id===locant.atomId&&n===locant.locant))
+          ||component.role==="parent"&&component.writtenLocants?.some(w=>w===locant)
+            &&component.atomIds.includes(locant.atomId)
+          ||component.scopedWrittenLocants?.some(w=>w===locant)&&component.scopedInternalNumbering?.some(([id,n])=>id===locant.atomId&&n===locant.locant);
         add({id:component.id+".written."+index,role:"locant",aspect:"locants",text:name.slice(locant.start,locant.end),
           start:locant.start,end:locant.end,numberingScope:component.role === "parent" ? scope : component.id,locants:[locant.locant],dependsOn:[component.id],
-          atomIds:[locant.atomId],bondIds:[],evidence:"available"});
+          atomIds:[locant.atomId],bondIds:[],evidence:mapped?"available":"insufficient"});
       }
-      addComponentModifiers(component, scope, add);
+      // A grouped prefix can start with a locant in its own scope while
+      // its attachment locant is written outside the group's interval.
+      const owner=derivation.components.find(item=>item.id===component.parentId);
+      if(owner && component.locant!==undefined && written.some(item=>item.start===component.start)) {
+        const token=String(component.locant);
+        const before=name.slice(0,component.start);
+        const match=/(?:^|[^\d])(\d+|N)-[\[(]$/.exec(before);
+        const site=owner.numbering.find(([,n])=>String(n)===token)?.[0];
+        if(match?.[1]===token && site!==undefined && component.bondIds.some(([a,b])=>
+          a===site&&component.atomIds.includes(b)||b===site&&component.atomIds.includes(a))) {
+          const offset=component.start-2-token.length;
+          add({id:component.id+".attachment-locant",role:"locant",aspect:"locants",text:token,
+            start:offset,end:offset+token.length,numberingScope:owner.id,locants:[component.locant],
+            dependsOn:[component.id],atomIds:[site],bondIds:[],evidence:"available"});
+        }
+      }
+      if(!written.some(item=>item.start===component.start)) addComponentModifiers(component, scope, add);
       const repeated=repeatedAlkylBranchEvidence(component,derivation,graph);
       if(repeated){
         const multiplierId=component.id+".multiplier",existing=inventory.components.find(item=>item.id===multiplierId);

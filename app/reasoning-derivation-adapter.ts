@@ -12,7 +12,7 @@ import { reasoningFragmentId } from "./reasoning-visual-targets.ts";
 import type { ReasoningVisualTarget } from "./reasoning-visual-targets.ts";
 import { reconciledParentSelectionEvidence, type ParentSelectionEvidence, type parentSelectionPedagogy } from "./reasoning-parent-selection.ts";
 import { presentValidatedSystematicName, reconcileSystematicName, validatedNameTargets, type NameComponent, type ValidatedNameDerivation } from "./validated-name-derivation.ts";
-import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence } from "./pedagogical-name-inventory.ts";
+import { buildPedagogicalNameInventory, nameComponentBinding, repeatedAlkylBranchEvidence, verifyChemicalNameEvidence } from "./pedagogical-name-inventory.ts";
 import { translatedInventoryFragments } from "./reasoning-name-links.ts";
 import { equivalentRootedControlRegions } from "./pedagogical-control-hierarchy.ts";
 import { refineAcceptancePresentation } from "./manual-acceptance-presentation.ts";
@@ -20,6 +20,7 @@ import { hydroxylPresentation, substituentAttachmentExplanation, nestedAssemblyE
 import { heteroatomEvidence, heteroatomRoleExplanation } from "./heteroatom-pedagogy.ts";
 import { consolidateSemanticControls, refineRepeatedControlExplanations, summarizePreviouslyExplainedBranches } from "./semantic-control-deduplication.ts";
 import { completeNameAssemblyDecision, mappedSinglePrefixSummary, parentStemDecision, scopedNameAssemblyDecision, parentSkeletonExplanation, mappedParentSkeletonExplanation } from "./name-construction-pedagogy.ts";
+import { verifiedScopedAlkanylLocant, namedAlkanylEvidence } from "./named-alkanyl-evidence.ts";
 import { presentedComponentDecisions, repeatedAlkylMultiplicityDecisions, structuralDerivedMultiplicityDecisions } from "./component-pedagogy-evidence.ts";
 import { getPotentialTetrahedralStereoCenterIds, getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { inspectDoubleBondUnit, inspectTetrahedralCipPriorities } from "./double-bond-stereochemistry.ts";
@@ -30,7 +31,7 @@ import { auditPedagogicalCoverage, renderPedagogicalDecisionPlan, initialDecisio
 import { adaptDecalinEvidence, adaptNaphthaleneEvidence } from "./fused-ring-pedagogy-adapters.ts";
 import { adaptPurineEvidence } from "./purine-pedagogy-adapter.ts";
 import { nestedAromaticAttachmentDecisions, numberedAttachmentDecisions } from "./numbered-attachment-decisions.ts";
-import { deriveSubstituentCompositionDecisions, deriveStructuralSubstituentCompositionDecisions } from "./substituent-composition-pedagogy.ts";
+import { deriveSubstituentCompositionDecisions, deriveStructuralSubstituentCompositionDecisions, projectSubstituentCompositionDecisions } from "./substituent-composition-pedagogy.ts";
 
 export type PriorityReasoningStep = {
   number: string;
@@ -49,17 +50,23 @@ export type PriorityReasoningStep = {
   advancedExplanation?: string;
   /** Short narration over the same evidence, used by the name-centered view. */
   nameExplanation?: string;
+  orientationTie?: "equivalent" | "unresolved";
+  /** All applicable recorded comparisons produced graph-validated decisions. */
+  numberingComparisonComplete?: boolean;
   explainsOmittedLocant?: boolean;
   nameRole?: ReasoningNameFragment["kind"];
   decisionIds?: string[];
   primaryDecisionIds?: string[];
   semanticRole?: "parent" | "numbering" | "substituent-composition" | "stereo";
+  /** Facts already owned by the primary parent lesson producer. */
+  parentFacts?: {chainCount?:true; root?:true; saturation?:true};
   tetrahedralDecisions?: PedagogicalDecision[];
   doubleBondUnits?: PedagogicalDoubleBond[];
   numberingDecisions?: PedagogicalDecision[];
 };
 
 export type PriorityReasoningModel = { steps: PriorityReasoningStep[]; name: string; coverage?: PedagogicalCoverageDiagnostic;
+  coverageDecisions?: PedagogicalDecision[];
   initialDecision?: PedagogicalDecision; initialLimitation?: string; pedagogicalDecisions?: PedagogicalDecision[];
   orderingLimitation?: "cyclic-stage-dependencies" | "ambiguous-stage-dependencies" | "unremappable-visual-targets";
   orderingDecisions?: PedagogicalDecision[] };
@@ -357,6 +364,7 @@ function makeStep(input: {
   number: string; title: string; explanation: string; components: readonly NameComponent[];
   derivation: ValidatedNameDerivation; language: AppLanguage; graph: GeneratedMolecule;
   semanticRole?: PriorityReasoningStep["semanticRole"];
+  parentFacts?: PriorityReasoningStep["parentFacts"];
   alphabeticalOrder?: AlphabeticalOrderPresentation;
 }): PriorityReasoningStep {
   const { number, title, explanation, derivation, language, graph, alphabeticalOrder, semanticRole } = input;
@@ -563,7 +571,8 @@ function makeStep(input: {
   return { number, title, explanation, target: unionTarget(number, stepTargets),
     fragments: alphabeticalOrder ? undefined : fragmentView,
     fragmentTargets: alphabeticalOrder ? {} : fragmentTargets,
-    componentIds: components.map(component => component.id), source: "FULL", alphabeticalOrder, semanticRole };
+    componentIds: components.map(component => component.id), source: "FULL", alphabeticalOrder, semanticRole,
+    parentFacts:input.parentFacts };
 }
 
 function renderCommonPedagogy(input: { decisions: readonly PedagogicalDecision[]; plan: readonly PedagogicalStepPlan[];
@@ -827,14 +836,30 @@ export function orderCompositionStages(model: PriorityReasoningModel): PriorityR
 }
 
 export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput): PriorityReasoningModel {
+  if(input.profile!=="iupac-1979-legacy") {
+    const limitations=verifyChemicalNameEvidence(input.derivation,input.graph);
+    const name=input.activeName??input.derivation.name;
+    if(name!==input.derivation.name && !reconcileSystematicName(input.graph,name)
+      && presentValidatedSystematicName(input.derivation,input.language).name!==name
+      && !Object.values(input.derivation.evidence?.steroidPedagogy?.commonName??{}).includes(name))
+      limitations.push("active-name-reconciliation-unavailable");
+    if(limitations.length) {
+      const inventory={name,sourceName:input.derivation.name,components:[],syntax:[],limitations};
+      const coverage=auditPedagogicalCoverage({name,chemicalStatus:"UNVALIDATED",inventory,
+        limitations,decisions:[],plan:[],steps:[],componentIds:[]});
+      return {name,steps:[],coverage,coverageDecisions:[],pedagogicalDecisions:[]};
+    }
+  }
   const candidate = input.activeName && input.activeName !== input.derivation.name
     ? reconcileSystematicName(input.graph,input.activeName) : undefined;
   const sameAtoms = (left: readonly number[], right: readonly number[]) => left.length === right.length
     && left.every(id => right.includes(id));
   const sameBonds = (left: readonly (readonly [number,number])[], right: readonly (readonly [number,number])[]) =>
     left.length === right.length && left.every(([a,b]) => right.some(([x,y]) => a === x && b === y || a === y && b === x));
-  const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) =>
-    left.length === right.length && left.every(([atom,locant]) => right.some(([id,value]) => atom === id && locant === value));
+  const sameNumbering = (left: readonly (readonly [number,number|string])[], right: readonly (readonly [number,number|string])[]) => {
+    const ordered=right.map(pair=>JSON.stringify(pair)).sort();
+    return left.length===right.length && left.map(pair=>JSON.stringify(pair)).sort().every((pair,index)=>pair===ordered[index]);
+  };
   // Some parsers derive component IDs from text offsets, which change when
   // the same verified name is translated. Match by graph evidence first and
   // accept the translated model only when the correspondence is one-to-one.
@@ -846,6 +871,9 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
       && sameBonds(other.attachmentBonds??[],component.attachmentBonds??[])
       && sameNumbering(other.numbering,component.numbering)
       && sameNumbering(other.internalNumbering??[],component.internalNumbering??[])
+      && sameNumbering(other.scopedInternalNumbering??[],component.scopedInternalNumbering??[])
+      && sameNumbering((other.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]),
+        (component.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]))
       && sameNumbering((other.writtenLocants??[]).map(item=>[item.atomId,item.locant]),
         (component.writtenLocants??[]).map(item=>[item.atomId,item.locant])));
     if(options.length===1)candidateIds.set(options[0].id,component.id);
@@ -875,16 +903,40 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
         && sameBonds(other.attachmentBonds ?? [],component.attachmentBonds ?? [])
         && sameNumbering(other.numbering,component.numbering)
         && sameNumbering(other.internalNumbering ?? [],component.internalNumbering ?? [])
+        && sameNumbering(other.scopedInternalNumbering ?? [],component.scopedInternalNumbering ?? [])
+        && sameNumbering((other.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]),
+          (component.scopedWrittenLocants??[]).map(item=>[item.atomId,item.locant]))
         && sameNumbering((other.writtenLocants ?? []).map(item=>[item.atomId,item.locant]),
           (component.writtenLocants ?? []).map(item=>[item.atomId,item.locant]));
     });
   const stagedInput = matching ? {...input,displayDerivation:localized} : input;
   const selection = selectValidatedInitialDecision(input);
   const stagedModel = buildValidatedPriorityReasoningStages(stagedInput, selection);
-  const compositionInput = matching ? {...input,derivation:localized} : input;
+  // Composition consumes the independently reconciled source tree. The display
+  // correspondence above is only for presentation and must not rewrite its
+  // parser-owned identities before chemical verification.
+  const compositionInput = input;
   const ordered = orderCompositionStages(integrateValidatedSubstituentComposition(compositionInput,stagedModel));
   const {orderingDecisions: _orderingDecisions, ...model} = ordered;
   if (model.orderingLimitation) return model;
+  if(input.activeName && input.activeName!==input.derivation.name && model.pedagogicalDecisions?.length){
+    // The normalized display tree is not a parser-owned chemical proof.
+    // Project onto the raw independently reconciled localized inventory.
+    const sourceInventory=buildPedagogicalNameInventory(input.derivation,input.graph);
+    const localizedInventory=candidate&&matching&&normalizedCandidate
+      ? buildPedagogicalNameInventory(candidate,input.graph) : undefined;
+    const componentIds=new Map([...candidateIds].map(([local,source])=>[source,local]));
+    const projected=candidate&&localizedInventory
+      ? projectSubstituentCompositionDecisions({graph:input.graph,source:input.derivation,localized:candidate,
+        sourceInventory,localizedInventory,componentIds,decisions:model.pedagogicalDecisions.filter(d=>d.family==="substituent-composition"),
+        profile:input.profile??"blue-book-2013",language:input.language}) : [];
+    const retained=new Map(projected.map(d=>[d.id,d]));
+    const removed=new Set(model.pedagogicalDecisions.filter(d=>d.family==="substituent-composition"&&!retained.has(d.id)).map(d=>d.id));
+    model.pedagogicalDecisions=model.pedagogicalDecisions.flatMap(d=>d.family==="substituent-composition"
+      ? retained.has(d.id)?[retained.get(d.id)!]:[] : [d]);
+    if(removed.size) for(const step of model.steps)
+      step.decisionIds=step.decisionIds?.filter(id=>!removed.has(id));
+  }
   const doubleBonds = addDoubleBondEvidence({...input, steps:model.steps, source:"FULL"});
   if (doubleBonds.length) model.pedagogicalDecisions = [...model.pedagogicalDecisions ?? [],...doubleBonds];
   // Composition and stage ordering can add controls or move their targets.
@@ -896,6 +948,74 @@ export function buildValidatedPriorityReasoning(input: ValidatedReasoningInput):
   summarizePreviouslyExplainedBranches(model.steps,input.derivation,input.graph,input.language,presentationNames);
   model.steps.forEach(consolidateSemanticControls);
   refineRepeatedControlExplanations(model.steps);
+  // The stage audit precedes composition integration. Audit the decisions
+  // actually attached to the final steps, including graph-backed composition
+  // decisions, before making any whole-name coverage assertion.
+  if (model.coverage && input.profile === "blue-book-2013") {
+    const inventory = model.coverage.inventory;
+    const auditDerivation = matching ? localized : input.derivation;
+    const decisions = [...new Map([..._orderingDecisions ?? [], ...model.pedagogicalDecisions ?? []]
+      .map(decision => [decision.id, decision])).values()];
+    if (inventory && auditDerivation && inventory.name === auditDerivation.name) {
+      for (const component of auditDerivation.components) {
+        if (component.role === "parent") continue;
+        for (const [index, written] of [...component.writtenLocants ?? [], ...component.scopedWrittenLocants ?? []].entries()) {
+          if ((/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text))
+            && !verifiedScopedAlkanylLocant(input.graph,component,written,auditDerivation.name)) continue;
+          const unit = inventory.components.find(item => item.id === component.id + ".written." + index);
+          const numbering = [...component.numbering, ...component.internalNumbering ?? [], ...component.scopedInternalNumbering ?? []];
+          if (!unit || unit.evidence !== "available" || unit.numberingScope !== component.id
+            || !numbering.some(([atom, locant]) => atom === written.atomId && locant === written.locant)
+            || unit.atomIds.length !== 1 || unit.atomIds[0] !== written.atomId) continue;
+          const source = decisions.find(decision => decision.id === "substituent-composition:" + component.id
+            && decision.verification === "verified" && decision.atomIds.includes(written.atomId));
+          const step = source && model.steps.find(item => item.decisionIds?.includes(source.id));
+          if (!source || !step) continue;
+          const id = "numbering.written:" + unit.id;
+          const alkanyl=namedAlkanylEvidence(input.graph,component);
+          const chainSize=alkanyl?.numbering.length;
+          const decision: PedagogicalDecision = {
+            id, kind:"conventional-numbering", family:"scoped-written-locant",
+            rule:"P-14.3", evidenceSource:"Reconciled written locant and scoped atom numbering",
+            atomIds:[written.atomId], bondIds:[], locants:[written.locant], numberingScope:component.id, result:String(written.locant),
+            nameFragments:[], componentBindings:[nameComponentBinding(unit)], dependsOn:[source.id],
+            verification:"verified",
+            explanation:{
+              en:alkanyl?.token&&alkanyl.token.start===written.start
+                ?`The ${chainSize}-carbon substituent is numbered independently. Its bond to the containing group is at C${written.locant}.`
+                :`Locant ${written.locant} belongs to the numbering of “${component.text}”.`,
+              es:alkanyl?.token&&alkanyl.token.start===written.start
+                ?`El sustituyente de ${chainSize} carbonos se numera independientemente. Su enlace al grupo que lo contiene está en C${written.locant}.`
+                :`El localizador ${written.locant} pertenece a la numeración de «${component.text}».`,
+            },
+          };
+          decisions.push(decision);
+          (step.decisionIds ??= []).push(id);
+          if(alkanyl?.token&&alkanyl.token.start===written.start)
+            step.explanation=[step.explanation,decision.explanation[input.language]].filter(Boolean).join(" ");
+          else step.advancedExplanation = [step.advancedExplanation, decision.explanation[input.language]].filter(Boolean).join(" ");
+        }
+      }
+    }
+    if (inventory && auditDerivation && inventory.name === auditDerivation.name) {
+      const assembly = completeNameAssemblyDecision(auditDerivation, inventory, input.graph, decisions, model.steps);
+      const step = model.steps.find(item => item.decisionIds?.includes("name.scoped-assembly"));
+      if (assembly && step && !decisions.some(item => item.id === assembly.id)) {
+        step.decisionIds = [...step.decisionIds ?? [], assembly.id];
+        step.advancedExplanation = [step.advancedExplanation, assembly.explanation[input.language]].filter(Boolean).join(" ");
+        decisions.push(assembly);
+      }
+    }
+    model.coverageDecisions = decisions;
+    if (inventory) model.coverage = auditPedagogicalCoverage({
+      name: input.activeName ?? input.derivation.name, chemicalStatus: "FULL",
+      nameSource: model.coverage.nameSource, profile: model.coverage.profile, inventory,
+      decisions, plan: [], componentIds: input.derivation.components.map(component => component.id),
+      steps: model.steps.map(step => ({title:step.title, explanation:step.explanation,
+        advancedExplanation:step.advancedExplanation, componentIds:step.componentIds,
+        decisionIds:step.decisionIds ?? [], primaryDecisionIds:step.primaryDecisionIds})),
+    });
+  }
   if (model.initialDecision) return model;
   if (input.profile !== "blue-book-2013") {
     const initialLimitation = input.profile === "iupac-1979-legacy" ? "1979-initial-rule-evidence-unavailable" : "active-profile-unavailable";
@@ -945,8 +1065,16 @@ function integrateValidatedSubstituentComposition(input:ValidatedReasoningInput,
         && candidate.explanation.includes(explanation)));
     });
     const alreadyExplained=Boolean(rootExplanation && step.explanation.includes(rootExplanation) && childrenExplained);
-    if(isRoot && !alreadyExplained && !step.explanation.includes(decision.explanation[language]))
-      step.explanation=[step.explanation,decision.explanation[language]].filter(Boolean).join(" ");
+    const separateChildren=decision.dependsOn.length>0 && decision.dependsOn.every(id=>{
+      const child=componentByDecision.get(id);
+      return child && model.steps.some(candidate=>candidate!==step && candidate.source==="FULL"
+        && candidate.semanticRole==="substituent-composition" && candidate.componentIds.includes(child.id)
+        && Boolean(candidate.explanation.trim()));
+    });
+    const presented=separateChildren ? decision.localExplanation?.[language]??decision.explanation[language]
+      : decision.explanation[language];
+    if(isRoot && !alreadyExplained && !step.explanation.includes(presented))
+      step.explanation=[step.explanation,presented].filter(Boolean).join(" ");
     {
       const references=[...new Set(decision.rule.split(/\s*;\s*/).filter(Boolean))];
       const why=decision.why?.[language]??"";
@@ -1437,7 +1565,12 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const fusedRingControls=derivation.evidence?.construction==="fused-tricyclic-arene"
       ?derivation.components.filter(component=>component.id.startsWith("fused-ring:")||component.id==="fusion-bonds"||component.id==="fusion-atoms")
       :[];
+    const genericCount=!ring && !derivation.evidence && derivation.principalGroup!=="none"
+      && !(derivation.principalGroup==="amide" && roots.some(root=>root.locant==="N"));
+    const mappedCount=Boolean(derivation.evidence && !fusedTricyclicParent && !parentReason
+      && parent.explanationFacts?.parentChainCarbonCount);
     addStage({ title: language === "en" ? "Parent structure" : "Estructura principal", explanation:explanation+ringDetail,semanticRole:"parent",
+      parentFacts:genericCount||mappedCount?{chainCount:true}:undefined,
       components: [parent, ...fusedRingControls, ...(carbohydrate && byId.get("sugar-ring") ? [byId.get("sugar-ring")!] : [])] });
   }
   const heteroatomSubstituents=roots.filter(component=>component.locant==="N"||component.attachmentScope==="amide-nitrogen");
@@ -1555,7 +1688,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
   const comparisonDetail=citationComparison && selected && reflected ? (language==="en"
     ? `Both directions give suffix locants ${selected[0].join(", ")} and prefix locants ${selected[1].join(", ")}. In citation order, the selected locants are ${selected.slice(2).map(v=>v.join(", ")).join("; ")}, compared with ${reflected.slice(2).map(v=>v.join(", ")).join("; ")} in the opposite direction. The first difference decides the orientation (IUPAC P-14.4(g)).`
     : `Ambos sentidos dan los localizadores ${selected[0].join(", ")} al sufijo y ${selected[1].join(", ")} a los prefijos. En orden de cita, los localizadores seleccionados son ${selected.slice(2).map(v=>v.join(", ")).join("; ")}, frente a ${reflected.slice(2).map(v=>v.join(", ")).join("; ")} en el sentido opuesto. La primera diferencia decide la orientación (IUPAC P-14.4(g)).`) : "";
-  const finalNumberExplanation=[detailedNumberExplanation,comparisonDetail,...nestedNumberDetails].filter(Boolean).join(" ");
+  // The citation comparison already states the tied criteria and decisive
+  // difference. Parent attachment belongs to the substituent stage.
+  const finalNumberExplanation=citationComparison
+    ? [comparisonDetail,...concreteNumbering.slice(1),...nestedNumberDetails].filter(Boolean).join(" ")
+    : [detailedNumberExplanation,comparisonDetail,...nestedNumberDetails].filter(Boolean).join(" ");
   if (numberComponents.length) addStage({ title: language === "en" ? "Numbering" : "Numeración",semanticRole:"numbering",
     explanation:finalNumberExplanation, components: numberComponents });
   const unsaturations=derivation.components.filter(component=>component.role==="unsaturation");
@@ -1892,7 +2029,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     if (owner && owner.target && numberedParentAtoms.length>0
       && numberedParentAtoms.every(id=>owner.target!.atomIds.includes(id))) {
       owner.decisionIds = [...owner.decisionIds ?? [],mappedParent.id];
-      if (!owner.explanation.includes(mappedParent.explanation[language]))
+      // A verified citation comparison already names the written positions
+      // and their parent scope.
+      if (!citationComparison && !owner.explanation.includes(mappedParent.explanation[language]))
         owner.explanation = [owner.explanation,mappedParent.explanation[language]].filter(Boolean).join(' ');
       if(mappedParent.why?.[language]&&!owner.advancedExplanation?.includes(mappedParent.why[language]))
         owner.advancedExplanation=[owner.advancedExplanation,mappedParent.why[language]].filter(Boolean).join(' ');
@@ -1947,9 +2086,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     derivationName: derivation.name, activeName: input.activeName, language });
   const parentStep = parent ? resultSteps.find(step => step.componentIds.includes(parent.id)) : undefined;
   if (parentStep && parentEvidence) parentStep.parentSelectionEvidence = parentEvidence;
-  if (parentStep && parent && parentEvidence) {
-    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status);
-    if(skeleton && !parentStep.explanation.includes(skeleton[language]))
+  // Polycarboxylic-acid parent evidence already describes the mapped chain
+  // length, root and saturation together with the terminal carboxyl carbons.
+  if (parentStep && parent && parentEvidence && derivation.evidence?.construction !== "polycarboxylic-acid") {
+    const skeleton=mappedParentSkeletonExplanation(graph,parent,derivation.status,Boolean(parentStep.parentFacts?.chainCount));
+    if(skeleton)
       parentStep.explanation += " "+skeleton[language];
   }
   if(parentStep&&(parentStep.explanation.startsWith("The aromatic ring is the parent because")
@@ -1963,7 +2104,11 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
     const summary=mappedSinglePrefixSummary({derivation,graph,language,activeName,localizedNames});
     const root=derivation.components.find(component=>component.role==="substituent" && component.parentId==="parent");
     const summaryStep=root && resultSteps.find(step=>step.semanticRole==="substituent-composition" && step.componentIds.includes(root.id));
-    if(summary && summaryStep && !summaryStep.explanation.includes(summary))summaryStep.explanation+=` ${summary}`;
+    // The root's composition decision already establishes its parent attachment.
+    // The summary is useful only when that decision was not presented.
+    const rootAttachmentPresented=root && summaryStep?.decisionIds?.includes(`substituent-composition:${root.id}`);
+    if(summary && summaryStep && !rootAttachmentPresented && !summaryStep.explanation.includes(summary))
+      summaryStep.explanation+=` ${summary}`;
     const semanticDerivation=input.activeName && input.activeName !== derivation.name
       ? reconcileSystematicName(graph,input.activeName) ?? derivation : derivation;
     const nested = nestedAromaticAttachmentDecisions(graph, semanticDerivation,
@@ -2026,23 +2171,9 @@ function buildValidatedPriorityReasoningStages(input: ValidatedReasoningInput, i
         resultSteps.push(step);
         return step;
       };
-      const sourceInventory=inventory.limitations.length ? buildPedagogicalNameInventory(derivation,graph) : inventory;
-      const assembly=scopedNameAssemblyDecision(inventory.limitations.length ? derivation : semanticDerivation,sourceInventory,graph);
+      const sourceInventory=inventory;
+      const assembly=scopedNameAssemblyDecision(semanticDerivation,sourceInventory,graph);
       if (assembly) {
-        if (sourceInventory.name!==inventory.name) {
-          // A fallback inventory has different offsets and cannot justify
-          // active-name spans. Preserve bindings for the active inventory.
-          assembly.componentBindings=[];
-          const names=language==="es"?verifiedSpanishComponentNames(graph,derivation,input.activeName):new Map<string,string>();
-          const parent=derivation.components.find(component=>component.id==="parent");
-          const branches=derivation.components.filter(component=>component.role==="substituent" && component.parentId==="parent").sort((a,b)=>a.start-b.start);
-          const parentText=parent && names.get(parent.id),branchTexts=branches.map(branch=>names.get(branch.id));
-          const named=Boolean(parentText && branchTexts.length && branchTexts.every(Boolean));
-          assembly.explanation[language]=language==="es"
-            ? named ? `La estructura principal aporta «${parentText}». ${branchTexts.map(text=>`El sustituyente «${text}» se incorpora como una unidad.`).join(" ")} Los localizadores internos pertenecen a cada sustituyente y los signos de agrupación conservan sus límites.`
-              : "La estructura principal aporta el sufijo y cada sustituyente se incorpora como una unidad. Los localizadores internos pertenecen al ámbito de cada sustituyente y los signos de agrupación conservan sus límites."
-            : "The parent contributes the suffix and each substituent is incorporated as one unit. Internal locants belong to their own substituent scopes, and grouping marks retain those boundaries.";
-        }
         const step=ensureConstructionStep();
         step.advancedExplanation=[step.advancedExplanation,assembly.explanation[language]].filter(Boolean).join(" ");
         (step.decisionIds ??= []).push(assembly.id);
@@ -2528,7 +2659,7 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   const byId = new Map(derivation.components.map(component => [component.id, component]));
   const parent = byId.get("parent"), suffix = byId.get("suffix"), aryl = byId.get("aryl"), alkyl = byId.get("aryl-prefix");
   if (derivation.principalGroup !== "carboxylicAcid" || !parent || !suffix || !aryl || !alkyl
-    || !/anoic acid$/.test(parent.text) || aryl.locant !== 2 || alkyl.parentId !== "aryl") return;
+    || !/(?:anoic acid|anoico)$/.test(parent.text) || aryl.locant !== 2 || alkyl.parentId !== "aryl") return;
   const atomById = new Map(graph.atoms.map(atom => [atom.id, atom]));
   const parentStep = steps.find(step => step.title === (language === "en" ? "Parent structure" : "Estructura principal"));
   const numberingStep = steps.find(step => step.title === (language === "en" ? "Numbering" : "Numeración"));
@@ -2555,8 +2686,11 @@ function buildSubstitutedArylAcidFragments(steps: PriorityReasoningStep[], deriv
   };
   const acid = merge(parent,suffix);
   if (acid.atomIds.length!==5 || acid.atomIds.some(id=>!atomById.has(id)) || acid.bondIds.length!==4) return steps;
-  parentStep.explanation = language === "en" ? "Propane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix."
+  parentStep.explanation=language==="en" ? "Propane identifies the three-carbon parent chain; the carboxyl group supplies the principal acid suffix."
     : "Propan- identifica la cadena principal de tres carbonos; el grupo carboxilo aporta el sufijo del ácido.";
+  // The shared parent-skeleton producer owns root and saturation. This
+  // specialized lesson already establishes the chain count.
+  parentStep.parentFacts={chainCount:true};
   parentStep.fragments=undefined; parentStep.fragmentTargets={};
   add(parentStep,"name:parent-acid",language === "en" ? "propanoic acid" : "ácido propanoico","parent",acid);
   add(parentStep,"parent",language === "en" ? "propanoic acid chain" : "cadena del ácido propanoico","parent",parent);

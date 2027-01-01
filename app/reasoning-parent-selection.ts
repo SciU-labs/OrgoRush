@@ -730,6 +730,9 @@ export function parentStructureSelectionReasoning(
   profile: "blue-book-2013" | "iupac-1979-legacy" = "blue-book-2013",
 ) {
   if (profile !== "blue-book-2013") return;
+  // Ester names combine an acid-derived component with an oxygen-bound
+  // organyl group. A whole ester name does not establish a single parent.
+  if (analysis.primaryFunctionalGroup === "ester") return;
   const parent = new Set(analysis.mainChain);
   if (!parent.size) return;
   const suffixGroups = analysis.primaryFunctionalGroup

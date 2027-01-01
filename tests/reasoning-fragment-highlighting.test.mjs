@@ -176,7 +176,15 @@ test("whole-branch parent and substituent highlights keep the existing real atta
   const nitrogen = model("CC(=O)N(C)C"), step = nitrogen.step("substituent");
   const fragment = allParts(nitrogen.reasoning.fragments[step.number]).find(part => /^N/.test(part.text));
   const nTarget = nitrogen.references.fragments[reasoningFragmentId(step.number, fragment)];
-  assert.deepEqual(region(nTarget), region(nitrogen.references.steps[step.number]), "N locants do not acquire an unrelated parent-carbon attachment");
+  const nAtom=nitrogen.molecule.atoms.find(atom=>atom.element==="N").id;
+  assert.deepEqual(region(nTarget), region({atomIds:[nAtom],bondIds:[]}), "N locants select only nitrogen");
+  const group=allParts(nitrogen.reasoning.fragments[step.number]).find(part=>part.semanticId?.startsWith("nitrogen-substituent:"));
+  assert.ok(group, "the named substituent retains its own target");
+  const groupTarget=nitrogen.references.fragments[reasoningFragmentId(step.number,group)];
+  assert.ok(groupTarget.atomIds.includes(nAtom));
+  assert.ok(groupTarget.atomIds.length>1 && groupTarget.bondIds.length>0);
+  assert.ok(groupTarget.bondIds.every(([a,b])=>a===nAtom||b===nAtom), "only actual N-substituent bonds");
+  assert.ok(!groupTarget.atomIds.includes(nitrogen.molecule.atoms.find(a=>a.element==="O").id), "exclude unrelated parent");
 });
 
 test("numbering also uses typed unsaturation provenance without treating every visible number as a locant", () => {

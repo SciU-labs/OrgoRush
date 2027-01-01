@@ -6,11 +6,30 @@ import {buildValidatedPriorityReasoning} from "../app/reasoning-derivation-adapt
 import {buildReasoningNameLinkParts} from "../app/reasoning-name-links.ts";
 import {createServer} from "./helpers/bundled-test-server.mjs";
 import {projectNameConstruction} from "../app/name-centered-reasoning.ts";
+import {parentStructureSelectionReasoning} from "../app/reasoning-parent-selection.ts";
+import {HETEROCYCLE_DEFINITIONS} from "../app/heterocycle-registry.ts";
 
 process.env.ORGORUSH_BUNDLED_TEST_LOADER="1";
 const server=await createServer({});
 const page=await server.ssrLoadModule("/app/page.tsx");
 after(()=>server.close());
+
+test("registered heterocyclic parents retain their graph identity and complete ring maps",()=>{
+  assert.equal(HETEROCYCLE_DEFINITIONS.length,15);
+  for(const definition of HETEROCYCLE_DEFINITIONS){
+    const graph=moleculeFromSmiles(definition.smiles).molecule;
+    const ring=graph.rings.find(r=>r.atomIds.length===definition.size);
+    assert.ok(ring,definition.id);
+    assert.equal(page.registeredHeterocycleParentForRing(graph,ring)?.id,definition.id);
+    const analysis=page.analyzeMolecule(graph);
+    assert.equal(analysis.name,definition.name.es.toLocaleLowerCase("es"),definition.id);
+    assert.equal(analysis.mainChain.length,definition.size,definition.id);
+    assert.equal(new Set(analysis.mainChain).size,definition.size,definition.id);
+    assert.ok(ring.atomIds.every(id=>analysis.mainChain.includes(id)),definition.id);
+    assert.deepEqual([...analysis.numberedAtoms.values()].sort((a,b)=>a-b),
+      Array.from({length:definition.size},(_,i)=>i+1),definition.id);
+  }
+});
 const sorted=ids=>[...ids].sort((a,b)=>a-b);
 function chemistry(smiles){
   const parsed=moleculeFromSmiles(smiles);assert.ok(parsed.ok);
@@ -139,4 +158,13 @@ test("phenyl benzoate: graph-verified acid, oxygen-bound phenyl and ester linkag
     checkEdges(c,functionStep.target.atomIds,[[carbon,esterO],[esterO,phenyl]],"ester linkage");
   }
   assert.equal(reconcileSystematicName(c.graph,"phenyl benzoate"),null);
+});
+
+test("ester names do not serve as evidence of one selected parent",()=>{
+  for(const smiles of ["O=C(Oc1ccccc1)c1ccccc1","CC(=O)OCC","CCC(=O)OC"]){
+    const c=chemistry(smiles), analysis=page.analyzeMolecule(c.graph);
+    assert.equal(analysis.primaryFunctionalGroup,"ester",smiles);
+    for(const language of ["en","es"])
+      assert.equal(parentStructureSelectionReasoning(c.graph,analysis,language,analysis.name,"blue-book-2013"),undefined,smiles);
+  }
 });

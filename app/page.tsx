@@ -237,6 +237,7 @@ import { integrateLocalCoverage } from "./local-coverage-pedagogy";
 import { aromaticFunctionalChainReasoning } from "./reasoning-aromatic-substituents";
 import { parentStructureSelectionEvidence, parentStructureSelectionReasoning, parentSelectionPedagogy, meaningfulParentAlternatives, type ParentSelectionEvidence } from "./reasoning-parent-selection";
 import { describeMonomethylPhenyl, monomethylPhenylNameEs, type MonomethylPhenyl } from "./monomethyl-phenyl";
+import { verifiedScopedAlkanylLocant } from "./named-alkanyl-evidence";
 import { buildReasoningNameLinkParts, translatedInventoryFragments } from "./reasoning-name-links";
 import { buildPedagogicalNameInventory } from "./pedagogical-name-inventory";
 import { isRetainedMonocyclicParent, projectNameConstruction } from "./name-centered-reasoning";
@@ -8025,7 +8026,9 @@ export function buildActiveIupacReasoning(input: {
         text: match[0], start: match.index, kind: "substituent",
         label: language === "en" ? "Substitution on nitrogen" : "Sustitución sobre nitrógeno",
         explanation:convention==="current"?undefined:nitrogenExplanation,
-        atomIds: [...new Set(linkedSubstituents.flatMap(item=>[item.nitrogenAtomId,...item.atomIds]))],
+        atomIds: [...new Set(linkedSubstituents.map(item=>item.nitrogenAtomId))],
+        bondIds: [],
+        explicitTarget:{atomIds:[...new Set(linkedSubstituents.map(item=>item.nitrogenAtomId))],bondIds:[],locants:[]},
       };
       const term=language==="en"?translateSpanishIupacToOpsin(linkedSubstituents[0]!.systematicName):linkedSubstituents[0]!.systematicName;
       const written=new RegExp(`^-(?:di|tri|tetra)?${term}`).exec(tail)?.[0];
@@ -10808,7 +10811,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     language,
     currentSourceName: verifiedSystematicModel?.name,
   }),[molecule,activeChemicalName,activeNomenclatureConvention,language,verifiedSystematicModel?.name]);
-  const reconciledDerivation = derivationConsistency.derivation;
+  const reconciledDerivation = derivationConsistency.canonicalDerivation ?? derivationConsistency.derivation;
   const [symmetryChoice, setSymmetryChoice] = useState<{model: typeof reconciledDerivation; index:number}|null>(null);
   const symmetryChoiceIndex=symmetryChoice?.model===reconciledDerivation?symmetryChoice.index:0;
   const validatedDerivation=useMemo(() => reconciledDerivation
@@ -10876,10 +10879,19 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   const reasoningVisualReferences = buildReasoningVisualReferences({ molecule, analysis: activeAnalysis,
     steps: localizedReasoningSteps, fragments: reasoningNameFragments, displayedName: displayedIupacName, enabled: reasoningVisualsEnabled });
   const reasoningVisualTargets = reasoningVisualReferences.steps;
-  const fullPriorityReasoning = useMemo(() => validatedDerivation ? buildValidatedPriorityReasoning({
-    derivation: validatedDerivation, graph: molecule, language, activeName: activeChemicalName, structuralEvidence, profile: structuralProfile,
-    alphabeticalOrder: localizedReasoningSteps.find(step => step.alphabeticalOrder)?.alphabeticalOrder,
-  }) : null, [validatedDerivation, molecule, language, localizedReasoningSteps, activeChemicalName, structuralEvidence, structuralProfile]);
+  const fullPriorityReasoning = useMemo(() => {
+    if(!validatedDerivation)return null;
+    // The canonical proof remains the structure/color identity. A separately
+    // reconciled active spelling supplies its own component IDs and offsets.
+    const presentation=displayedIupacName===validatedDerivation.name ? validatedDerivation
+      : presentValidatedSystematicName(validatedDerivation,language).name===displayedIupacName
+        ? reconcileSystematicName(molecule,displayedIupacName) : null;
+    return buildValidatedPriorityReasoning({
+      derivation:presentation??validatedDerivation, graph:molecule, language,
+      activeName:presentation?.name??activeChemicalName, structuralEvidence, profile:structuralProfile,
+      alphabeticalOrder:localizedReasoningSteps.find(step=>step.alphabeticalOrder)?.alphabeticalOrder,
+    });
+  }, [validatedDerivation,molecule,language,localizedReasoningSteps,activeChemicalName,displayedIupacName,structuralEvidence,structuralProfile]);
   const inventoryNameFragments=useMemo(()=>{
     if(!validatedDerivation)return [];
     const inventory=buildPedagogicalNameInventory(validatedDerivation,molecule,validatedDerivation.name);
@@ -10887,7 +10899,9 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       if(item.evidence!=="available" || item.aspect!=="identity" || !["parent","suffix","prefix","substituent","unsaturation"].includes(item.role))return [];
       const kind:ReasoningNameFragment["kind"]=item.role==="parent"?"parent":item.role==="suffix"?"function"
         :item.role==="unsaturation"?"unsaturation":"substituent";
-      return [{text:item.text,start:item.start,kind,label:item.text,semanticId:item.id,atomIds:item.atomIds,bondIds:item.bondIds}];
+      const semanticId=item.aspect==="identity"&&item.id.includes(".identity.")&&item.dependsOn.length===1
+        ? item.dependsOn[0] : item.id;
+      return [{text:item.text,start:item.start,kind,label:item.text,semanticId,atomIds:item.atomIds,bondIds:item.bondIds}];
     });
     if(language==="es" && presentValidatedSystematicName(validatedDerivation,"es").name===displayedIupacName)
       {
@@ -10941,15 +10955,61 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
     const parentStep = localSteps.find(step => step.semanticRole === "parent");
     const ring = heterocycleRing(molecule);
     const namedRing = ring && registeredHeterocycleParentForRing(molecule, ring);
-    if (parentStep && ring && namedRing && isRetainedMonocyclicParent(namedRing.id)) {
+    if (parentStep && ring && namedRing) {
       const retainedName = namedRing.name[language].toLocaleLowerCase(language);
       if (displayedIupacName.includes(retainedName)) {
+        const retained=isRetainedMonocyclicParent(namedRing.id);
         parentStep.nameExplanation = language === "en"
-          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the retained parent name ${retainedName}.`
-          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre retenido ${retainedName}.`;
+          ? `${heterocycleRingCompositionText(molecule, ring, language)} This ring uses the ${retained?"retained":"systematic Hantzsch–Widman"} parent name ${retainedName}.`
+          : `${heterocycleRingCompositionText(molecule, ring, language)} Este anillo recibe el nombre ${retained?"retenido":"sistemático de Hantzsch–Widman"} ${retainedName}.`;
+        // Only the already supported retained-parent route provides this
+        // conventional numbering. A position must agree in every permitted
+        // ring traversal before it can be stated for a particular atom.
+        if(retained && activeAnalysis.mainChain.length===ring.atomIds.length
+          && ring.atomIds.every(id=>activeAnalysis.mainChain.includes(id))){
+          const paths=heterocycleNumberedPaths(molecule,ring);
+          const hetero=ring.atomIds.filter(id=>(getAtom(id,molecule)?.element??"C")!=="C");
+          const positions=hetero.flatMap(id=>{
+            const position=activeAnalysis.numberedAtoms.get(id);
+            return position!==undefined && paths.length>0 && paths.every(path=>path.indexOf(id)+1===position)
+              ? [`${getElement(getAtom(id,molecule)!)}${position}`] : [];
+          });
+          if(positions.length===hetero.length && positions.length){
+            parentStep.nameExplanation+=language==="en"
+              ? ` In conventional ring numbering these atoms are ${positions.join(" and ")}; these positions need not be written in the parent name.`
+              : ` En la numeración convencional del anillo estos átomos son ${positions.join(" y ")}; esas posiciones no tienen que escribirse en el nombre del padre.`;
+          }
+        }
       }
     }
     const size = activeAnalysis.mainChain.length;
+    if(parentStep && principal==="alcohol" && activeAnalysis.family==="acyclic"
+      && characteristicGroups.length===1 && !activeAnalysis.substituents.length
+      && !activeAnalysis.doubleBondLocants.length && !activeAnalysis.tripleBondLocants.length
+      && molecule.atoms.filter(atom=>(atom.element??"C")==="C").length===size
+      && molecule.bonds.filter(([a,b])=>activeAnalysis.mainChain.includes(a)&&activeAnalysis.mainChain.includes(b))
+        .every(([, ,order])=>(order??1)===1)){
+      const saturated=language==="en"
+        ? "The carbon–carbon bonds in this chain are single."
+        : "Los enlaces carbono–carbono de esta cadena son simples.";
+      parentStep.nameExplanation=[parentStep.nameExplanation??parentStep.explanation,saturated].filter(Boolean).join(" ");
+    }
+    const equivalentLocalNumbering=localizedReasoningSteps.find(step=>step.nameRole==="numbering")?.orientationTie==="equivalent";
+    if(parentStep && equivalentLocalNumbering && activeAnalysis.family==="acyclic" && !principal
+      && !activeAnalysis.substituents.length && size===molecule.atoms.length
+      && molecule.atoms.every(atom=>(atom.element??"C")==="C")
+      && molecule.bonds.length===size-1
+      && (activeAnalysis.doubleBondLocants.length || activeAnalysis.tripleBondLocants.length)){
+      const root=language==="en"?englishIupacRoot(alkaneRoots[size]):alkaneRoots[size];
+      if(root) parentStep.nameExplanation=language==="en"
+        ? `The parent chain contains ${size} carbons and contributes the root ${root}-.`
+        : `La cadena principal contiene ${size} carbonos y aporta la raíz ${root}-.`;
+      const numbering=localSteps.find(step=>step.semanticRole==="numbering");
+      const locants=[...activeAnalysis.doubleBondLocants,...activeAnalysis.tripleBondLocants].sort((a,b)=>a-b).join(", ");
+      if(numbering && locants) numbering.nameExplanation=language==="en"
+        ? `Both directions give the same multiple-bond locants: ${locants}.`
+        : `Ambos sentidos dan los mismos localizadores de enlaces múltiples: ${locants}.`;
+    }
     if (parentStep && size >= 2 && size === molecule.atoms.length && activeAnalysis.family === "acyclic"
       && !principal && !activeAnalysis.substituents.length
       && molecule.atoms.every(atom => (atom.element ?? "C") === "C")
@@ -11158,6 +11218,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
         if(decision.result!=="criterion-tie")break;
       }
       const evaluated=evaluatedNumberingDecisions.map(item=>item.decision);
+      step.numberingComparisonComplete=comparisons.length>0 && evaluatedNumberingDecisions.length===comparisons.length;
       const stereo=source.tetrahedralNumberingDecision ?? source.geometricNumberingDecision;
       if(stereo && structuralProfile==="blue-book-2013" && !evaluated.some(item=>item.result==="criterion-decisive")){
         evaluated.push(stereo);
@@ -11206,6 +11267,28 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
       }
     }
   }
+  // Internal alkanyl locants have their own graph-backed scope. Bind only
+  // decisions that survived the coverage audit in the active spelling.
+  if(fullPriorityReasoning && validatedDerivation) {
+    const active=displayedIupacName===validatedDerivation.name ? validatedDerivation
+      : reconcileSystematicName(molecule,displayedIupacName);
+    if(active) for(const component of active.components) {
+      for(const written of component.scopedWrittenLocants??[]) {
+        if(!/^[a-z]+an-\d+-(?:yl|il)$/.test(component.text)
+          || !verifiedScopedAlkanylLocant(molecule,component,written,displayedIupacName))continue;
+        const index=(component.writtenLocants?.length??0)+(component.scopedWrittenLocants??[]).indexOf(written);
+        const id="numbering.written:"+component.id+".written."+index;
+        if(!fullPriorityReasoning.coverageDecisions?.some(d=>d.id===id && d.verification==="verified"))continue;
+        const owner=displayedReasoningSteps.find(step=>step.decisionIds?.includes(id));
+        if(!owner)continue;
+        const fragment:ReasoningNameFragment={text:displayedIupacName.slice(written.start,written.end),
+          start:written.start,kind:"numbering",label:"C"+written.locant,
+          semanticId:"scoped-locant:"+component.id+":"+written.locant,atomIds:[written.atomId],bondIds:[]};
+        const prior=verifiedNameFragments[owner.number];
+        if(prior)(prior.additionalFragments??=[]).push(fragment);else verifiedNameFragments[owner.number]=fragment;
+      }
+    }
+  }
   if(fullPriorityReasoning) for(const fragment of inventoryNameFragments){
     const owners=displayedReasoningSteps.filter(step=>step.componentIds.includes(fragment.semanticId!));
     const preferred=owners.filter(step=>fragment.kind==="parent" ? step.semanticRole==="parent"
@@ -11242,6 +11325,7 @@ export default function Home({ initialLanguage = "es", buildEditor }: { initialL
   }
   const reasoningPresentation = projectNameConstruction({ steps: displayedReasoningSteps, links: sourceNameLinkParts,
     name: displayedIupacName, graph: molecule, language, decisions: fullPriorityReasoning?.pedagogicalDecisions,
+    foldEquivalentNumbering: activeNomenclatureConvention === "current",
     allowEster: activeNomenclatureConvention === "current" && !reasoningUnsupported });
   const reasoningNameLinkParts = reasoningPresentation.links;
   const primaryReasoningSteps = reasoningPresentation.steps.filter(step => step.purpose !== "chemical-evidence");

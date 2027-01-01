@@ -226,8 +226,10 @@ export function parseMultifunctionalFamily(name:string, language:Language): Comp
         used.add(at);
       }
       if(nested.length || isEther){
-        const internalDetail=nested.map(sub=>`${sub.word} ${en?"at":"en"} C${sub.positions.join(en?" and ":" y ")}`);
-        const internalText=internalDetail.length?`; ${internalDetail.join(en?" and ":" y ")}`:"";
+        // Each successfully attached child has its own scoped locant decision.
+        // The core establishes the reference atom; the child establishes its
+        // position in that scope.
+        const internalText="";
         const coreExplanation=aryl
           ?en?`In this ${isEther?"phenoxy":"phenyl"} ring, C1 is the atom bonded to ${isEther?"oxygen":"the parent"}${internalText}.`
             :`En este anillo ${isEther?"fenoxi":"fenilo"}, C1 es el átomo unido a ${isEther?"oxígeno":"la estructura principal"}${internalText}.`
@@ -318,6 +320,7 @@ export function parseMultifunctionalFamily(name:string, language:Language): Comp
         `The uninterrupted chain of ${size} carbons carries the hydroxyl. Extending it through N or O would interrupt the carbon chain.`;
       parentNode.explanationEs=cyclic ? "Solo este ciclo lleva los hidroxilos expresados por sufijo. Las aminas y los éteres presentes se citan mediante prefijos." :
         `La cadena continua de ${size} carbonos lleva el hidroxilo. Pasar por N u O interrumpiría la cadena carbonada.`;
+      if(!cyclic) parentNode.explanationFacts={parentChainCarbonCount:true};
     }
   }
   const configured=graph.atoms.filter(a=>a.tetrahedralParity);

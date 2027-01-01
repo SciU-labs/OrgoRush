@@ -1,0 +1,182 @@
+[
+  {
+    "id": "pyrrole",
+    "language": "es",
+    "name": "pirrol",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 5 átomos: 4 carbonos y 1 nitrógeno. Este anillo recibe el nombre retenido pirrol. En la numeración convencional del anillo estos átomos son N1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "pyrrole",
+    "language": "en",
+    "name": "pyrrole",
+    "primary": "1\nParent ring\n\nThe parent ring contains 5 atoms: 4 carbons and 1 nitrogen. This ring uses the retained parent name pyrrole. In conventional ring numbering these atoms are N1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "furan",
+    "language": "es",
+    "name": "furano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 5 átomos: 4 carbonos y 1 oxígeno. Este anillo recibe el nombre retenido furano. En la numeración convencional del anillo estos átomos son O1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "furan",
+    "language": "en",
+    "name": "furan",
+    "primary": "1\nParent ring\n\nThe parent ring contains 5 atoms: 4 carbons and 1 oxygen. This ring uses the retained parent name furan. In conventional ring numbering these atoms are O1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "thiophene",
+    "language": "es",
+    "name": "tiofeno",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 5 átomos: 4 carbonos y 1 azufre. Este anillo recibe el nombre retenido tiofeno. En la numeración convencional del anillo estos átomos son S1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "thiophene",
+    "language": "en",
+    "name": "thiophene",
+    "primary": "1\nParent ring\n\nThe parent ring contains 5 atoms: 4 carbons and 1 sulfur. This ring uses the retained parent name thiophene. In conventional ring numbering these atoms are S1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "pyridine",
+    "language": "es",
+    "name": "piridina",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 6 átomos: 5 carbonos y 1 nitrógeno. Este anillo recibe el nombre retenido piridina. En la numeración convencional del anillo estos átomos son N1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "pyridine",
+    "language": "en",
+    "name": "pyridine",
+    "primary": "1\nParent ring\n\nThe parent ring contains 6 atoms: 5 carbons and 1 nitrogen. This ring uses the retained parent name pyridine. In conventional ring numbering these atoms are N1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "oxirane",
+    "language": "es",
+    "name": "oxirano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 3 átomos: 2 carbonos y 1 oxígeno. Este anillo recibe el nombre sistemático de Hantzsch–Widman oxirano.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "oxirane",
+    "language": "en",
+    "name": "oxirane",
+    "primary": "1\nParent ring\n\nThe parent ring contains 3 atoms: 2 carbons and 1 oxygen. This ring uses the systematic Hantzsch–Widman parent name oxirane.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "aziridine",
+    "language": "es",
+    "name": "aziridina",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 3 átomos: 2 carbonos y 1 nitrógeno. Este anillo recibe el nombre sistemático de Hantzsch–Widman aziridina.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "aziridine",
+    "language": "en",
+    "name": "aziridine",
+    "primary": "1\nParent ring\n\nThe parent ring contains 3 atoms: 2 carbons and 1 nitrogen. This ring uses the systematic Hantzsch–Widman parent name aziridine.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "oxetane",
+    "language": "es",
+    "name": "oxetano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 4 átomos: 3 carbonos y 1 oxígeno. Este anillo recibe el nombre sistemático de Hantzsch–Widman oxetano.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "oxetane",
+    "language": "en",
+    "name": "oxetane",
+    "primary": "1\nParent ring\n\nThe parent ring contains 4 atoms: 3 carbons and 1 oxygen. This ring uses the systematic Hantzsch–Widman parent name oxetane.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "azetidine",
+    "language": "es",
+    "name": "azetidina",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 4 átomos: 3 carbonos y 1 nitrógeno. Este anillo recibe el nombre sistemático de Hantzsch–Widman azetidina.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "azetidine",
+    "language": "en",
+    "name": "azetidine",
+    "primary": "1\nParent ring\n\nThe parent ring contains 4 atoms: 3 carbons and 1 nitrogen. This ring uses the systematic Hantzsch–Widman parent name azetidine.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "pyrrolidine",
+    "language": "es",
+    "name": "pirrolidina",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 5 átomos: 4 carbonos y 1 nitrógeno. Este anillo recibe el nombre retenido pirrolidina. En la numeración convencional del anillo estos átomos son N1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "pyrrolidine",
+    "language": "en",
+    "name": "pyrrolidine",
+    "primary": "1\nParent ring\n\nThe parent ring contains 5 atoms: 4 carbons and 1 nitrogen. This ring uses the retained parent name pyrrolidine. In conventional ring numbering these atoms are N1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "tetrahydrofuran",
+    "language": "es",
+    "name": "tetrahidrofurano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 5 átomos: 4 carbonos y 1 oxígeno. Este anillo recibe el nombre retenido tetrahidrofurano. En la numeración convencional del anillo estos átomos son O1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "tetrahydrofuran",
+    "language": "en",
+    "name": "tetrahydrofuran",
+    "primary": "1\nParent ring\n\nThe parent ring contains 5 atoms: 4 carbons and 1 oxygen. This ring uses the retained parent name tetrahydrofuran. In conventional ring numbering these atoms are O1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "dioxolane",
+    "language": "es",
+    "name": "1,3-dioxolano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 5 átomos: 3 carbonos y 2 oxígenos. Este anillo recibe el nombre sistemático de Hantzsch–Widman 1,3-dioxolano.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "dioxolane",
+    "language": "en",
+    "name": "1,3-dioxolane",
+    "primary": "1\nParent ring\n\nThe parent ring contains 5 atoms: 3 carbons and 2 oxygens. This ring uses the systematic Hantzsch–Widman parent name 1,3-dioxolane.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "piperidine",
+    "language": "es",
+    "name": "piperidina",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 6 átomos: 5 carbonos y 1 nitrógeno. Este anillo recibe el nombre retenido piperidina. En la numeración convencional del anillo estos átomos son N1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "piperidine",
+    "language": "en",
+    "name": "piperidine",
+    "primary": "1\nParent ring\n\nThe parent ring contains 6 atoms: 5 carbons and 1 nitrogen. This ring uses the retained parent name piperidine. In conventional ring numbering these atoms are N1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "tetrahydropyran",
+    "language": "es",
+    "name": "tetrahidropirano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 6 átomos: 5 carbonos y 1 oxígeno. Este anillo recibe el nombre retenido tetrahidropirano. En la numeración convencional del anillo estos átomos son O1; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "tetrahydropyran",
+    "language": "en",
+    "name": "tetrahydropyran",
+    "primary": "1\nParent ring\n\nThe parent ring contains 6 atoms: 5 carbons and 1 oxygen. This ring uses the retained parent name tetrahydropyran. In conventional ring numbering these atoms are O1; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "morpholine",
+    "language": "es",
+    "name": "morfolina",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 6 átomos: 4 carbonos, 1 oxígeno y 1 nitrógeno. Este anillo recibe el nombre retenido morfolina. En la numeración convencional del anillo estos átomos son O1 y N4; esas posiciones no tienen que escribirse en el nombre del padre.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "morpholine",
+    "language": "en",
+    "name": "morpholine",
+    "primary": "1\nParent ring\n\nThe parent ring contains 6 atoms: 4 carbons, 1 oxygen, and 1 nitrogen. This ring uses the retained parent name morpholine. In conventional ring numbering these atoms are O1 and N4; these positions need not be written in the parent name.\n\nChemical justification\nWhy?"
+  },
+  {
+    "id": "dioxane",
+    "language": "es",
+    "name": "1,4-dioxano",
+    "primary": "1\nAnillo principal\n\nEl anillo principal contiene 6 átomos: 4 carbonos y 2 oxígenos. Este anillo recibe el nombre sistemático de Hantzsch–Widman 1,4-dioxano.\n\nJustificación química\n¿Por qué?"
+  },
+  {
+    "id": "dioxane",
+    "language": "en",
+    "name": "1,4-dioxane",
+    "primary": "1\nParent ring\n\nThe parent ring contains 6 atoms: 4 carbons and 2 oxygens. This ring uses the systematic Hantzsch–Widman parent name 1,4-dioxane.\n\nChemical justification\nWhy?"
+  }
+]

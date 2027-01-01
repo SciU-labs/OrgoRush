@@ -20,12 +20,21 @@ export function translatedInventoryFragments(inventory:PedagogicalNameInventory,
       && target.bondIds.length===source.bondIds.length && target.bondIds.every(([a,b])=>
         source.bondIds.some(([x,y])=>a===x&&b===y||a===y&&b===x))
       && displayedName.slice(target.start,target.end)===target.text);
-    if(matches.length!==1)return [];
-    const target=matches[0]!;
+    const exact=matches.filter(item=>item.id===source.id);
+    const target=exact.length===1?exact[0]:matches.length===1?matches[0]:undefined;
+    if(!target)return [];
     const kind:ReasoningNameFragment["kind"]=source.role==="parent"?"parent":source.role==="suffix"?"function"
       :source.role==="unsaturation"?"unsaturation":"substituent";
-    return [{text:target.text,start:target.start,kind,label:target.text,semanticId:source.id,
-      atomIds:source.atomIds,bondIds:source.bondIds}];
+    // A localized suffix may occupy the end of the parent spelling and
+    // have an additional leading word (for example a carboxylic acid).
+    const suffix=source.role==="parent" ? localizedInventory.components.find(item=>item.role==="suffix"
+      && item.aspect==="identity" && item.start>target.start && item.start<target.end) : undefined;
+    const text=suffix?displayedName.slice(target.start,suffix.start):target.text;
+    const extras=source.role==="suffix" ? localizedInventory.components.filter(item=>item.aspect==="identity"
+      && item.id.startsWith(target.id+".identity.") && displayedName.slice(item.start,item.end)===item.text) : [];
+    return [{text,start:target.start,kind,label:text,semanticId:source.id,atomIds:source.atomIds,bondIds:source.bondIds},
+      ...extras.map(item=>({text:item.text,start:item.start,kind,label:item.text,semanticId:source.id,
+        atomIds:source.atomIds,bondIds:source.bondIds}))];
   });
   const source=inventory.components.filter(item=>item.evidence==="available" && item.aspect==="identity"
     && ["parent","suffix","prefix","substituent","unsaturation"].includes(item.role)

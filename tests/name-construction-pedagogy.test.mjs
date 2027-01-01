@@ -44,8 +44,8 @@ test("scope composition and complete assembly follow verified component coverage
       const derivation=reconcileSystematicName(graph,activeName)??source;
       const model=buildValidatedPriorityReasoning({derivation,graph,language,activeName});
       const step=model.steps.find(s=>s.decisionIds?.includes("name.scoped-assembly"));
-      assert.ok(step?.advancedExplanation);
       if(model.coverage.inventory.components.length) {
+        assert.ok(step?.advancedExplanation);
         assert.equal(model.coverage.componentCoverage.find(c=>c.componentId==="name.scopes").status,"explained");
         assert.equal(model.coverage.chemicalStatus,"FULL");
         assert.equal(model.coverage.coverage,"complete");
@@ -60,6 +60,8 @@ test("scope composition and complete assembly follow verified component coverage
         assert.deepEqual(assembly.dependsOn,model.coverage.inventory.components
           .filter(c=>c.id!=="name.assembly").map(c=>c.id));
       } else {
+        assert.equal(step,undefined,"unverified localized offsets cannot support scoped assembly");
+        assert.ok(!(model.coverageDecisions??[]).some(d=>d.id==="name.scoped-assembly"||d.id==="name.complete-assembly"));
         assert.equal(model.coverage.coverage,"unverified");
         assert.equal(model.coverage.chemicalStatus,"FULL");
         assert.equal(model.coverage.inventory.limitations.includes("active-name-has-no-verified-component-offsets"),true);

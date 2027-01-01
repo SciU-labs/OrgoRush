@@ -30,17 +30,22 @@ export function resolveDerivationConsistency(input: {
   status: DerivationConsistencyStatus;
   derivation: ValidatedNameDerivation | null;
   otherEvidence: ValidatedNameDerivation | null;
+  canonicalDerivation?: ValidatedNameDerivation | null;
 } {
+  // Preserve the canonical structural proof when its verified presentation
+  // matches the active localized name. Consumers project localized spans separately.
+  const source = input.currentSourceName ? reconcileSystematicName(input.molecule,input.currentSourceName) : null;
   const activeDerivation = reconcileSystematicName(input.molecule, input.activeName);
   if (activeDerivation?.evidence && (activeDerivation.evidence.profile==="current" || ["acyclic-aryl-amine","substituted-alkanamide","aminoalkyl-benzenediol"].includes(activeDerivation.evidence.construction)) && input.activeProfile !== "current")
     return { status: "profile-mismatch", derivation: null, otherEvidence: activeDerivation };
-  if (activeDerivation) return { status: "verified", derivation: activeDerivation, otherEvidence: null };
+  if (activeDerivation) return { status: "verified", derivation: activeDerivation, otherEvidence: null,
+    canonicalDerivation:input.activeProfile==="current" ? source??activeDerivation : null };
 
   const currentEvidence = input.currentSourceName
     ? reconcileSystematicName(input.molecule, input.currentSourceName) : null;
   if (currentEvidence && input.activeProfile === "current"
     && presentValidatedSystematicName(currentEvidence, input.language).name === input.activeName) {
-    return { status: "verified", derivation: currentEvidence, otherEvidence: null };
+    return { status: "verified", derivation: currentEvidence, otherEvidence: null, canonicalDerivation:currentEvidence };
   }
   if (currentEvidence) return { status: "profile-mismatch", derivation: null, otherEvidence: currentEvidence };
   return { status: "unverified", derivation: null, otherEvidence: null };

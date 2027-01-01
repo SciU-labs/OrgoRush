@@ -4,6 +4,7 @@ import type { NameComponent, ValidatedNameDerivation } from "./validated-name-de
 import type { PedagogicalDecision } from "./pedagogical-decision-model.ts";
 import type { PedagogicalNameInventory, NameComponentBinding } from "./pedagogical-name-inventory.ts";
 import type { StructuralDerivation } from "./structural-derivation.ts";
+import { namedAlkanylEvidence, namedSubstitutedAlkanyl, retainedSimpleAlkanyl } from "./named-alkanyl-evidence.ts";
 
 type Profile = "blue-book-2013" | "iupac-1979-legacy";
 const edgeKey = (a:number,b:number) => `${Math.min(a,b)}:${Math.max(a,b)}`;
@@ -41,10 +42,25 @@ export function retainedSimpleAlkoxy(graph:GeneratedMolecule,atomIds:readonly nu
   return carbon.every(id=>degree(id)<=2)&&(size===1||degree(neighbours[0]!)===1);
 }
 
+/** An amino parent bearing a verified simple alkyl group is a compound
+ * construction. The alkyl unit retains its own classification. */
+export function namedSubstitutedAmino(graph:GeneratedMolecule,component:NameComponent,children:readonly NameComponent[]):boolean {
+  const alkyl=children.find(c=>retainedSimpleAlkanyl(graph,c)||namedAlkanylEvidence(graph,c));
+  const amino=children.find(c=>c.text==="amino" && c.atomIds.length===1
+    && graph.atoms.find(a=>a.id===c.atomIds[0])?.element==="N");
+  if(!alkyl||!amino||component.text.replace(/^\d+-/,"").replace(/^[[(]|[)\]]$/g,"")!==alkyl.text+"amino"
+    ||component.atomIds.length!==alkyl.atomIds.length+1
+    ||!alkyl.atomIds.every(id=>component.atomIds.includes(id))||!component.atomIds.includes(amino.atomIds[0]!))return false;
+  const nitrogen=amino.atomIds[0]!;
+  const boundary=graph.bonds.filter(([a,b])=>component.atomIds.includes(a)!==component.atomIds.includes(b));
+  return boundary.length===1 && boundary[0]!.includes(nitrogen)
+    &&graph.bonds.some(([a,b,o])=>(o??1)===1 && (a===nitrogen&&alkyl.atomIds.includes(b)||b===nitrogen&&alkyl.atomIds.includes(a)));
+}
+
 /** Classify rooted graph regions by the groups attached to their parent unit.
  * Ambiguous or unsupported cyclic cores are deliberately left unclassified. */
 export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[], attachmentBonds:readonly (readonly [number,number])[],
-  retainedUnits:readonly (readonly number[])[]=[]):CompositionClass | undefined {
+  retainedUnits:readonly (readonly number[])[]=[], constructions:readonly {atomIds:readonly number[];type:CompositionClass}[]=[]):CompositionClass | undefined {
   const region=new Set(atomIds);
   const adjacent=(id:number,allowed:Set<number>)=>graph.bonds.flatMap(([a,b])=>a===id&&allowed.has(b)?[b]:b===id&&allowed.has(a)?[a]:[]);
   const roots=new Set(attachmentBonds.flatMap(([a,b])=>region.has(a)&&!region.has(b)?[a]:region.has(b)&&!region.has(a)?[b]:[]));
@@ -58,6 +74,8 @@ export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[
   }
   if(seen.size!==region.size)return;
   const classify=(atoms:Set<number>,root:number):CompositionClass|undefined=>{
+    const named=constructions.find(unit=>unit.atomIds.length===atoms.size&&unit.atomIds.every(id=>atoms.has(id)));
+    if(named)return named.type;
     if(retainedUnits.some(unit=>unit.length===atoms.size&&unit.every(id=>atoms.has(id))))return "simple";
     const rings=(graph.rings??[]).filter(ring=>ring.atomIds.every(id=>atoms.has(id)));
     let core:Set<number>;
@@ -75,15 +93,22 @@ export function classifyRegion(graph:GeneratedMolecule, atomIds:readonly number[
       const element=graph.atoms.find(atom=>atom.id===root)?.element;
       if(element!=="C")core=new Set([root]);
       else {
+        // The free valence can be internal to a parent hydride. Enumerate
+        // chains containing the attachment atom in either direction.
         const paths:number[][]=[];
-        const walk=(id:number,path:number[])=>{const next=adjacent(id,atoms).filter(n=>!path.includes(n)
-          &&graph.atoms.find(atom=>atom.id===n)?.element==="C");
-          if(!next.length)paths.push(path);else for(const n of next)walk(n,[...path,n]);};
-        walk(root,[root]);
-        const carbonPaths=paths.filter(path=>path.every(id=>graph.atoms.find(atom=>atom.id===id)?.element==="C"));
-        if(!carbonPaths.length)return;
-        const longest=Math.max(...carbonPaths.map(path=>path.length));
-        core=new Set(carbonPaths.find(path=>path.length===longest));
+        const walk=(id:number,path:number[])=>{paths.push(path);
+          for(const n of adjacent(id,atoms).filter(n=>!path.includes(n)
+            &&graph.atoms.find(atom=>atom.id===n)?.element==="C"))walk(n,[...path,n]);};
+        for(const id of atoms)if(graph.atoms.find(atom=>atom.id===id)?.element==="C")walk(id,[id]);
+        const candidates=paths.filter(path=>path.includes(root));
+        if(!candidates.length)return;
+        const longest=Math.max(...candidates.map(path=>path.length));
+        const best=candidates.filter(path=>path.length===longest);
+        // Different longest cores can imply different constructions. Avoid
+        // choosing a chemical preference from atom order.
+        const signatures=best.map(path=>[...atoms].filter(id=>!path.includes(id)).length);
+        if(new Set(signatures).size!==1)return;
+        core=new Set(best[0]!);
       }
     }
     const pending=new Set([...atoms].filter(id=>!core.has(id))),children:CompositionClass[]=[];
@@ -184,6 +209,17 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
     const owner=component.parentId?byId.get(component.parentId):undefined;
     return owner&&retainedSimpleAlkoxy(graph,component.atomIds,attachmentEvidence(component,owner,graph,edges),component.text)?[component.atomIds]:[];
   });
+  const constructions=derivation.components.flatMap<{atomIds:number[];type:CompositionClass}>(component=>{
+    if(retainedSimpleAlkanyl(graph,component))return [{atomIds:component.atomIds,type:"simple" as const}];
+    if(namedAlkanylEvidence(graph,component))return [{atomIds:component.atomIds,type:"simple" as const}];
+    if(namedSubstitutedAlkanyl(graph,component))return [{atomIds:component.atomIds,type:"compound" as const}];
+    return [];
+  });
+  for(const component of derivation.components) {
+    const children=derivation.components.filter(c=>c.parentId===component.id);
+    if(namedSubstitutedAmino(graph,component,children))
+      constructions.push({atomIds:component.atomIds,type:"compound"});
+  }
   const exactNameIds=new Set(inventory.components.filter(item=>item.role==="substituent"||item.role==="prefix")
     .filter(item=>item.aspect==="identity"&&item.evidence==="available"&&item.start>=0&&item.end<=inventory.name.length
       &&inventory.name.slice(item.start,item.end)===item.text).map(item=>item.id));
@@ -237,14 +273,17 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       return typeof locant==="number"?lang==="en"?`“${childName}” at internal C${locant}${nestedText}`:`«${childName}» en C${locant} interno${nestedText}`
         :`${lang==="en"?`“${childName}”`:`«${childName}»`}${nestedText}`;
     });
+    const retainedAlkanylRule=retainedSimpleAlkanyl(graph,component);
     const retained=retainedSimpleAlkoxy(graph,component.atomIds,attachments,component.text);
-    const type=retained?"simple":classifyRegion(graph,component.atomIds,attachments,retainedUnits);
+    const alkanyl=namedAlkanylEvidence(graph,component);
+    const substituted=namedSubstitutedAlkanyl(graph,component);
+    const type=retainedAlkanylRule||retained||alkanyl?"simple":substituted?"compound":classifyRegion(graph,component.atomIds,attachments,retainedUnits,constructions);
     if(!type)return;
-    const rule=retained?"P-63.2.2.2":type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
-    const explain=(lang:"en"|"es")=>{
+    const rule=retainedAlkanylRule?"P-29.1.1; "+retainedAlkanylRule:retained?"P-63.2.2.2":alkanyl?("P-29.1.1; "+(alkanyl.token?"P-29.3.2.2":"P-29.3.2.1")):type==="complex"?"P-29.1.3; P-29.5.1":type==="compound"?"P-29.1.2; P-29.4.1":"P-29.1.1; P-29.2";
+    const explain=(lang:"en"|"es", includeChildren=true)=>{
       const text=displayedComponentName(component.text,lang);
       const attachmentEvidence=owner.id==="parent" ? substituentAttachmentExplanation(component,owner,derivation.components,graph,lang) : undefined;
-      if(attachmentEvidence && childDecisions.length) return lang==="en"
+      if(attachmentEvidence && childDecisions.length && includeChildren) return lang==="en"
         ? `${attachmentEvidence} Its named parts include ${locatedChildren(lang).join(", ")}.`
         : `${attachmentEvidence} Sus componentes nombrados incluyen ${locatedChildren(lang).join(", ")}.`;
       const label=describeAtoms(component,graph,lang);
@@ -256,7 +295,7 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
         return `El sustituyente «${text}» es ${label.replace(/ unido mediante oxígeno$/,"")}. Se une ${attachment} mediante un átomo de oxígeno.`;
       if(label.endsWith("attached through oxygen")&&lang==="en"&&typeof externalLocant==="number")
         return `The substituent “${text}” is ${label.replace(/ attached through oxygen$/,"")}. It attaches ${attachment} through an oxygen atom.`;
-      if(childDecisions.length)return lang==="en"
+      if(childDecisions.length && includeChildren)return lang==="en"
         ?`The substituent “${text}” is ${label} attached ${attachment}; its named parts include ${locatedChildren(lang).join(", ")}. Together they form this substituent.`
         :`El sustituyente «${text}» es ${label} unido ${attachment}; sus partes denominadas incluyen ${locatedChildren(lang).join(", ")}. Juntas forman este sustituyente.`;
       if(attachments.length>1)return lang==="en"
@@ -272,14 +311,81 @@ export function deriveSubstituentCompositionDecisions(input:{graph:GeneratedMole
       result:component.text,nameFragments:[component.text,...childDecisions.flatMap(child=>child.nameFragments)],componentBindings:bound,
       dependsOn:childDecisions.map(child=>child.id),verification:"verified",
       explanation:{en:explain("en"),es:explain("es")},
-      why:{en:retained?"P-63.2.2.2 treats this retained alkoxy prefix as simple.":type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
-        es:retained?"P-63.2.2.2 considera simple este prefijo alcoxi retenido.":type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
+      localExplanation:{en:explain("en",false),es:explain("es",false)},
+      why:{en:retainedAlkanylRule?"P-29.1.1 defines simple groups; "+retainedAlkanylRule+" retains this prefix.":retained?"P-63.2.2.2 treats this retained alkoxy prefix as simple.":type==="simple"?"P-29.1.1 defines simple substituent groups; P-29.2 describes the free valence used to attach the group.":type==="compound"?"P-29.1.2 defines compound substituent groups; P-29.4.1 describes substituent groups formed by substitution.":"P-29.1.3 defines complex substituent groups; P-29.5.1 covers complex groups formed by substitution.",
+        es:retainedAlkanylRule?"P-29.1.1 define los grupos simples; "+retainedAlkanylRule+" conserva este prefijo.":retained?"P-63.2.2.2 considera simple este prefijo alcoxi retenido.":type==="simple"?"P-29.1.1 define grupos sustituyentes simples; P-29.2 describe la valencia libre con la que se une el grupo.":type==="compound"?"P-29.1.2 define grupos sustituyentes compuestos; P-29.4.1 describe los grupos sustituyentes formados por sustitución.":"P-29.1.3 define grupos sustituyentes complejos; P-29.5.1 abarca los grupos complejos formados por sustitución."}};
     decisionById.set(component.id,decision);return decision;
   };
   for(const root of roots)visit(root);
   for(const component of derivation.components.filter(item=>item.parentId&&item.parentId!=="parent"
     &&(item.role==="substituent"||item.role==="prefix")))visit(component);
   return [...decisionById.values()];
+}
+
+/** Project a chemical decision only after both independently reconciled trees
+ * establish the same component and its active written intervals. Decision
+ * IDs and dependencies stay in the source tree's semantic namespace. */
+export function projectSubstituentCompositionDecisions(input:{
+  graph:GeneratedMolecule; source:ValidatedNameDerivation; localized:ValidatedNameDerivation;
+  sourceInventory:PedagogicalNameInventory; localizedInventory:PedagogicalNameInventory;
+  componentIds:ReadonlyMap<string,string>; decisions:readonly PedagogicalDecision[]; profile:Profile; language:"en"|"es";
+}):PedagogicalDecision[] {
+  const {graph,source,localized,sourceInventory,localizedInventory,componentIds}=input;
+  if(sourceInventory.limitations.length||localizedInventory.limitations.length
+    ||sourceInventory.name!==source.name||localizedInventory.name!==localized.name)return [];
+  const bases=[...componentIds.keys()].sort((a,b)=>b.length-a.length);
+  const mapId=(id:string)=>{
+    const base=bases.find(key=>id===key||id.startsWith(key+"."));
+    return base===undefined?id:componentIds.get(base)!+id.slice(base.length);
+  };
+  const mapDecision=(id:string)=>id.startsWith("substituent-composition:")
+    ? "substituent-composition:"+mapId(id.slice("substituent-composition:".length)):id;
+  const sameSet=(a:readonly string[],b:readonly string[])=>a.length===b.length
+    &&new Set(a).size===a.length&&a.every(x=>b.includes(x));
+  const atoms=(a:readonly number[])=>a.map(String);
+  const bonds=(a:readonly (readonly [number,number])[])=>a.map(([x,y])=>edgeKey(x,y));
+  const local=deriveSubstituentCompositionDecisions({graph,derivation:localized,inventory:localizedInventory,
+    profile:input.profile,language:input.language});
+  const localById=new Map(local.map(d=>[d.id,d]));
+  const sourceUnits=new Map(sourceInventory.components.map(c=>[c.id,c]));
+  const localUnits=new Map(localizedInventory.components.map(c=>[c.id,c]));
+  const projected:PedagogicalDecision[]=[];
+  for(const decision of input.decisions){
+    const target=localById.get(mapDecision(decision.id));
+    if(!target||target.verification!=="verified"||target.rule!==decision.rule
+      ||target.numberingScope!==(decision.numberingScope?mapId(decision.numberingScope):undefined)
+      ||!sameSet(atoms(target.atomIds),atoms(decision.atomIds))
+      ||!sameSet(bonds(target.bondIds),bonds(decision.bondIds))
+      ||!sameSet(target.locants.map(String),decision.locants.map(String))
+      ||!sameSet(target.dependsOn,decision.dependsOn.map(mapDecision)))continue;
+    const bindings=decision.componentBindings??[],targetBindings=target.componentBindings??[];
+    if(!bindings.length||!sameSet(bindings.map(b=>mapId(b.id)),targetBindings.map(b=>b.id)))continue;
+    const valid=bindings.every(binding=>{
+      const a=sourceUnits.get(binding.id),b=localUnits.get(mapId(binding.id));
+      if(!a||!b||a.evidence!=="available"||b.evidence!=="available"
+        ||binding.start!==a.start||binding.end!==a.end||binding.aspect!==a.aspect||binding.numberingScope!==a.numberingScope
+        ||a.role!==b.role||a.aspect!==b.aspect||mapId(a.numberingScope)!==b.numberingScope
+        ||source.name.slice(a.start,a.end)!==a.text||localized.name.slice(b.start,b.end)!==b.text
+        ||!sameSet(a.locants.map(String),b.locants.map(String))
+        ||!sameSet(atoms(a.atomIds),atoms(b.atomIds))||!sameSet(bonds(a.bondIds),bonds(b.bondIds))
+        ||!sameSet(a.dependsOn.map(mapId),b.dependsOn))return false;
+      return targetBindings.some(t=>t.id===b.id&&t.start===b.start&&t.end===b.end
+        &&t.aspect===b.aspect&&t.numberingScope===b.numberingScope);
+    });
+    if(valid)projected.push({...decision,numberingScope:target.numberingScope,result:target.result,
+      nameFragments:target.nameFragments,componentBindings:targetBindings,
+      explanation:{...decision.explanation,[input.language]:target.explanation[input.language]},
+      ...(decision.localExplanation&&target.localExplanation?{localExplanation:{...decision.localExplanation,
+        [input.language]:target.localExplanation[input.language]}}:{})});
+  }
+  // A parent cannot retain a verified dependency on a rejected projection.
+  let supported=projected;
+  while(true){
+    const ids=new Set(supported.map(d=>d.id));
+    const next=supported.filter(d=>d.dependsOn.every(id=>ids.has(id)));
+    if(next.length===supported.length)return next;
+    supported=next;
+  }
 }
 
 /** Structural/PARTIAL nomenclature can support local substituent composition

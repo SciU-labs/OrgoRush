@@ -8,6 +8,7 @@ import { localizeAromaticNitrogenAcidName } from "./aromatic-nitrogen-acid-gramm
 import { localizeBenzeneRingAssemblyName } from "./benzene-ring-assembly.ts";
 import { reconcileCarbohydrateName } from "./carbohydrate-derivation.ts";
 import { englishIupacRoot, iupacRootForCarbonCount } from "./iupac-prefixes.ts";
+import { withNamedAlkanylEvidence } from "./named-alkanyl-evidence.ts";
 import type { NameComponent, PrincipalGroup, NameRuleEvidence, ValidatedCompositionalEvidence } from "./compositional-name-model.ts";
 import { getTetrahedralStereoCenters } from "./tetrahedral-stereochemistry.ts";
 import { getMainChainStereoDescriptors } from "./double-bond-stereochemistry.ts";
@@ -27,6 +28,9 @@ export type ValidatedNameDerivation = {
   status: "FULL";
   name: string;
   preferred: false;
+  localizedSourceName?: string;
+  /** Diagnostic snapshot only. Successful verification always reconciles afresh. */
+  chemicalGraphFingerprint?: string;
   principalGroup: PrincipalGroup;
   parentSystem?: "purine" | "carbohydrate";
   components: NameComponent[];
@@ -42,6 +46,20 @@ export type ValidatedNameDerivation = {
     explanation: string;
   };
 };
+
+/** Stable under storage order and layout changes except where coordinates
+ * encode an explicitly marked double-bond configuration. */
+export function chemicalGraphFingerprint(graph:GeneratedMolecule):string {
+  const geometric=graph.bonds.some(b=>b[3]===true);
+  return JSON.stringify([
+    graph.atoms.map(a=>[a.id,a.element??"C",a.charge??0,a.tetrahedralParity??null,
+      a.tetrahedralBondTo??null,...(geometric?[a.x,a.y]:[])]).sort((a,b)=>Number(a[0])-Number(b[0])),
+    graph.bonds.map(([a,b,o,s])=>[Math.min(a,b),Math.max(a,b),o??1,s??false])
+      .sort((a,b)=>Number(a[0])-Number(b[0])||Number(a[1])-Number(b[1])),
+    (graph.rings??[]).map(r=>[r.kind,[...r.atomIds].sort((a,b)=>a-b)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    graph.fusedRingJunctionStereo,graph.fusedRingSystemStereo,graph.fusedPolycyclicStereo,
+  ]);
+}
 
 export type ValidatedNamePresentation = { name: string; language: "en" | "es"; localized: boolean };
 
@@ -59,6 +77,7 @@ export function selectVerifiedLocalizedPresentation(model: ValidatedNameDerivati
  * The original English name remains the validation key and component spans
  * continue to refer to it; atom mappings come from the reconciled model. */
 export function presentValidatedSystematicName(model: ValidatedNameDerivation, language: "en" | "es"): ValidatedNamePresentation {
+  if(model.localizedSourceName) return {name:language==="es"?model.name:model.localizedSourceName,language,localized:language==="es"};
   if(model.evidence?.construction==="fused-progesterone-stereo"){
     const candidate=language==="en"?PROGESTERONE_NAMES.en:PROGESTERONE_NAMES.es;
     if(candidate===model.name)return {name:candidate,language,localized:language==="es"&&model.evidence.language==="es"};
@@ -299,7 +318,7 @@ function rootedAlkylNumbering(elements: readonly string[], bonds: readonly [numb
     }
     branches.push({ locant: backboneLocants.get(id)!, carbons });
   }
-  return { backboneLength: backbone.length, branches };
+  return { backboneLength: backbone.length, branches, backbone };
 }
 
 /** A finite compositional grammar, not a drug-name dictionary. Parse a name,
@@ -317,10 +336,60 @@ export function reconcileSystematicName(actual: GeneratedMolecule, name: string)
   }
   const {entries}=cached;
   if (entries.has(name)) return entries.get(name)!;
-  const result = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name);
+  const raw = reconcileProgesteroneName(actual,name) ?? reconcileTestosteroneName(actual,name) ?? reconcileSteroidFamilyName(actual,name) ?? reconcileGonaneStereoName(actual,name) ?? reconcileFusedTricyclicStereoName(actual,name) ?? reconcileDecalin(actual,name) ?? reconcile(actual, name)
+    ?? reconcileLocalizedAcid(actual,name);
+  const result=raw?{...raw,chemicalGraphFingerprint:chemicalGraphFingerprint(actual),components:withNamedAlkanylEvidence(actual,raw.components),
+    ...(raw.symmetry?{symmetry:{...raw.symmetry,assignments:raw.symmetry.assignments.map(a=>({...a,
+      components:withNamedAlkanylEvidence(actual,a.components)}))}}:{})}:null;
   if (entries.size >= 16) entries.clear();
   entries.set(name, result);
   return result;
+}
+
+/** Parse the supported localized acid construction, then require an exact
+ * round trip through the existing graph reconciler and Spanish presenter.
+ * Localized spans come from this grammar, never from English positions. */
+function reconcileLocalizedAcid(actual:GeneratedMolecule,name:string):ValidatedNameDerivation|null {
+  const match=/^(ácido) (\d+)-\[(\d+)-\(([^()[\]]+)\)(fenil)\]([a-záéíóúñ]+anoico)$/.exec(name);
+  if(!match)return null;
+  const english=normalizeChemicalNameForParser(name,"es");
+  if(english===name)return null;
+  const proof=reconcileSystematicName(actual,english);
+  if(!proof||proof.localizedSourceName||presentValidatedSystematicName(proof,"es").name!==name)return null;
+  const parent=proof.components.find(c=>c.id==="parent"),suffix=proof.components.find(c=>c.id==="suffix");
+  const aryl=proof.components.find(c=>c.parentId===parent?.id&&c.role==="substituent");
+  const child=proof.components.find(c=>c.parentId===aryl?.id&&c.role==="prefix");
+  const term=child&&legacyPrefixTerm(child.text);
+  if(!parent||!suffix||!aryl||!child||proof.components.length!==4
+    ||Number(match[2])!==aryl.locant||Number(match[3])!==child.locant||term?.es!==match[4])return null;
+  const arylStart=match[1].length+1+match[2].length+2;
+  const childStart=arylStart+match[3].length+2;
+  const arylEnd=childStart+match[4].length+1+match[5].length;
+  const parentStart=arylEnd+1;
+  const intervals=new Map([[parent.id,[parentStart,name.length]],[suffix.id,[name.length-4,name.length]],
+    [aryl.id,[arylStart,arylEnd]],[child.id,[childStart,childStart+match[4].length]]]);
+  const components=proof.components.map(c=>{
+    const [start,end]=intervals.get(c.id)!;
+    const sourceTokens=[...c.text.matchAll(/\d+/g)];
+    const localizedTokens=[...name.slice(start,end).matchAll(/\d+/g)];
+    if(sourceTokens.length!==localizedTokens.length
+      ||sourceTokens.some((token,index)=>token[0]!==localizedTokens[index][0]))return null;
+    const project=(items:NameComponent["writtenLocants"])=>items?.map(w=>{
+      const index=sourceTokens.findIndex(token=>c.start+token.index===w.start
+        &&c.start+token.index+token[0].length===w.end&&Number(token[0])===w.locant);
+      if(index<0)return null;
+      const token=localizedTokens[index],at=start+token.index;
+      return {...w,start:at,end:at+token[0].length};
+    });
+    const written=project(c.writtenLocants),scoped=project(c.scopedWrittenLocants);
+    if(written?.some(w=>!w)||scoped?.some(w=>!w))return null;
+    return {...c,start,end,text:name.slice(start,end),
+      ...(written?{writtenLocants:written as NonNullable<NameComponent["writtenLocants"]>}:{}),
+      ...(scoped?{scopedWrittenLocants:scoped as NonNullable<NameComponent["scopedWrittenLocants"]>}:{}),
+      ...(c.id===suffix.id?{additionalIdentitySpans:[{start:0,end:match[1].length,text:match[1]}]}:{})};
+  });
+  if(components.some(c=>!c))return null;
+  return {...proof,name,localizedSourceName:proof.name,components:components as NameComponent[]};
 }
 
 /** Accept only alternatives that independently reconcile their written E/Z
@@ -481,6 +550,8 @@ function reconcile(actual: GeneratedMolecule, name: string): ValidatedNameDeriva
     const start = originalStart(component.start), end = originalEnd(component.end);
     return { ...component, start, end, text: name.slice(start, end),
       ...(component.writtenLocants ? { writtenLocants: component.writtenLocants.map(item => ({ ...item,
+        start: originalStart(item.start), end: originalEnd(item.end) })) } : {}),
+      ...(component.scopedWrittenLocants ? { scopedWrittenLocants: component.scopedWrittenLocants.map(item => ({ ...item,
         start: originalStart(item.start), end: originalEnd(item.end) })) } : {}) };
   });
   for (const descriptor of resolved as NonNullable<(typeof resolved)[number]>[]) {
@@ -691,13 +762,20 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
       { explanationEs: arylExplanationEs,
         locant, parentId: "parent", numbering: [[ids[0], 1], [ids[position - 1], position]], bondIds: [
         ...graph.bonds.filter(([a,b]) => [...ids,...branch].includes(a) && [...ids,...branch].includes(b)).map(([a,b]): [number,number] => [a,b]), [anchor, ids[0]],
-      ] });
+        ], scopedWrittenLocants:[{start,end:start+String(position).length,atomId:ids[position-1],locant:position}] });
     const termStart = start + text.indexOf(termName);
     component("aryl-prefix", "prefix", termName, termStart, branch,
       term.kind === "alcohol" ? `Hydroxy specifies the –OH group at ring position ${position}.`
         : `The rooted alkyl graph defines ${termName}, attached at ring position ${position}; internal branch locants belong to this substituent.`,
       { locant: position, parentId: "aryl", bondIds: [...graph.bonds.filter(([a,b]) => branch.includes(a) && branch.includes(b)).map(([a,b]): [number,number] => [a,b]), [ids[position - 1], branch[0]]] });
     const prefixComponent = components[components.length - 1];
+    const internalLocant = /^(\d+)-/.exec(termName);
+    if (internalNumbering && internalLocant
+      && internalNumbering.branches.some(branch => branch.locant === Number(internalLocant[1]))) {
+      prefixComponent.scopedInternalNumbering = internalNumbering.backbone.map((index, i) => [branch[index], i + 1]);
+      prefixComponent.scopedWrittenLocants = [{start:termStart, end:termStart + internalLocant[1].length,
+        atomId:branch[internalNumbering.backbone[Number(internalLocant[1]) - 1]], locant:Number(internalLocant[1])}];
+    }
     const trivialInternalChain=internalNumbering?.backboneLength===1 && internalNumbering.branches.length===0;
     prefixComponent.explanationEs = term.kind === "alcohol"
       ? `El prefijo «${termName}» señala el grupo –OH unido al C${position} del anillo.`
@@ -815,6 +893,8 @@ function reconcileConstitution(actual: GeneratedMolecule, name: string): Validat
       ...(c.attachmentBonds ? {attachmentBonds:c.attachmentBonds.map(([a,b]):[number,number]=>[map.get(a)!,map.get(b)!])} : {}),
       ...(c.internalNumbering ? {internalNumbering:c.internalNumbering.map(([id,n]):[number,number]=>[map.get(id)!,n])} : {}),
       ...(c.writtenLocants ? {writtenLocants:c.writtenLocants.map(item=>({...item,atomId:map.get(item.atomId)!}))} : {}),
+      ...(c.scopedWrittenLocants ? {scopedWrittenLocants:c.scopedWrittenLocants.map(item=>({...item,atomId:map.get(item.atomId)!}))} : {}),
+      ...(c.scopedInternalNumbering ? {scopedInternalNumbering:c.scopedInternalNumbering.map(([id,n]):[number,number]=>[map.get(id)!,n])} : {}),
     }))});
   const representative=assignment(mapping);
   const evidence: ValidatedCompositionalEvidence | undefined = ruleEvidence ? {...ruleEvidence,

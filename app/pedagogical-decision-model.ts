@@ -27,6 +27,8 @@ export type PedagogicalDecision = {
   numberingPresentation?: "consequential" | "equivalent" | "criterion-evidence" | "conventional";
   result: string;
   explanation: { en: string; es: string };
+  /** Local contribution when dependent decisions are presented separately. */
+  localExplanation?: { en: string; es: string };
   why?: { en: string; es: string };
   nameFragments: string[];
   componentBindings?: NameComponentBinding[];
@@ -155,6 +157,7 @@ export type PedagogicalCoverageDiagnostic = {
   inventory?: PedagogicalNameInventory;
   componentCoverage: {componentId: string; status: "explained" | "unexplained" | "insufficient-evidence"; decisionIds: string[]}[];
   primaryCompleteness?: { required: string[]; missing: string[] };
+  writtenLocantAudit?: {start:number;end:number;text:string;scopes:string[];verified:boolean}[];
   coverage: "complete" | "partial" | "none" | "unverified";
 };
 
@@ -188,8 +191,17 @@ export function auditPedagogicalCoverage(input: {
     ...input.inventory?.limitations ?? [],
   ];
   const presented = input.decisions.filter(d => explained.has(d.id));
+  const byId=new Map(input.decisions.map(d=>[d.id,d]));
+  const supported=(id:string,visiting=new Set<string>()):boolean=>{
+    const decision=byId.get(id);
+    if(!decision || !explained.has(id) || decision.verification!=="verified" || visiting.has(id))return false;
+    const next=new Set(visiting);next.add(id);
+    return decision.dependsOn.every(dependency=>supported(dependency,next));
+  };
+  const unsupported=presented.filter(d=>!supported(d.id)).map(d=>d.id);
+  if(unsupported.length)causes.push("unsatisfied-decision-dependencies:"+unsupported.join(","));
   const inventory = input.inventory;
-  const validInventory = inventory?.name === input.name && !inventory.limitations.length && inventory.components.length > 0
+  const validInventory = input.chemicalStatus === "FULL" && inventory?.name === input.name && !inventory.limitations.length && inventory.components.length > 0
     && new Set(inventory.components.map(c=>c.id)).size === inventory.components.length
     && inventory.components.every(c=>Number.isInteger(c.start) && Number.isInteger(c.end)
       && c.start >= 0 && c.end > c.start && c.end <= input.name.length && input.name.slice(c.start,c.end) === c.text
@@ -205,7 +217,7 @@ export function auditPedagogicalCoverage(input: {
         || (decision.kind === "name-assembly") !== (component.aspect === "assembly")
         || component.aspect === "stem" && decision.kind !== "parent-stem"
         || component.aspect === "scope" && decision.kind !== "scope-composition"
-        || decision.verification !== "verified" || !decision.evidenceSource.trim()
+        || !supported(decision.id) || !decision.evidenceSource.trim()
         || inventory!.name.slice(binding.start,binding.end) !== component.text
         || !component.atomIds.length || component.atomIds.some(id => !decision.atomIds.includes(id))) return false;
       if (component.aspect === "locants" && ((decision.numberingScope ?? "parent") !== component.numberingScope
@@ -215,6 +227,26 @@ export function auditPedagogicalCoverage(input: {
     return {componentId:component.id, status:component.evidence !== "available" ? "insufficient-evidence" as const
       : decisionIds.length ? "explained" as const : "unexplained" as const, decisionIds};
   });
+  // Scan the active spelling independently of the inventory. An omitted
+  // component must remain observable even when every produced unit is covered.
+  // Descriptor numbers and isotope mass numbers have their own grammar.
+  const atomNotation=[...input.name.matchAll(/\[\d*[A-Z][a-z]?(?:H\d*)?(?:[+-]\d*)?\]/g)]
+    .map(m=>[m.index!,m.index!+m[0].length] as const);
+  const writtenLocantAudit=[...input.name.matchAll(/\d+/g)].flatMap(match=>{
+    const start=match.index!,end=start+match[0].length;
+    const before=input.name.slice(0,start),after=input.name.slice(end);
+    const stereo=/\((?:\d+[RSEZ],)*$/.test(before)&&/^[RSEZ](?:,|\))/.test(after);
+    const isotope=atomNotation.some(([a,b])=>a<=start&&end<=b);
+    const charge=/\($/.test(before)&&/^[+-]\)/.test(after);
+    if(stereo||isotope||charge)return [];
+    const units=(inventory?.components??[]).filter(c=>c.aspect==="locants"&&c.start<=start&&c.end>=end
+      &&c.text.slice(start-c.start,end-c.start)===match[0]
+      &&c.locants.some(n=>String(n)===match[0]));
+    const verified=units.some(c=>componentCoverage.some(s=>s.componentId===c.id&&s.status==="explained"));
+    return [{start,end,text:match[0],scopes:units.map(c=>c.numberingScope),verified}];
+  });
+  const missingWritten=writtenLocantAudit.filter(token=>!token.verified);
+  if(missingWritten.length)causes.push("unverified-written-locants:"+missingWritten.map(t=>t.start).join(","));
   // An assembly assertion cannot cover unexplained constituents.
   for (const component of inventory?.components.filter(c=>c.aspect==="assembly") ?? []) {
     const state = componentCoverage.find(c=>c.componentId===component.id)!;
@@ -241,7 +273,7 @@ export function auditPedagogicalCoverage(input: {
       ? "insufficient-name-evidence" : "unexplained-name-component"});
   if (pending.length) causes.push("pending-name-components:"+pending.map(c=>c.componentId).join(","));
   if (presented.length && !validInventory) causes.push("unverified-name-decomposition");
-  const coverage = !presented.length ? "none" : !validInventory ? "unverified" : causes.length ? "partial" : "complete";
+  const coverage = input.chemicalStatus === "UNVALIDATED" ? "unverified" : !presented.length ? "none" : !validInventory ? "unverified" : causes.length ? "partial" : "complete";
   return { name: input.name, chemicalStatus: input.chemicalStatus, profile: input.profile, nameSource: input.nameSource,
     applicableDecisions: [...applicable],
     availableDecisions: input.decisions.map(decision => decision.id),
@@ -251,7 +283,7 @@ export function auditPedagogicalCoverage(input: {
     coveredNameFragments: presented.map(d => ({ decisionId: d.id,
       fragments: inventory?.components.filter(c => componentCoverage.some(status => status.componentId === c.id
         && status.status === "explained" && status.decisionIds.includes(d.id))).map(c=>c.text) ?? [] })),
-    inventory, componentCoverage, unjustifiedComponents, causes, ...(primaryCompleteness?{primaryCompleteness}:{}), coverage };
+    inventory, componentCoverage, unjustifiedComponents, causes, writtenLocantAudit, ...(primaryCompleteness?{primaryCompleteness}:{}), coverage };
 }
 
 /** Order existing presentation groups by the dependencies of their decisions.
@@ -340,6 +372,8 @@ export function renderPedagogicalDecisionPlan(decisions: readonly PedagogicalDec
     // A tied criterion is evidence about a comparison, not a reason to
     // suppress a consequential comparison elsewhere in the same scope.
     const secondary=selected.length>0 && selected.every(d=>d?.kind==="numbering-orientation"
+      && d.result!=="criterion-decisive"
+      && !d.nameFragments.length && !d.componentBindings?.length
       && (d.numberingPresentation==="equivalent" || d.numberingPresentation==="criterion-evidence"
         || !d.numberingPresentation && d.result==="criterion-tie"));
     if(index && secondary) {

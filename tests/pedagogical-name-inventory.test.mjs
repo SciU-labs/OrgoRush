@@ -20,6 +20,13 @@ function example() {
     rule:"mapped-alkyl-identity",evidenceSource:"reconciled-component",atomIds:component.atomIds,bondIds:[],
     locants:component.locants,result:"methyl",explanation:{en:"One methyl group.",es:"Un grupo metilo."},
     nameFragments:["methyl"],dependsOn:[],verification:"verified",componentBindings:[nameComponentBinding(component)]}));
+  // Each written locant has its own scoped evidence, independent of identity.
+  for(let i=0;i<2;i++){
+    const locant={id:"locant-"+i,role:"locant",aspect:"locants",text:String(i+1),start:i*9,end:i*9+1,
+      numberingScope:"parent",locants:[i+1],dependsOn:[],atomIds:[11+i],bondIds:[],evidence:"available"};
+    components.push(locant);
+    decisions[i].componentBindings.push(nameComponentBinding(locant));
+  }
   const steps = decisions.map(d=>({title:"group",explanation:d.explanation.en,componentIds:[],decisionIds:[d.id]}));
   return {name,chemicalStatus:"FULL",decisions,plan:[],steps,componentIds:[],inventory};
 }
@@ -28,7 +35,7 @@ const audit = change => {const input=example();change?.(input);return auditPedag
 test("independent expected components are explained only by their exact presented bindings",()=>{
   const result=audit();
   assert.equal(result.coverage,"complete");
-  assert.deepEqual(result.componentCoverage.map(c=>c.status),["explained","explained"]);
+  assert.deepEqual(result.componentCoverage.map(c=>c.status),["explained","explained","explained","explained"]);
 });
 test("omitting a component decision cannot hide an expected component",()=>{
   const result=audit(i=>{i.decisions.pop();i.steps.pop();});
@@ -101,7 +108,7 @@ test("N,N locants bind the exact repeated token only when both substituents bond
   const expected=inventory.components.find(c=>c.id==="n-alkyl.locants");
   assert.deepEqual(expected?.locants,["N","N"]);
   assert.equal(derivation.name.slice(expected.start,expected.end),"N,N");
-  const steps=[{title:"Substituents",explanation:"The two methyl groups attach to the suffix nitrogen.",componentIds:["n-alkyl"],decisionIds:[]}];
+  const steps=[{title:"Substituents",explanation:"The two methyl groups attach to the suffix nitrogen.",componentIds:["n-alkyl","suffix"],decisionIds:[]}];
   const decisions=presentedComponentDecisions(derivation,inventory,steps,"en",graph);
   const decision=decisions.find(d=>d.rule==="N-locant-identifies-substituent-bonded-to-functional-amine-nitrogen");
   assert.ok(decision);
@@ -129,7 +136,8 @@ test("amide N attachment binds its parent-scope token without absorbing aryl loc
   const derivation=reconcileSystematicName(graph,"N-(4-hydroxyphenyl)acetamide");
   const inventory=buildPedagogicalNameInventory(derivation,graph);
   const expected=inventory.components.find(c=>c.id==="aryl.attachment-locant");
-  const arylLocants=inventory.components.find(c=>c.id==="aryl.locants");
+  const arylLocants=inventory.components.find(c=>c.numberingScope==="aryl"&&c.aspect==="locants"&&c.text==="4");
+  assert.ok(arylLocants);
   assert.equal(expected.numberingScope,"parent");
   assert.deepEqual(expected.locants,["N"]);
   assert.equal(arylLocants.numberingScope,"aryl");
@@ -173,18 +181,24 @@ test("N-locant and multiplier evidence survives graph atom-ID remapping and edge
   const derivation=reconcileSystematicName(graph,"N,N-dimethyl-2-phenylethan-1-amine");
   const remap=new Map(graph.atoms.map(atom=>[atom.id,atom.id*37+1000]));
   const remappedGraph={...graph,atoms:graph.atoms.map(atom=>({...atom,id:remap.get(atom.id)})).reverse(),
-    bonds:graph.bonds.map(([a,b])=>[remap.get(b),remap.get(a)]).reverse()};
+    bonds:graph.bonds.map(([a,b,...order])=>[remap.get(b),remap.get(a),...order]).reverse(),
+    rings:graph.rings?.map(ring=>({...ring,atomIds:ring.atomIds.map(id=>remap.get(id))}))};
   const mapIds=ids=>ids.map(id=>remap.get(id));
   const mapBonds=bonds=>bonds.map(([a,b])=>[remap.get(a),remap.get(b)]);
-  const remappedDerivation={...derivation,components:derivation.components.map(component=>({...component,
+  const remappedDerivation={...derivation,parentAtomIds:mapIds(derivation.parentAtomIds),
+    evidence:derivation.evidence?{...derivation.evidence,atomMapping:derivation.evidence.atomMapping.map(([a,b])=>[a,remap.get(b)])}:undefined,
+    components:derivation.components.map(component=>({...component,
     atomIds:mapIds(component.atomIds),bondIds:mapBonds(component.bondIds),
     attachmentBonds:component.attachmentBonds?mapBonds(component.attachmentBonds):undefined,
     numbering:component.numbering.map(([id,n])=>[remap.get(id),n]),
     internalNumbering:component.internalNumbering?.map(([id,n])=>[remap.get(id),n]),
+    scopedInternalNumbering:component.scopedInternalNumbering?.map(([id,n])=>[remap.get(id),n]),
+    equivalentInternalNumberings:component.equivalentInternalNumberings?.map(path=>path.map(([id,n])=>[remap.get(id),n])),
     writtenLocants:component.writtenLocants?.map(locant=>({...locant,atomId:remap.get(locant.atomId)})),
+    scopedWrittenLocants:component.scopedWrittenLocants?.map(locant=>({...locant,atomId:remap.get(locant.atomId)})),
   }))};
   const inventory=buildPedagogicalNameInventory(derivation,graph),remappedInventory=buildPedagogicalNameInventory(remappedDerivation,remappedGraph);
-  const step=[{title:"Substituents",explanation:"The N-bound groups are identified.",componentIds:["n-alkyl"],decisionIds:[]}];
+  const step=[{title:"Substituents",explanation:"The N-bound groups attach to the suffix amine nitrogen.",componentIds:["n-alkyl","suffix"],decisionIds:[]}];
   const original=presentedComponentDecisions(derivation,inventory,step,"en",graph);
   const remapped=presentedComponentDecisions(remappedDerivation,remappedInventory,[{...step[0],decisionIds:[]}],"en",remappedGraph);
   for(const rule of ["N-locant-identifies-substituent-bonded-to-functional-amine-nitrogen","multiplier-counts-distinct-branches-attached-to-functional-nitrogen"]){

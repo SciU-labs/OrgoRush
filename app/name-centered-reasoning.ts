@@ -10,7 +10,12 @@ import { reasoningFragmentId, type ReasoningVisualTarget } from "./reasoning-vis
 
 type Language = "en" | "es";
 type Purpose = "name-component" | "naming-decision" | "chemical-evidence" | "unresolved";
-const retainedMonocyclicParents = new Set(["morpholine", "piperidine"]);
+// Retained parent names in the existing monocyclic registry. The remaining
+// entries use systematic Hantzsch–Widman names.
+const retainedMonocyclicParents = new Set([
+  "pyrrole", "furan", "thiophene", "pyridine", "pyrrolidine", "piperidine",
+  "tetrahydrofuran", "tetrahydropyran", "morpholine",
+]);
 
 export function isRetainedMonocyclicParent(registryId: string) {
   return retainedMonocyclicParents.has(registryId);
@@ -40,7 +45,7 @@ function targetKey(target: ReasoningVisualTarget) {
 
 /** The existing route owns the evidence and coverage. This projection owns
  * disclosure, short explanations, and a unique set of presentation anchors. */
-export function projectNameConstruction({ steps, links, name, graph, language, allowEster, decisions = [] }: {
+export function projectNameConstruction({ steps, links, name, graph, language, allowEster, decisions = [], foldEquivalentNumbering = false }: {
   steps: readonly PriorityReasoningStep[];
   links: readonly ReasoningNameLinkPart[];
   name: string;
@@ -48,6 +53,7 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
   language: Language;
   allowEster: boolean;
   decisions?: readonly PedagogicalDecision[];
+  foldEquivalentNumbering?: boolean;
 }): { steps: ProjectedReasoningStep[]; links: ReasoningNameLinkPart[] } {
   const counts = new Map<string, number>();
   for (const step of steps) counts.set(step.number, (counts.get(step.number) ?? 0) + 1);
@@ -82,7 +88,10 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
     // Older producers did not annotate omission decisions.
     const explainsOmission = step.explainsOmittedLocant
       ?? /(?:localizador|locant)\s+\d+[^.]{0,100}(?:omit|omitted)/i.test(step.explanation);
-    const supportNumbering = step.semanticRole === "numbering" && !citedLocants && !owned.length
+    const supportNumbering = step.semanticRole === "numbering"
+      && (!foldEquivalentNumbering || !step.orientationTie
+        && !step.numberingDecisions?.some(d=>d.result==="criterion-decisive"))
+      && !citedLocants && !owned.length
       && !explainsPlacement && !required && !explainsOmission
       && !parts.some(part => part.controlPresentation?.category === "written-locant")
       && !stepDecisions.some(d => d.kind === "conventional-numbering" && d.locants.length);
@@ -162,6 +171,48 @@ export function projectNameConstruction({ steps, links, name, graph, language, a
       }) ? undefined : step.target,
     };
   });
+  // A verified reversal can be taught with the parent while its controls and
+  // comparison remain available as chemical evidence. Never move a step that
+  // owns a written-name link or a decisive numbering decision.
+  if (foldEquivalentNumbering) {
+    const parent=projected.find(s=>s.source==="local" && s.semanticRole==="parent");
+    if(parent) for(const step of projected) {
+      const criteria=step.numberingDecisions ?? [];
+      const comparisonVerified=criteria.length>0 && criteria.every(decision=>{
+        if(decision.verification!=="verified" || decision.kind!=="numbering-orientation" || decision.result!=="criterion-tie"
+          || decision.numberingScope!=="parent" || !decision.locants.length || !decision.atomIds.length
+          || decision.nameFragments?.length || decision.componentBindings?.length
+          || decision.atomIds.some(id=>!graph.atoms.some(atom=>atom.id===id))
+          || decision.bondIds.some(([a,b])=>!graph.bonds.some(([x,y])=>a===x&&b===y||a===y&&b===x)))return false;
+        return decision.locants.every(locant=>safeLinks.some(link=>{
+          if(!link.stepNumber || link.stepNumber===step.number)return false;
+          // A locant for another feature at the same atom is not proof of
+          // the criterion being explained. Other criteria remain visible
+          // until their own written-component bindings are available.
+          if(decision.id==="numbering.principal-function") {
+            if(!link.contributions?.some(c=>c.role==="suffix"
+              && c.atomIds?.some(id=>decision.atomIds.includes(id))))return false;
+          } else if(decision.id==="numbering.multiple-bonds") {
+            if(!link.semanticId?.startsWith("unsaturation:"))return false;
+          } else return false;
+          const numbers=link.text.match(/\d+/g)?.map(Number) ?? [];
+          if(typeof locant!=="number" || !numbers.includes(locant))return false;
+          const atoms=[...link.atomIds??[],...link.contributions?.flatMap(c=>c.atomIds??[])??[]];
+          if(!decision.atomIds.some(id=>atoms.includes(id)))return false;
+          if(decision.bondIds.length && !decision.bondIds.some(([a,b])=>link.bondIds?.some(([x,y])=>
+            a===x&&b===y||a===y&&b===x)))return false;
+          return Boolean(link.relatedStepNumbers?.includes(step.number) || link.locant===locant);
+        }));
+      });
+      if(step.source!=="local" || step.semanticRole!=="numbering" || step.orientationTie!=="equivalent"
+        || !step.numberingComparisonComplete
+        || !comparisonVerified || safeLinks.some(link=>link.stepNumber===step.number)
+        || fragmentsOf(step).some(part=>part.kind!=="numbering")) continue;
+      const summary=step.nameExplanation ?? step.explanation;
+      if(summary && !parent.explanation.includes(summary)) parent.explanation += " "+summary;
+      step.purpose="chemical-evidence";
+    }
+  }
   const ester = allowEster ? projectSimpleEster(projected, name, graph, language) : null;
   if (ester) return ester;
   if (projected.length && projected.every(step => step.source === "structural")) {

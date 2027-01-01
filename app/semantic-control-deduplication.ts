@@ -95,8 +95,9 @@ export function summarizePreviouslyExplainedBranches(steps:PriorityReasoningStep
   for (const [index,step] of steps.entries()) {
     const parts=step.fragments?[step.fragments,...step.fragments.additionalFragments??[]]:[];
     const roots=derivation.components.filter(c=>c.role==="substituent"&&c.parentId===parent.id
-      &&parts.some(p=>p.semanticId===c.id&&p.controlPresentation?.category==="complete-substituent"));
-    if (!roots.length || !roots.some(root=>derivation.components.some(child=>child.parentId===root.id
+      &&step.decisionIds?.includes("substituent-composition:"+c.id)
+      &&step.componentIds.includes(c.id)&&parts.some(p=>p.semanticId===c.id));
+    if (!roots.length || !roots.every(root=>derivation.components.some(child=>child.parentId===root.id
       &&steps.slice(0,index).some(previous=>previous.decisionIds?.includes("substituent-composition:"+child.id))))) continue;
     const sentences:string[]=[];
     for (const root of roots) {
@@ -117,10 +118,15 @@ export function summarizePreviouslyExplainedBranches(steps:PriorityReasoningStep
       else if (typeof locant==="number" && root.locant===locant) {
         const via=joining?.element&&joining.element!=="C"?joining.element:undefined;
         const site=(atom?.element??"C")+locant;
-        sentences.push(en?`“${label}” attaches at ${site}${via?` through ${via}`:""}.`
-          :`«${label}» se une a ${site}${via?` mediante ${via}`:""}.`);
+        sentences.push(en?`“${label}” attaches at parent ${site} (position ${locant})${via?` through ${via}`:""}.`
+          :`«${label}» se une a ${site} de la estructura principal (posición ${locant})${via?` mediante ${via}`:""}.`);
       } else break;
     }
-    if (sentences.length===roots.length) step.explanation=sentences.join(" ");
+    if (sentences.length===roots.length) {
+      const previous=step.explanation;
+      step.explanation=sentences.join(" ");
+      if(previous && previous!==step.explanation)
+        step.advancedExplanation=[step.advancedExplanation,previous].filter(Boolean).join(" ");
+    }
   }
 }

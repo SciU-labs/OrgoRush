@@ -282,6 +282,11 @@ export function analyzeStructuralEquivalence(source: GeneratedMolecule, target: 
   return correspondences(source,target,[],true);
 }
 
+/** Enumerate full graph assignments while preserving configured double bonds. */
+export function analyzeStereochemicalEquivalence(source: GeneratedMolecule, target: GeneratedMolecule): StructuralEquivalence | null {
+  return correspondences(source,target,[],true,false,{required:new Map()});
+}
+
 /** A complete mapping must preserve each explicitly configured double bond
  * as well as the absolute tetrahedral states already in the atom labels. */
 export function hasStereochemicalCorrespondence(source:GeneratedMolecule,target:GeneratedMolecule,

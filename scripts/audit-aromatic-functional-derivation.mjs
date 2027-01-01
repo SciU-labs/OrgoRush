@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import react from "@vitejs/plugin-react";
 import { createServer } from "vite";
+import { createServer as createTestServer } from "../tests/helpers/bundled-test-server.mjs";
 import { derivationAuditCases } from "../tests/fixtures/aromatic-functional-derivation.mjs";
 
 export function inspectDerivation(row, name, steps, fragments, parts, analysis) {
@@ -26,7 +27,10 @@ export async function auditAromaticFunctionalDerivation({ baseline = false } = {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const sources = new Map(baseline ? ["app/page.tsx", "app/iupac-name-normalization.ts"].map((path) =>
     [resolve(root, path).replaceAll("\\", "/"), execFileSync("git", ["show", `HEAD:${path}`], { cwd: root, encoding: "utf8", maxBuffer: 2_000_000 })]) : []);
-  const server = await createServer({ root, configFile: false, logLevel: "error", appType: "custom",
+  // Preserve the baseline source-injection plugin. Current-source audits use
+  // the optional bundled test server when explicitly selected by the runner.
+  const makeServer = baseline ? createServer : createTestServer;
+  const server = await makeServer({ root, configFile: false, logLevel: "error", appType: "custom",
     plugins: [{ name: "derivation-head-baseline", enforce: "pre", load(id) { return sources.get(id.split("?")[0]); } }, react()],
     server: { middlewareMode: true, hmr: false } });
   try {

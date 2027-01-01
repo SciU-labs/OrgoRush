@@ -27,13 +27,22 @@ export type NameComponent = {
   numbering: [number, number | string][];
   explanation: string;
   explanationEs?: string;
+  /** Facts explicitly present in this component's own explanation, scoped to
+   * its mapped atoms. Presentation may use these to avoid repeating evidence. */
+  explanationFacts?: { parentChainCarbonCount?: true };
   label?: string;
   labelEs?: string;
   language?: "es" | "en";
   numberingScope?: string;
   /** Never merged with parent numbering: C1 of a branch is a different scope. */
   internalNumbering?: [number, number][];
+  /** Equivalent numbered paths for a named substituent, when symmetry permits. */
+  equivalentInternalNumberings?: [number,number][][];
   writtenLocants?: {start:number;end:number;atomId:number;locant:number}[];
+  /** Additional scoped locants for coverage evidence, independent of visual links. */
+  scopedWrittenLocants?: {start:number;end:number;atomId:number;locant:number}[];
+  scopedInternalNumbering?: [number,number][];
+  additionalIdentitySpans?: {start:number;end:number;text:string}[];
 };
 
 /** Independent name interpretation, before any access to the input molecule.

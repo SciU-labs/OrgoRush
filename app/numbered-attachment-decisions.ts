@@ -99,16 +99,15 @@ export function nestedAromaticAttachmentDecisions(graph: GeneratedMolecule, deri
     const enclosure = bracket ? ["square brackets", "corchetes"] : parens ? ["parentheses", "paréntesis"] : null;
     const path = bridge ? `${outer}–${graph.atoms.find(a=>a.id===link)?.element ?? "C"}–C1` : `${outer}–C1`;
     const esOwner=localizedNames?.get(owner.id),esChild=localizedNames?.get(child.id);
-    const connectionEs=bridge ? `El anillo aromático se une a ${outer} de la estructura principal a través del átomo de ${graph.atoms.find(a=>a.id===link)?.element ?? "C"}; el carbono del anillo unido a ese átomo es su posición 1.`
-      : `El anillo aromático se une a ${outer} de la estructura principal; el carbono del anillo que establece esa unión es su posición 1.`;
+    const connectionEs="El carbono del anillo en el punto de unión ocupa la posición 1.";
     results.push({componentId: child.id, decision: {
       id: `branch.${owner.id}.${child.id}.attachment`, family: "aryl-substituent", kind: "attachment-locants",
       rule: "locants-of-enclosing-aromatic-substituent", evidenceSource: "reconciled nested components, aromatic cycle and attachment bonds",
       numberingScope: owner.id, locants: [child.locant], atomIds: [...new Set(bonds.flat())], bondIds: bonds,
       result: path, nameFragments: [groupText, owner.text], dependsOn: [], verification: "verified",
       explanation: {
-        en: `${bridge ? `The aromatic ring is attached to ${outer} of the parent through a ${graph.atoms.find(a=>a.id===link)?.element ?? "C"} atom; the ring atom joined to it is position 1.` : `The aromatic ring is attached to ${outer} of the parent; the ring atom at that attachment is position 1.`} Locant ${child.locant} in “${owner.text}” places “${groupText}” on that ring.${enclosure ? ` The ${enclosure[0]} enclose the substituent attached at ${outer}.` : ""}`,
-        es: `${connectionEs} El localizador ${child.locant} sitúa ${esChild ? `«${esChild}»` : "el sustituyente interior"} en C${child.locant} del anillo${esOwner ? ` de «${esOwner}»` : ""}.${enclosure ? ` Los ${enclosure[1]} delimitan el sustituyente unido a ${outer}.` : ""}`,
+        en: `The ring atom at the point of attachment is C1. Locant ${child.locant} in “${owner.text}” places “${groupText}” on that ring.${enclosure ? ` The ${enclosure[0]} enclose the complete substituent.` : ""}`,
+        es: `${connectionEs} El localizador ${child.locant} sitúa ${esChild ? `«${esChild}»` : "el sustituyente interior"} en C${child.locant} del anillo${esOwner ? ` de «${esOwner}»` : ""}.${enclosure ? ` Los ${enclosure[1]} delimitan el sustituyente completo.` : ""}`,
       },
     }});
   }
